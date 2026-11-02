@@ -20,6 +20,36 @@ Deliver the pinned Go/Kubebuilder, provider-library and Helm baseline with repro
 
 Engineering can deploy a reproducible baseline and demonstrate a bootable raw PVC on the target platform, with recorded evidence that the selected converter meets the allowed security profile.
 
+## Requirements
+
+- R1 (parent R1): An authorized user can specify a registry-qualified bootc image by repository and tag or digest; invalid or unsupported references are rejected or reported with an actionable terminal reason.
+- R2 (parent R2): An authorized user can provide credentials for a private bootc image through the supported scoped credential reference; missing or invalid credentials produce a safe diagnostic, and credential values never appear in status, events, or logs.
+- R3 (parent R3): An authorized user can associate the bootc source with a PVC through the Kubernetes Volume Populators and Data Sources API, including `dataSourceRef`; the PVC is not ready until population succeeds, and storage failures are distinguishable from image or conversion failures.
+- R4 (parent R4): A supported bootc image produces a raw disk that boots through the supported OpenShift Virtualization VM workflow, with required architecture and boot information; unsupported configurations report the unsupported condition.
+- R5 (parent R5): The complete disk persists in the requested PVC after the population workload exits or is rescheduled; success is reported only when available to the consumer, and undersized or incompatible PVCs fail diagnostically.
+- R6 (parent R6): Failed, interrupted, or partial conversion is never reported as ready; reconciliation after restart safely resumes or retries, or reports a recoverable or terminal state without corrupting a completed disk.
+- R7 (parent R7): The populator can be installed with a documented least-privilege profile; every permission, capability, mount, and device access is justified, and the conversion approach passes a prototype on the target OpenShift version before support.
+- R8 (parent R8): Each population request can access only its authorized image credentials, request-owned scratch PVC and output PVC; unrelated or out-of-scope resources are denied, credentials are not copied to the disk unless explicitly required, and controller permissions are limited to reconciliation and status needs.
+- R9 (parent R9): Authorized users can inspect pending, in-progress, succeeded, and failed states with stage-specific reasons and retryability through Kubernetes status and events, without exposure of secret material.
+- R10 (parent R10): Transient registry or storage failures are retried or resumed and distinguished from user-action failures; retries do not create conflicting completed artifacts for one request.
+- R11 (parent R11): An administrator can install, configure, upgrade, and uninstall the populator using Helm on the supported cluster; installation and upgrade checks are documented, required settings are exposed, and uninstall preserves populated PVCs unless deletion is explicitly requested.
+- R12 (parent R12): Before creating a request, an administrator can determine supported image characteristics, architectures, boot modes, output format, platform versions, PVC configuration, credentials, and least-privilege requirements; unsupported combinations produce an actionable diagnostic.
+
+
+These parent requirements apply to this epic through the bounded baseline and prototype scope below. Epic 1 establishes evidence and reusable contracts; epics 2–4 retain their approved production generalization, recovery and release responsibilities. Passing this epic does not complete every parent requirement.
+
+## Constraints
+
+- C1 (parent C1): V1 targets OpenShift Virtualization 4.22 on OpenShift Container Platform 4.22; the tested z-stream matrix must be documented.
+- C2 (parent C2): The required V1 output artifact format is raw.
+- C3 (parent C3): Least privilege is a release gate; privileged mode, host namespaces, host-path mounts, and host block-device access block release. Added capabilities, root execution, or broader permissions require individual justification and approval.
+- C4 (parent C4): Registry credentials and other secret values must not appear in status, events, logs, or generated artifacts unless explicitly approved.
+- C5 (parent C5): Supported PVC capacity, volume mode, access mode, and storage classes must be established and documented through target-cluster testing.
+- C6 (parent C6): Conversion time, temporary storage, and CPU and memory needs must be characterized with representative images; no response-time target is set before measurement.
+- C7 (parent C7): V1 does not create, configure, start, or manage VMs, install OpenShift Virtualization, convert arbitrary non-bootc images, or publish disks to external services.
+- C8 (parent C8): If controller/operator behavior is needed, use Go and Kubebuilder; implementation planning must define how Go and Kubebuilder best practices are enforced.
+
+
 ## Done when
 
 - A pinned Go/Kubebuilder and provider-library baseline deploys through Helm; reproducible formatting, vet/lint, generation, build, unit, kind and chart checks run successfully and are documented from actual commands.
@@ -28,6 +58,35 @@ Engineering can deploy a reproducible baseline and demonstrate a bootable raw PV
 - Minimum prototype checks prove authorized credentials, cleanup after success/failure/deletion/restart, interrupted conversion without false readiness, safe retry and absence of secret leakage. R2-3 and R2-4 are explicitly settled before dependent work.
 - The reviewed target security profile passes the prohibition on privileged containers, host namespaces, hostPath and host block access; every other permission is justified and any required root/capability exception is individually approved. Failure reopens AD-6.
 - The deployable baseline and measured prototype contracts are integrated into the product release path consumed by epic 2; experimental results alone do not establish production support.
+
+## Acceptance evidence
+
+| Check | Requirement coverage | Evidence required for acceptance |
+| --- | --- | --- |
+| Reproducible baseline | R3, R11; C8 | Record pinned toolchain/dependency compatibility and actual passing formatting, vet/lint, generated-artifact consistency, build, unit and chart checks. Establish kind integration and Helm lifecycle targets as real runnable commands; do not document planned commands as passing. No version baseline is presumed compatible. |
+| Kind fixture tracer | R1, R3, R5, R9, R11 | Deploy the actual provider controller and chart, create a BootcImage and original PVC in a user namespace, run a separate fixture worker against scratch and prime in the controller namespace, and verify the populated PV binds to the original claim UID. Report success only with trusted current-attempt evidence and binding. Demonstrate persistence after worker exit. Label all conversion here as simulated. |
+| Real conversion and boot | R4, R5, R7 | On the recorded OpenShift/Virtualization 4.22 z-stream, use the digest-pinned worker with unified Image Builder, verify raw output on PVC-backed storage, complete library handoff, and boot a representative guest through the external VM workflow. Record the exact CLI, image digest, guest architecture, boot mode and output mapping. Kind or local conversion is not equivalent evidence. |
+| Storage and sizing | R3, R5, R12; C5, C6 | Exercise candidate volume/access modes and storage classes, selected-node propagation and two-volume topology including WaitForFirstConsumer. Record scratch/output sizing basis, durability after workload exit/rescheduling, representative duration/CPU/memory/storage measurements, and safe diagnostics for undersized or incompatible claims. Compressed image size alone is not a sizing policy; untested combinations remain unsupported. |
+| Credentials and isolation | R2, R7, R8 | Demonstrate explicit/default/anonymous selection, both supported Secret formats, no fallback from invalid selected credentials, authorization before inward copying, read-only mounts and frozen credential consumption. Deny unrelated Secret/PVC access and tenant mutation of controller-namespace workloads. Workers have no controller token. Check diagnostics and output for leakage, and preserve original/default Secrets. |
+| Interrupted attempts and cleanup | R5, R6, R8, R10 | After R2-3/R2-4 are explicitly resolved, inject conversion and preflight failures, controller restart and request deletion. Prove no partial readiness or conflicting writers, retained verified results through handoff, stale-result rejection, cleanup on success/failure/deletion/restart with API-error retries, and completed-output preservation. Demonstrate AD-13 budget/timing across restart and corrected-input reopening; wider production regression remains epic 3. |
+| Safe observable outcomes | R1, R2, R3, R6, R9, R10, R12 | Observe pending/in-progress/succeeded/failed with stage, bounded safe reason, retryability and attempt on original-PVC annotations/events. Distinguish image, conversion, storage and unsupported-input failures. Preserve unrelated metadata; never treat user-editable annotations as authorization or sufficient success proof. |
+| Security and handoff | R7, R8, R11, R12 | Record the allowed runtime profile and justification for each permission, capability, mount and device; obtain individual approval where required. Any forbidden host access or privileged execution fails the gate and reopens AD-6. Deliver the chart baseline and measured contracts to epic 2; record tested candidates and limitations without claiming epic 4 release support. |
+
+Each check must retain reproducible steps, expected and actual results, tested versions/identities and relevant sanitized diagnostics. Use isolated resources and bounded waits, collecting diagnostics before cleanup. Unit tests cover changed decisions; envtest supplements them where API-server behavior matters. Real controller/fixture/storage kind checks prove scheduling and handoff, and target-cluster checks separately prove conversion, boot and security. A blocked or skipped check remains explicitly unpassed.
+
+## Refinement gates and independent preparation
+
+| Work or decision | Disposition | Owner / point of resolution |
+| --- | --- | --- |
+| Toolchain compatibility, repository scaffold and validation harness preparation | Can be specified without choosing R2-3/R2-4 solutions; not yet a story or authorization to build. Pin and test the researched version baselines rather than assume them. | Engineering, before baseline implementation. |
+| BootcImage schema-validation details, annotation prefix/keys/reasons and stable installation/request/attempt markers | Adopt shared details in the architecture spine before dependent story decomposition. API identity and two-field spec remain fixed. | Architecture lead, before consumers are split or implemented independently. |
+| R2-3: trusted durable attempt/result/retry state and failure protocol | User-deferred. Blocks dependent worker/recovery story decomposition and independent worker/recovery implementation, including prototype work. No storage representation or failure encoding is selected here. | User and architecture lead, only on explicit revisit. |
+| R2-4: failed-prime/PV/finalizer cleanup boundary | User-deferred. Blocks dependent failure/cancellation/cleanup decomposition and implementation, including prototype work. No competing library ownership is assigned here. | User and architecture lead, only on explicit revisit. |
+| Real converter permissions, credential consumption, file/device mapping and output checks | Prototype outcomes, not assumptions. Reopen AD-6 if the allowed profile cannot work. Independent exploratory experiments must not invent the deferred production contracts. | Engineering/security/platform, target-cluster prototype. |
+| Candidate guest/storage/image matrix, capacity policy and resource envelope | Measured prototype outcomes; broader supported matrix belongs to epic 4. | Storage/virtualization/engineering, before claiming a combination supported. |
+| Target-cluster access, candidate images, storage and reviewed permissions | Human setup required before real prototype execution; absence blocks that check, not document refinement. No cluster availability is assumed. | Platform maintainer and security reviewer. |
+
+No full story breakdown is issued while the explicit decomposition gates remain. Independent preparation can be considered separately during planning without changing the approved epic boundary or relaxing the end-to-end tracer requirement. Epic 1 cannot close while any required prototype check is blocked.
 
 ## Boundaries
 
@@ -43,6 +102,9 @@ Own the platform baseline and the minimum complete prototype proof, including ex
 - design — _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/technical-design-bootc-volume-populator.md, request lifecycle, conversion prototype and open design questions.
 
 ## Notes
+
+- Decision: 2026-11-02 — User requested refinement of this epic. Requirements R1–R12 and Constraints C1–C8 are derived directly from the existing parent, with acceptance evidence limited to this epic’s approved baseline/prototype ownership. No new source or architecture decision is adopted.
+- Refinement state: Requirements and acceptance evidence are drafted; `refined: false` remains because shared-contract and user-deferred decomposition gates remain open. This is not implementation approval or a successful prototype verdict.
 
 - Decision: 2026-11-02 — Keep R2-3 and R2-4 deferred; dependent story decomposition is blocked by explicit user instruction. This epic remains unrefined. Prerequisite-gated scope is preserved rather than reduced or treated as resolved.
 
