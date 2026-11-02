@@ -1,0 +1,135 @@
+# Epic 1 story split, 2026-11-02. Planned work only; no implementation started.
+# Sequential lane: shared controller, worker, chart and evidence contracts.
+# Verification commands are established during implementation, not claimed to exist today.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Deploy the kind fixture tracer"
+description = "Create the pinned Go/Kubebuilder and unchanged lib-volume-populator baseline, generated two-field BootcImage API, minimal Helm chart and deterministic separate fixture worker. Own initial kind/storage setup, stable installation identity and administrator-provided retained fingerprint-key provisioning (human setup). Bound this tracer to one fixed anonymous image fixture, one known kind storage configuration and one attempt (explicit demo retryLimit=0); other paths fail closed. Establish exclusive controller-namespace access and deny tenant workload/record mutation before trusting records, witnesses or outcomes. Implement the shared v1 record/result/ownership contracts needed for that successful request, registry digest preflight, scratch/prime isolation, trusted verified fixture output, library handoff, expected PV/claim-UID binding and success cleanup. The demo shows a user-namespace source/PVC populated by controller-namespace resources; all output is explicitly simulated. Reject unsupported paths safely. Establish reproducible formatting, vet/lint, generation, build, unit, kind and Helm lint/render checks and only the protocol fixtures required by this path and its negative completion checks. Story 3 owns credential/content-fingerprint matrices, story 5 storage variations, story 6 retry/recovery transitions, story 8 full diagnostic vocabulary and story 9 full chart configuration/lifecycle matrices; the closing suite consolidates their protocol coverage. No unsupported path is reported as supported."
+verify = "From a clean checkout run the documented baseline checks and kind demo: the real controller launches a separate fixture worker, persisted fixture bytes survive worker exit, and only the matching original claim becomes succeeded after handoff. Tenant attempts to mutate protected workloads/records are denied; invalid references, forged success annotations, wrong worker identity and malformed outcomes never authorize completion. Record commands and exits; provision setup through the documented human steps."
+covers = ["R1", "R3", "R5", "R7", "R8", "R9", "R11"]
+after = []
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Prove converter feasibility under the allowed security profile"
+description = "Using story 1 deployment conventions, build a digest-pinned unified Image Builder worker experiment on administrator-supplied OpenShift/Virtualization 4.22 access, public bootc image and candidate scratch/output PVCs. Discover actual invocation, raw output mapping, verification and safe reset requirements, recording z-streams and all mounts/devices/permissions. This bounded isolated experiment precedes controller adapter integration in story 4 and supplies its measured contract. Human security review must approve any root or added-capability exception individually; forbidden privilege or host access fails the gate and reopens AD-6. No private image is used before story 3."
+verify = "Run the documented target-cluster experiment with bounded waits and sanitized diagnostics: real conversion writes persistent verifiable raw output under the reviewed allowed profile. Record actual invocation, worker digest and permissions. A failed or unavailable target/security check remains unpassed and blocks dependent converter work; kind success cannot substitute."
+covers = ["R4", "R5", "R7", "R12"]
+after = [1]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Authorize and freeze prototype image credentials"
+description = "Extend the tracer controller/chart and worker adapter prerequisites with explicit/default/anonymous credential selection, both supported Secret formats and enforceable authorization before inward copying. Extend story 1 namespace protection with credential authorization and unrelated-resource denials, freeze accepted digest/credential consumption, mount only request credentials read-only and give workers no API token. Implement the approved controller-only keyed content fingerprint, immutable retained key validation and key-loss recovery behavior; never fall back from invalid selected credentials. Include normal credential-copy cleanup and safe credential diagnostics. Supply private-image inputs to story 4 and correction observations to story 6."
+verify = "Run unit/API checks and a real-controller kind credential matrix: authorized selection succeeds, both formats work, invalid or unauthorized selection fails without fallback, unrelated Secret/PVC access and tenant workload mutation are denied, and no credential or fingerprint key bytes appear in logs/events/records/output. Metadata-only edits leave the content token unchanged; key replacement cannot reset state."
+covers = ["R1", "R2", "R7", "R8", "R9", "R10"]
+after = [2]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Integrate verified raw output and external guest boot"
+description = "Implement the real worker output adapter from story 2 and authorized inputs from story 3 in the existing provider path. Use accepted digest, two PVCs and bounded v1 termination results, verify raw output with the experimentally established method and retain trusted completion through library handoff. Include corrupted/partial/exit-result mismatch checks and durability after worker exit/rescheduling. A human uses the existing external VM workflow to boot a representative guest from the populated PVC; the product creates or manages no VM. Record guest architecture/boot mode and exact output contract for later stories."
+verify = "Run the documented target conversion-to-original-PVC demo with a private bootc image, verify expected PV and claim UID and persistent disk, then boot the representative guest externally. Corrupt/partial output, nonzero exit or inconsistent result never yields readiness. Retain reproducible sanitized evidence and the adapter contract."
+covers = ["R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9"]
+after = [3]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Measure and enforce the candidate storage envelope"
+description = "Extend the integrated path with measured scratch/output sizing and supported-candidate checks for volume/access modes, storage classes, selected-node propagation and two-volume topology including WaitForFirstConsumer. Measure representative conversion duration, CPU, memory and temporary storage; implement diagnostic rejection of undersized/incompatible combinations based on evidence, not compressed image size. Human platform/storage owners supply candidate classes and images. Untested combinations remain unsupported; publish candidate limitations consumed by epic 2, not an epic 4 release-support claim."
+verify = "Run the documented kind topology checks and target storage/sizing matrix with bounded waits. Record binding placement, durability, measurements and safe diagnostic failures for undersized/incompatible claims; every claimed candidate has actual passing evidence and all untested cases are labeled."
+covers = ["R3", "R5", "R9", "R12"]
+after = [4]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Persist retries and corrective-input reopening"
+description = "Extend the shared request record and authorized observation path with AD-13/AD-14 attempt reservation, one writer, restart adoption, durable budget/timing, failed-preflight charging and fresh worker UIDs. Implement default three retries at 30 seconds, 2 minutes and 5 minutes, supported override semantics and atomic corrected-input reopening using story 3 fingerprints. Keep accepted inputs frozen; never reopen success or reset budget on metadata edits, remote tag movement, duplicate observations or key loss. Stop old writers and confirm prior provider-resource cleanup before a new attempt; use story 5 safe reset policy. Missing trusted evidence fails closed. Supply failure state and ownership to story 7."
+verify = "Run unit/fake-clock checks and real-controller kind failure/restart scenarios proving exactly bounded attempts, persisted retry times, preflight budget consumption, single correction consumption, stale-result rejection and no overlapping writers. Deleting trusted state or replacing the key requires recovery; verified or succeeded output remains intact."
+covers = ["R5", "R6", "R8", "R9", "R10"]
+after = [5]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Reconcile abandoned resources and retained storage safely"
+description = "Complete independent cleanup reconciliation for success, failure, request deletion and restart, including API-error retries for owned workers, credential copies and scratch. Extend story 6 cleanup guards without competing with unchanged library prime/PV/finalizer ownership. Preserve completed output, original/default/key Secrets and trusted state until original deletion and all obligations are confirmed. Validate installation/request/attempt ownership, reject stale cleanup and expose retained failed-prime/finalizer manual recovery; ambiguous ownership requires intervention. Document and exercise the safe operator procedure with human review."
+verify = "Run kind failure/deletion/restart tests with injected deletion errors and stale identities: owned temporary resources are eventually removed, retries cannot race an old writer, protected inputs and completed output survive, and retained library storage is diagnosed without provider deletion. Follow the documented operator recovery procedure and confirm state removal only after cleanup obligations resolve."
+covers = ["R5", "R6", "R8", "R9", "R10"]
+after = [6]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Expose safe stage-specific prototype diagnostics"
+description = "Complete the shared original-PVC annotation/event vocabulary across the implemented image, credential, conversion, storage, retry, unsupported-input and cleanup paths. Preserve unrelated metadata and distinguish primary population outcome from cleanup state; never mutate binding status or shared datasource population status. Expose attempt and retry timing using trusted controller state and safe bounded reason templates, ignoring arbitrary worker text. This story completes diagnostic consistency across earlier working paths and includes the user-facing inspection guide."
+verify = "Run the diagnostic matrix against the kind controller plus representative target failures: observe pending/in-progress/succeeded/failed, stage, reason, retryability and attempt; verify unrelated metadata remains, cleanup does not reverse success, forged annotations do not grant success and canary secrets never appear in diagnostic surfaces or disk output."
+covers = ["R1", "R2", "R3", "R6", "R8", "R9", "R10", "R12"]
+after = [7]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Verify the prototype Helm lifecycle and retained identity"
+description = "Complete baseline typed lowerCamelCase values/schema, release-aware names, stable selectors, resources and least-privilege RBAC. Exercise install/upgrade/uninstall/reinstall against the implemented state and cleanup contracts with stable installationId and retained administrator fingerprint key. Preserve dynamic workers/scratch/primes/copies, request records and populated PVCs at uninstall, adopt valid retained resources after reinstall, and use selected default CRD lifecycle without custom preservation/deletion hooks. Document configuration, prerequisites and retention; epic 4 still owns full supported-release operations and matrix."
+verify = "Run Helm lint/render default/override/schema checks and kind lifecycle scenarios with active, failed and completed requests: upgrade/reinstall preserves budget/evidence and adopts safely, uninstall preserves required resources, wrong identity/key fails closed, and CRD behavior matches documented packaging defaults."
+covers = ["R5", "R6", "R7", "R8", "R11", "R12"]
+after = [8]
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Deliver the measured prototype handoff"
+description = "Integrate the deployable chart/controller/worker baseline, exact converter invocation and verified output/reset contract, candidate storage/guest/resource measurements, authorization and recovery limits into the documented product build path consumed by epic 2. Provide rerunnable sanitized evidence and operator prerequisites, including key provisioning/retention and external VM boot steps, with explicit pass/fail/blocked results and security approvals. Reconcile adopted companion documentation with measured results; unresolved contradictions reopen the owning decision rather than silently changing it. No release support claim is made."
+verify = "From the documented handoff, an engineer can deploy the pinned baseline and rerun the recorded prototype case; each epic acceptance row links actual evidence, configuration and limitations. Review that no untested platform/storage claim or forbidden security exception is presented as supported."
+covers = ["R4", "R5", "R7", "R8", "R11", "R12"]
+after = [9]
+hitl = true
+risk = "medium"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Refactor sweep"
+description = "After stories 1\u201310, inspect their implementation plans and deferred review findings and perform cleanup-only refactoring of the baseline, controller, worker, chart and test harness. Determine scope at story start; no feature omitted from another story may be moved here. Preserve the adopted shared interfaces, security policy and measured behavior; keep any unresolved functional scope as separately planned work."
+verify = "Run all established applicable formatting, static, generation, build, unit, kind and Helm checks after cleanup; show the addressed review findings and unchanged public contracts, with no functional acceptance work hidden in this sweep."
+covers = []
+after = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 12
+type = "story"
+title = "Run the integrated Epic 1 acceptance suite"
+description = "After the sweep, consolidate and run the closing end-to-end acceptance suite for all eight epic evidence rows. Reuse story-level checks, exercise the integrated real controller/fixture/storage and Helm lifecycle on kind, and separately rerun real target conversion, external guest boot, credential/isolation, interruption/cleanup and storage/security checks. Human platform/security/virtualization owners supply access and review results. Keep simulated and real evidence distinct; blocked/failed checks prevent epic closure. Deliver the verified baseline and evidence to epic 2; epic closure still requires owner acceptance."
+verify = "Run the documented complete acceptance entry point(s) from a clean checkout, collecting diagnostics before cleanup. Every epic acceptance row has reproducible expected/actual results, tested identities/versions and a passing result; no skipped check counts as passed. Confirm the baseline is deployable and the populated raw PVC boots through the external workflow."
+covers = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12"]
+after = [11]
+hitl = true
+risk = "high"

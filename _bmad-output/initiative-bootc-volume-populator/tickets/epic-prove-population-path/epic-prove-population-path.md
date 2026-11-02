@@ -106,6 +106,9 @@ Own the platform baseline and the minimum complete prototype proof, including ex
 
 ## Notes
 
+- Decision: 2026-11-02 — At user request, split Epic 1 into 12 planned stories. Story 1 is the anonymous kind fixture tracer through API, real provider controller, separate worker, trusted state, Helm and prime/PV handoff; setup and retained installation-key provisioning are human steps. Story 2 tackles the least-certain converter/security feasibility immediately afterward. Stories share implementation and configuration, so one ordered lane prevents concurrent edits; no parallel implementation lane is claimed.
+- Decision: 2026-11-02 — Include a cleanup-only Refactor sweep after stories 1–10 and a closing integrated acceptance suite after the sweep, as required by the epic acceptance plan. Epics 2–4 retain production generalization and release-support scope. Target access, representative candidates and permission review are execution prerequisites owned by the relevant human-assisted stories; failed gates block downstream execution, not ticket creation.
+
 - Decision: 2026-11-02 — Epic 1 refinement completed at user request. Requirements, acceptance evidence and adopted shared contracts are ready for story decomposition; `refined: true` means planning readiness, not prototype success, implementation approval or epic completion.
 
 - Decision: 2026-11-02 — User selected a stable controller-only key and credential-content fingerprint. Metadata-only Secret edits do not reopen requests; key loss/replacement requires recovery rather than budget reset. Provisioning the retained key is an explicit deployment prerequisite.
@@ -120,3 +123,25 @@ Own the platform baseline and the minimum complete prototype proof, including ex
 - Decision: 2026-11-02 — User approved the four-epic outcome split and build order; implementation has not been started.
 - Implementation gate: Verify AD-14–AD-16 and shared-contracts-v1.md together, preserving the accepted manual-recovery limitation.
 - Decision: 2026-11-02 — Complete refinement using shared-contracts-v1.md; it fixes common schema/validation, status, ownership, record and outcome conventions. Build/prototype gates remain acceptance work and do not block story decomposition.
+
+
+### Story risks and focused checks
+
+These are planning risk assessments, not claims of passing tests. Carry the focused check into each story's criteria when refined; all changed behavior still receives the standard checks.
+
+| Story | Risk and business impact | Focused check |
+| --- | --- | --- |
+| 1.1 | High: an incorrect trust boundary or handoff could expose or misidentify a user's disk. | Deny tenant mutation of protected resources; reject forged/stale completion and verify original claim UID. |
+| 1.2 | High: converter privilege requirements could invalidate the product direction. | Inspect the actual target runtime permissions and fail forbidden host/privileged access. |
+| 1.3 | High: wrong credential authorization could expose private registry access. | Deny unrelated credentials and invalid-selection fallback; scan for secret leakage and key misuse. |
+| 1.4 | High: false raw-output success could deliver an unusable disk. | Reject partial/corrupted output and prove external guest boot from the bound original PVC. |
+| 1.5 | High: incorrect capacity or topology policy could strand workloads or lose output. | Exercise undersized/incompatible claims and two-volume WaitForFirstConsumer placement on target storage. |
+| 1.6 | High: retry/recovery mistakes could reset budgets or create concurrent writers. | Inject restart at durable transitions and duplicate corrections; prove one writer and persistent budgets. |
+| 1.7 | High: incorrect cleanup could delete another request's or a completed disk's resources. | Inject stale ownership and deletion errors; preserve completed output and demonstrate retained-storage recovery. |
+| 1.8 | Medium: misleading or leaking diagnostics could prevent safe remediation. | Run stage/reason mapping and canary-secret checks while preserving unrelated metadata. |
+| 1.9 | High: lifecycle changes could orphan state or restart completed conversions. | Uninstall/reinstall with active, failed and succeeded requests and a retained installation/key identity. |
+| 1.10 | Medium: incomplete evidence could lead downstream engineers to claim unsupported behavior. | Reproduce the measured case from the handoff and trace every limitation to recorded evidence. |
+| 1.11 | Medium: cleanup refactoring could regress proven behavior. | Run established applicable checks and compare public contracts after the sweep. |
+| 1.12 | High: accepting simulated or skipped evidence could falsely approve feasibility. | Independently distinguish kind simulation from real target conversion/boot and leave every failed/skipped gate unpassed. |
+
+- Decision: 2026-11-02 — Story-split review moved the minimum protected-namespace trust boundary into story 1, before any trusted completion claim. Its demo is bounded to one fixed anonymous fixture/storage case with explicit retryLimit=0, while the adopted default remains three retries and story 6 implements/tests that policy. Subsequent entries own the named broader matrices; no requirement is discarded.
