@@ -22,6 +22,8 @@ Administrators can install, upgrade, uninstall and reinstall the supported relea
 
 ## Done when
 
+- AD-14 request records survive worker cleanup, controller replacement and uninstall/reinstall; retry budget and verified completion are preserved. Missing/inconsistent records stop unsafe writes unless sufficient owned evidence reconstructs them. Records remain while the original PVC exists and are removed only after its deletion and confirmed cleanup, including explicitly retained prime/finalizer obligations. Integration tests cover each transition.
+
 - The production chart exposes documented typed values/schema, release-aware names, stable selectors, configurable resources, justified service accounts/RBAC and a digest-pinned worker; lint/render/install checks pass.
 - Upgrade adopts live workers and retained results without unnecessary restart; uninstall retains populated PVCs and dynamic workers/primes/scratch/credential copies; reinstall with stable identity safely adopts and resumes cleanup.
 - The selected default Helm CRD lifecycle is documented and tested without custom preservation/deletion hooks; namespace/resource deletion exclusions are explicit.
@@ -33,18 +35,20 @@ Administrators can install, upgrade, uninstall and reinstall the supported relea
 
 Own chart lifecycle, release acceptance, support matrix and operator documentation. Consume the baseline and runtime contracts from epics 1–3; do not substitute Helm hooks for runtime cleanup or introduce custom CRD lifecycle policy.
 
-- Must not change: AD-1 through AD-13 and initiative C1–C8 remain binding; deferred decisions remain unresolved.
+- Must not change: AD-1 through AD-16 and initiative C1–C8 remain binding; other deferred decisions remain unresolved.
 - Out of scope: VM lifecycle, installation of virtualization, arbitrary non-bootc conversion and external disk publication.
 
 ## References
 
 - parent — _bmad-output/initiative-bootc-volume-populator/initiative-bootc-volume-populator.md, Requirements R7, R8, R11, R12; Constraints C1–C8; approved Boundaries.
-- architecture — _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md, AD-1–AD-13 and Deferred.
+- architecture — _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md, AD-1–AD-16 and Deferred.
 - design — _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/technical-design-bootc-volume-populator.md, request lifecycle, conversion prototype and open design questions.
 
 ## Notes
 
-- Decision: 2026-11-02 — Keep R2-3 and R2-4 deferred; dependent story decomposition is blocked by explicit user instruction. This epic remains unrefined. Prerequisite-gated scope is preserved rather than reduced or treated as resolved.
+- Decision: 2026-11-02 — Supersedes the R2-3/R2-4 deferral notes below: apply adopted AD-14–AD-16. Keep the library unchanged; accept retained failed primes/finalizers with operator intervention where its cleanup cannot run. Those policy choices no longer block refinement; shared record/result/API conventions and prototype evidence remain gates. No stories are created by this update.
+
+- Decision (superseded by later adoption above): 2026-11-02 — Keep R2-3 and R2-4 deferred; dependent story decomposition is blocked by explicit user instruction. This epic remains unrefined. Prerequisite-gated scope is preserved rather than reduced or treated as resolved.
 
 - Decision: 2026-11-02 — User approved the four-epic outcome split and build order; implementation has not been started.
 - Waits on epic 1 because: Helm baseline and target-cluster prototype evidence.

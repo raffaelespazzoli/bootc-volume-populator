@@ -72,10 +72,12 @@ OpenShift platform and virtualization administrators can request a ready PVC fro
 ## References
 
 - prd — `_bmad-output/initiative-bootc-volume-populator/prd-bootc-volume-populator/prd-bootc-volume-populator.md`, FR-1–FR-12, §5–§10.
-- architecture — adopted companion `_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md`, stable decisions AD-1–AD-13; draft with remaining gates.
+- architecture — adopted companion `_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md`, stable decisions AD-1–AD-16; draft with remaining gates.
 - research — `_bmad-output/initiative-bootc-volume-populator/prd-bootc-volume-populator/addendum.md`, conversion options and prototype gate.
 
 ## Notes
+
+- Decision: 2026-11-02 — Supersedes earlier R2-3/R2-4 deferral decisions below: user reopened both and adopted the six recovery policies, then selected unmodified-library cleanup option 2. Apply companion AD-14–AD-16; accept manual intervention and retained failed primes/finalizers when library cleanup is unavailable, without claiming cleanup complete. Detailed shared contracts and prototype evidence remain open.
 
 - Decision: 2026-11-02 — User explicitly kept R2-3 and R2-4 deferred and requested dependent story decomposition remain blocked. Do not invoke architecture to resolve them or split dependent worker/recovery/cleanup stories until the user revisits this decision. Epic scope approval does not make those stories build-ready.
 
@@ -107,4 +109,4 @@ AD-8 ignores datasource/credential changes during a running attempt and after su
 
 AD-13 defaults to **three automatic retries after the initial attempt (four total)**, with delays **30 seconds, 2 minutes, 5 minutes**. Retry transient registry/network/storage failures. Invalid input, rejected credentials, unsupported configuration and insufficient capacity fail immediately with user-action guidance. Failed preflight cycles consume the same budget; polling and scheduling waits do not. Persist count, next retry time and terminal guard across reconciliation/restarts. Relevant datasource or selected-credential configuration changes reopen terminal/exhausted requests with a fresh budget; changes within an active retry sequence do not reset it. Remote tag changes alone do not reopen a stopped request. Never reopen a successfully populated PVC. The limit may be administrator-configurable (default three), without a new datasource field.
 
-R2-3 (trusted attempt/result/retry-state storage and failure protocol) and R2-4 (failed-prime/PV/finalizer cleanup boundary) are **deferred at the user's request**, not resolved. Revisit before independent recovery/worker and cancellation/cleanup implementation respectively.
+R2-3 and R2-4 were reopened and their design directions adopted on 2026-11-02: AD-14 defines controller-owned durable request state; AD-15 defines structured worker outcomes and conservative fallback; AD-16 retains the unmodified library and accepts retained failed primes/finalizers with operator intervention where its cleanup path is unavailable. Detailed shared schemas and runtime validation remain prerequisites; these approvals do not establish prototype success.
