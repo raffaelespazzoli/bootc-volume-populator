@@ -1,0 +1,130 @@
+# graphify
+
+- When the user types `/graphify`, load the installed graphify skill before doing anything else.
+- Installed skill: `/home/rspazzol/.agents/skills/graphify/SKILL.md`.
+
+<!-- bmad:context -->
+<!-- Verified 2026-11-01 against the working tree; no Git commit exists.
+Managed by bmad-project-context. -->
+
+## Orientation
+
+Bootc Volume Populator prepares a bootable raw-disk PVC from a bootc image.
+Use Go, Kubebuilder, lib-volume-populator provider callbacks, and Helm.
+Implementation and test tooling have not yet been scaffolded.
+Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
+
+## Policy
+
+- Follow the PRD and adopted architecture decisions AD-1 through AD-13;
+  preserve explicitly deferred decisions and prototype gates.
+- Keep the product boundary at the populated PVC; do not implement VM
+  lifecycle, install virtualization, or publish converted disks externally.
+- Prohibit privileged containers, host namespaces, hostPath mounts and
+  host block-device access. Require reviewed justification for root,
+  added capabilities or broader permissions.
+- Never expose credentials through logs, events, annotations or disk output.
+- Pin dependencies, toolchains and deployed artifacts; pin the worker image
+  by digest. Treat architecture version baselines as unverified until tested.
+- Run required checks before committing implementation changes; commit only
+  after they pass. Report blocked or skipped checks explicitly.
+
+## Where things are
+
+- For requirements and acceptance criteria, read
+  `_bmad-output/initiative-bootc-volume-populator/prd-bootc-volume-populator/prd-bootc-volume-populator.md`.
+- For implementation, API, security, storage or chart changes, read
+  `_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md`
+  and its sibling `technical-design-bootc-volume-populator.md`.
+- Treat the architecture's structural seed as planned layout, not existing code.
+- Resolve conflicts between adopted decisions and proposed implementation
+  explicitly; do not silently alter the product contract.
+
+## Running and verifying
+
+- TODO during scaffolding: establish reproducible Makefile and CI targets for
+  formatting, vet/lint, generation consistency, build, unit tests, kind
+  integration tests and Helm validation. Verify targets before documenting
+  their invocation; do not present nonexistent commands as working.
+- Require unit tests for changed behavior, including validation, credential
+  selection, retry budgets, attempt isolation and completion decisions.
+- Require integration tests on kind using the real controller, worker test
+  fixture and a storage provisioner that exercises PVC-prime/PV handoff.
+  Cover success, failures, restarts, concurrency, cleanup and denied access.
+- Use envtest where API-server behavior matters; it supplements unit and kind
+  tests and does not prove scheduling, storage provisioning or worker execution.
+- Use bounded waits and isolated test resources; collect diagnostics before
+  cleanup. Distinguish simulated conversion from real converter validation.
+- Require Helm lint/render checks with default and representative overrides,
+  plus kind install, upgrade, uninstall and reinstall/adoption tests.
+- Require separate OpenShift/Virtualization 4.22 prototype evidence for actual
+  conversion, VM boot, storage compatibility and least privilege. Passing
+  kind tests does not establish target-platform support.
+
+## Conventions that differ from defaults
+
+- Go: use gofmt/goimports, idiomatic names, documented exported APIs,
+  context propagation, explicit error handling and small consumer-owned
+  interfaces. Keep business decisions independently testable.
+- Kubebuilder: edit API types and markers, then regenerate deepcopy, CRD and
+  RBAC artifacts; do not hand-edit generated output. Keep reconciliation
+  idempotent, restart-safe and conflict-aware.
+- Use lib-volume-populator ProviderFunctionConfig with PopulateFn,
+  PopulateCompleteFn and PopulateCleanupFn. Verify APIs against the pinned
+  release; let the library own prime provisioning and PV handoff.
+  Do not add a competing population controller.
+- Use Forklift's vsphere-copy-offload-populator as a controller/worker
+  separation reference; do not import its VMware/XCOPY-specific contracts.
+- Preserve BootcImage v1alpha1 in group
+  bootc-volume-populator.redhat-cop.com, plural bootcimages.
+  V1 spec has only required image and optional name-only pullSecretRef.
+- Keep datasource and original PVC in the same user namespace, outside the
+  library's controller/working namespace. Place worker, output prime and
+  request-owned scratch PVC in the controller namespace.
+- Run unified osbuild/image-builder inside the separate conversion worker;
+  do not convert in the controller or launch a nested builder pod.
+- Authorize explicit user credentials before copying supported credential
+  data inward. Otherwise use the configured local default, or anonymous
+  access if no credential is configured. Invalid selected credentials fail
+  without fallback. Separate source authentication from imagePullSecrets.
+- Give workers no controller identity or API token. Mount only authorized
+  scratch, output and read-only credentials; protect the controller namespace
+  against tenant workload creation or mutation.
+- Bind requests to original PVC namespace/UID and attempts to fresh worker
+  UIDs. Freeze resolved digest and credential consumption per attempt;
+  permit one writer and reject stale results or cleanup.
+- Controller preflight authenticates, resolves the digest and validates
+  supported storage/capacity policy. Respect WaitForFirstConsumer scheduling;
+  do not assume compressed image size proves sufficient capacity.
+- Report phase, stage, reason, retryability and attempt through original-PVC
+  annotations/events. Preserve unrelated metadata; do not write PVC binding
+  status or shared datasource population status.
+- Verify persisted raw output before provider completion. Report succeeded
+  only after the original PVC binds to the expected PV and matching claim UID.
+  Retain trusted completion evidence through handoff and final reporting;
+  user-editable annotations alone are not proof.
+- Apply AD-13: three retries after the initial attempt, delayed 30 seconds,
+  2 minutes and 5 minutes. Persist budget and timing across restarts; failed
+  preflight consumes budget. Apply specified corrective-input reopening
+  rules; never reopen successful requests.
+- Clean owned temporary credentials and scratch on normal completion and
+  abandonment, with retries after API errors; do not depend solely on the
+  library's successful cleanup callback. Preserve original/default Secrets
+  and completed output.
+- Apply AD-11 uninstall retention to dynamic workers, scratch, primes and
+  credential copies. Use stable installation/request/attempt markers with
+  ownership validation, not Deployment ownership that triggers deletion.
+  Resume adoption and cleanup after reinstall.
+- Helm: use standard chart structure, documented typed lowerCamelCase values,
+  values.schema.json, release-aware names, standard labels, stable selectors,
+  configurable resources and explicit least-privilege RBAC/service accounts.
+- Keep generated CRDs consistent with Go APIs. Follow selected Helm packaging
+  defaults for CRD lifecycle; document and test upgrade/removal behavior.
+  Do not introduce custom CRD preservation/deletion hooks.
+- Resolve deferred R2-3 before independent recovery/worker implementation and
+  R2-4 before cancellation/failure cleanup implementation. Do not invent
+  trusted state storage or failed-prime/PV/finalizer ownership.
+- Keep converter support gated on the target-cluster prototype; reopen the
+  adopted converter direction if it cannot satisfy the security gate.
+
+<!-- /bmad:context -->

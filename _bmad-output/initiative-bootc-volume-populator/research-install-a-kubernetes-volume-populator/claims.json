@@ -1,0 +1,5 @@
+[
+ {"claim":"Kubernetes v1.36 docs describe dataSourceRef but show an outdated beta feature label","class":"version","pub_date":"2026-06-17"},
+ {"claim":"Kubernetes v1.33 made AnyVolumeDataSource GA","class":"version","pub_date":"2025-05-08"},
+ {"claim":"PVC dataSourceRef accepts a non-core object or PVC and requires a matching handler","class":"version","pub_date":"2026-10-01"}
+]

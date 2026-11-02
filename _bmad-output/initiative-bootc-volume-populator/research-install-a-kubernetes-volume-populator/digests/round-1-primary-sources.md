@@ -1,0 +1,15 @@
+# Round 1 source digest: Kubernetes volume populator installation
+
+Accessed 2026-10-27. Findings are limited to primary Kubernetes docs, upstream CSI repositories, and the Kubernetes enhancement proposal.
+
+- **Kubernetes v1.36 Volume Populators and Data Sources docs** — Kubernetes, page last modified 2026-06-17. Custom data source is a CRD-backed API object; a populator controller watches PVCs and populates their requested volume; use `dataSourceRef`; PVC events should report missing components and population problems. The page's feature-state label still says beta and its validator wording calls it alpha, which conflicts with the later GA announcement. URL: https://v1-36.docs.kubernetes.io/docs/concepts/storage/volume-populators-and-data-sources/
+- **Kubernetes 1.33: Volume Populators Graduate to GA** — Kubernetes Blog, 2025-05-08. `AnyVolumeDataSource` is GA/always enabled beginning v1.33. Current provider hooks include `PopulateFn`, `PopulateCompleteFn`, `PopulateCleanupFn`; optional mutators can customize temporary resources; deletion cleanup is addressed. URL: https://kubernetes.io/blog/2025/05/08/kubernetes-v1-33-volume-populators-ga/
+- **PersistentVolumeClaim API reference** — Kubernetes, live API reference, accessed 2026-10-27. `dataSourceRef` accepts any non-core API object or PVC and requires a matching installed populator or dynamic provisioner; it is immutable; same-namespace values stay synced with legacy `dataSource`. URL: https://kubernetes.io/docs/reference/kubernetes-api/core/persistent-volume-claim-v1/
+- **lib-volume-populator Hello World example** — Kubernetes CSI, upstream example, accessed 2026-10-27. Demonstrates installing the data-source CRD and controller, creating the source object, then a PVC with apiGroup/kind/name and a consumer Job to verify contents. The example's feature-gate setup instructions are old and should not override the v1.33 GA announcement. URL: https://raw.githubusercontent.com/kubernetes-csi/lib-volume-populator/master/example/hello-populator/README.md
+- **KEP 1495: Volume Populators** — Kubernetes Enhancements, living upstream proposal, accessed 2026-10-27. Documents controller responsibilities, user feedback and validator/VolumePopulator registration model; this is design history and some portions predate GA. URL: https://github.com/kubernetes/enhancements/blob/master/keps/sig-storage/1495-volume-populators/README.md
+- **Kubernetes 1.24 beta usage guide** — Kubernetes Blog, 2022-05-16. Gives deployment sequence and describes validator + `VolumePopulator` registration as recommended for actionable warnings. Historical install versions in its commands are not current pins. URL: https://v1-36.docs.kubernetes.io/blog/2022/05/16/volume-populators-beta/
+
+## Leads checked
+
+- Version/compatibility: reconciled the current docs page's stale beta badge against the Kubernetes v1.33 GA announcement.
+- Cross-namespace source references: explicitly out of the generic same-namespace scope; the current docs still mark this separately as alpha and require additional gates, a `ReferenceGrant` CRD and CSI provisioner support.
