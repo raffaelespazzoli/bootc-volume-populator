@@ -24,12 +24,21 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from helpers import chmod
-
 SCRIPTS_SRC = Path(__file__).resolve().parents[1]
 REPO = SCRIPTS_SRC.parents[2]
-SKILLS_SRC = REPO / "skills"
-CONFIG_TEMPLATE = (SCRIPTS_SRC.parent / "assets" / "config.template.toml").read_text(encoding="utf-8")
+# Setup copies these tests into a project without the upstream test helpers or
+# assets directory. Exercise the installed skills in that layout, while still
+# supporting the original source checkout and an explicitly selected install.
+SKILLS_SRC = Path(
+    os.environ.get(
+        "BMAD_TEST_SKILLS_ROOT",
+        str(REPO / "skills" if (REPO / "skills" / "bmad").is_dir() else Path.home() / ".agents" / "skills"),
+    )
+).expanduser().resolve()
+CONFIG_TEMPLATE_PATH = SCRIPTS_SRC.parent / "assets" / "config.template.toml"
+if not CONFIG_TEMPLATE_PATH.is_file():
+    CONFIG_TEMPLATE_PATH = SKILLS_SRC / "bmad" / "assets" / "config.template.toml"
+CONFIG_TEMPLATE = CONFIG_TEMPLATE_PATH.read_text(encoding="utf-8")
 SHARED_SCRIPTS = (
     "config_utils.py",
     "memlog.py",
@@ -366,17 +375,18 @@ class RenderSkillTests(unittest.TestCase):
                 self.assertEqual(set((ws.bmad / "render" / skill.name).rglob("manifest.json")), generations)
                 layer.unlink()
 
+    @unittest.skipIf(os.name == "nt", "POSIX permission test; Windows requires the upstream ACL helper")
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root bypasses file permission bits")
     def test_render_folder_that_refuses_new_files_halts(self):
         ws = self._workspace()
         skill = self._fixture_skill(ws, '[workflow]\nmessage = "shipped"\n', "{{ workflow.message }}\n")
         namespace = _namespace_dir(ws.project, "fixture")
         namespace.mkdir(parents=True)
-        chmod(namespace, 0o555, deny="WD,AD")
-        self.addCleanup(chmod, namespace, 0o755)
+        namespace.chmod(0o555)
+        self.addCleanup(namespace.chmod, 0o755)
 
-        # The timeout: on Windows, older Pythons' mkdtemp retried here some two
-        # billion times, and a hang must fail this test, not the job.
+        # A permission-handling regression must fail this test rather than
+        # leave the renderer subprocess hanging indefinitely.
         result = self._cli(ws.project, skill, timeout=60)
 
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
