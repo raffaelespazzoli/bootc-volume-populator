@@ -4,9 +4,9 @@ title: "Prove the bootc-to-PVC path on the target platform"
 parent: initiative-bootc-volume-populator
 covers: ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12"]
 sources: ["_bmad-output/initiative-bootc-volume-populator/initiative-bootc-volume-populator.md"]
-companions: ["_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md", "_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/technical-design-bootc-volume-populator.md"]
+companions: ["_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md", "_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/technical-design-bootc-volume-populator.md", "_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/shared-contracts-v1.md"]
 after: []
-refined: false
+refined: true
 risk: high
 ---
 
@@ -14,7 +14,7 @@ risk: high
 
 ## Description
 
-Deliver the pinned Go/Kubebuilder, provider-library and Helm baseline with reproducible build, generation, unit, kind and chart checks. Demonstrate the API-to-fixture-worker-to-prime-to-original-PVC tracer in kind, explicitly distinguished from real conversion. Then prove the selected Image Builder raw conversion, durable output, controller-namespace topology, selected-node/WaitForFirstConsumer handoff and representative VM boot on OpenShift Virtualization 4.22 under a reviewed allowed security profile. Own the initial measured image/storage/resource envelope and actual converter integration contract consumed by epic 2. Own the minimum prototype implementations and checks for authorized credential use/copying, credential cleanup on success/failure/deletion/restart, interruption without false readiness, safe retries and absence of secret leakage; these checks cannot depend on epics 2 or 3. Later epics own production generalization and exhaustive regression coverage. Implement the adopted AD-14–AD-16 state/outcome/cleanup contracts; settle shared schemas before independent prototype worker/recovery work and preserve the manual-recovery limitation. Reopen the converter decision if the security gate fails; no support claim follows from fixture success. Resolve shared API/status/ownership contract details in the architecture spine before downstream story decomposition; apply the adopted R2-3/R2-4 direction in AD-14–AD-16.
+Deliver the pinned Go/Kubebuilder, provider-library and Helm baseline with reproducible build, generation, unit, kind and chart checks. Demonstrate the API-to-fixture-worker-to-prime-to-original-PVC tracer in kind, explicitly distinguished from real conversion. Then prove the selected Image Builder raw conversion, durable output, controller-namespace topology, selected-node/WaitForFirstConsumer handoff and representative VM boot on OpenShift Virtualization 4.22 under a reviewed allowed security profile. Own the initial measured image/storage/resource envelope and actual converter integration contract consumed by epic 2. Own the minimum prototype implementations and checks for authorized credential use/copying, credential cleanup on success/failure/deletion/restart, interruption without false readiness, safe retries and absence of secret leakage; these checks cannot depend on epics 2 or 3. Later epics own production generalization and exhaustive regression coverage. Implement the adopted AD-14–AD-16 state/outcome/cleanup contracts; use shared-contracts-v1.md before independent prototype worker/recovery work and preserve the manual-recovery limitation. Reopen the converter decision if the security gate fails; no support claim follows from fixture success. Use the adopted shared API/status/ownership and record/result contracts for story decomposition; apply the adopted R2-3/R2-4 direction in AD-14–AD-16.
 
 ## Outcome
 
@@ -74,42 +74,49 @@ These parent requirements apply to this epic through the bounded baseline and pr
 
 Each check must retain reproducible steps, expected and actual results, tested versions/identities and relevant sanitized diagnostics. Use isolated resources and bounded waits, collecting diagnostics before cleanup. Unit tests cover changed decisions; envtest supplements them where API-server behavior matters. Real controller/fixture/storage kind checks prove scheduling and handoff, and target-cluster checks separately prove conversion, boot and security. A blocked or skipped check remains explicitly unpassed.
 
-## Refinement gates and independent preparation
+## Planning readiness and execution gates
 
-| Work or decision | Disposition | Owner / point of resolution |
-| --- | --- | --- |
-| Toolchain compatibility, repository scaffold and validation harness preparation | Can be specified without choosing R2-3/R2-4 solutions; not yet a story or authorization to build. Pin and test the researched version baselines rather than assume them. | Engineering, before baseline implementation. |
-| BootcImage schema-validation details, annotation prefix/keys/reasons and stable installation/request/attempt markers | Adopt shared details in the architecture spine before dependent story decomposition. API identity and two-field spec remain fixed. | Architecture lead, before consumers are split or implemented independently. |
-| R2-3: trusted durable attempt/result/retry state and failure protocol | Policy adopted in AD-14/AD-15: protected controller-owned ConfigMap and versioned outcome. Shared schema/category details must be fixed before independent worker/recovery implementation. | Architecture/engineering, shared-contract definition and integration checks. |
-| R2-4: failed-prime/PV/finalizer cleanup boundary | Policy adopted in AD-16: unchanged library owns prime/PV/finalizer; provider owns workers/copies/scratch. Retain storage and report intervention where safe library cleanup is unavailable; verify integration before implementation. | Architecture/engineering, shared-contract definition and integration checks. |
-| Real converter permissions, credential consumption, file/device mapping and output checks | Prototype outcomes, not assumptions. Reopen AD-6 if the allowed profile cannot work. Independent exploratory experiments must not invent the deferred production contracts. | Engineering/security/platform, target-cluster prototype. |
-| Candidate guest/storage/image matrix, capacity policy and resource envelope | Measured prototype outcomes; broader supported matrix belongs to epic 4. | Storage/virtualization/engineering, before claiming a combination supported. |
-| Target-cluster access, candidate images, storage and reviewed permissions | Human setup required before real prototype execution; absence blocks that check, not document refinement. No cluster availability is assumed. | Platform maintainer and security reviewer. |
+Requirements, boundaries, shared protocols and acceptance evidence are specified for story decomposition. `shared-contracts-v1.md` supplies API validation, annotation/reason names, stable installation/request/attempt metadata, the trusted request record and the worker result protocol. R2-3/R2-4 are adopted decisions, including the accepted manual-recovery limit. Prototype success is an execution/acceptance gate, not a prerequisite for planning the experiments.
 
-Story decomposition must honor the remaining shared-contract gates; R2-3/R2-4 policies are now adopted. Independent preparation can be considered separately during planning without changing the approved epic boundary or relaxing the end-to-end tracer requirement. Epic 1 cannot close while any required prototype check is blocked.
+| Work | Gate and owner |
+| --- | --- |
+| Scaffold and test harness | Engineering pins and verifies actual tools/dependencies and establishes executable checks; researched versions are not assumed compatible. |
+| Fixture tracer | Implement shared contracts consistently across chart, API, controller, fixture worker, storage handoff and observations; prove behavior on kind while identifying simulated conversion. |
+| Real converter/output adapter | Engineering/security prove the allowed worker profile, raw output mapping, output verification, durability and reset behavior on the target cluster. Unsupported paths remain unsupported; failure reopens AD-6. |
+| Credential authorization | Security/platform implement and review enforceable user-Secret authorization and protected namespaces before real private-image use; negative checks are required. Reference syntax alone is never authorization. |
+| Guest/storage/capacity/resource envelope | Engineering/storage/virtualization select representative candidates and measure them in explicit prototype work; report limitations rather than invent support guarantees. |
+| Target environment and exception approval | Platform owner supplies target access, images and storage for experiment execution. Any root/capability exception requires individual approval. |
+
+Plan prerequisite stories so baseline/contracts and the fixture tracer precede dependent experiments; the least-certain converter feasibility work follows as early as its prerequisites allow. Include cleanup/refactor and closing integration verification under the slicing workflow. This refinement does not start implementation or claim Epic 1 done. The epic cannot close while any required acceptance check is blocked or failed.
 
 ## Boundaries
 
 Own the platform baseline and the minimum complete prototype proof, including exploratory credential, interruption and cleanup checks. Epics 2 and 3 generalize the production request and recovery paths; epic 4 owns the supported release matrix and operations. Consume Image Builder, registry, CSI and library handoff behavior; do not replace them.
 
-- Must not change: AD-1 through AD-16 and initiative C1–C8 remain binding; other deferred decisions remain unresolved.
+- Must not change: AD-1 through AD-17 and initiative C1–C8 remain binding; other deferred decisions remain unresolved.
 - Out of scope: VM lifecycle, installation of virtualization, arbitrary non-bootc conversion and external disk publication.
 
 ## References
 
+- shared-contract — _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/shared-contracts-v1.md, all sections; executable schema/fixture checks belong to the stories.
+
 - parent — _bmad-output/initiative-bootc-volume-populator/initiative-bootc-volume-populator.md, Requirements R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12; Constraints C1–C8; approved Boundaries.
-- architecture — _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md, AD-1–AD-16 and Deferred.
+- architecture — _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md, AD-1–AD-17 and Deferred.
 - design — _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/technical-design-bootc-volume-populator.md, request lifecycle, conversion prototype and open design questions.
 
 ## Notes
 
+- Decision: 2026-11-02 — Epic 1 refinement completed at user request. Requirements, acceptance evidence and adopted shared contracts are ready for story decomposition; `refined: true` means planning readiness, not prototype success, implementation approval or epic completion.
+
+- Decision: 2026-11-02 — User selected a stable controller-only key and credential-content fingerprint. Metadata-only Secret edits do not reopen requests; key loss/replacement requires recovery rather than budget reset. Provisioning the retained key is an explicit deployment prerequisite.
+
 - Decision: 2026-11-02 — Supersedes the R2-3/R2-4 deferral notes below: apply adopted AD-14–AD-16. Keep the library unchanged; accept retained failed primes/finalizers with operator intervention where its cleanup cannot run. Those policy choices no longer block refinement; shared record/result/API conventions and prototype evidence remain gates. No stories are created by this update.
 
 - Decision: 2026-11-02 — User requested refinement of this epic. Requirements R1–R12 and Constraints C1–C8 are derived directly from the existing parent, with acceptance evidence limited to this epic’s approved baseline/prototype ownership. No new source or architecture decision is adopted.
-- Refinement state: Requirements and acceptance evidence are drafted; `refined: false` remains because shared-contract and prototype gates remain open. This is not implementation approval or a successful prototype verdict.
+- Refinement state: Shared-contract refinement is complete. Requirement/contract review and structural validation passed after the documented fixes. Prototype/security/storage evidence remains execution and acceptance work; no implementation has started.
 
 - Decision (superseded by later adoption above): 2026-11-02 — Keep R2-3 and R2-4 deferred; dependent story decomposition is blocked by explicit user instruction. This epic remains unrefined. Prerequisite-gated scope is preserved rather than reduced or treated as resolved.
 
 - Decision: 2026-11-02 — User approved the four-epic outcome split and build order; implementation has not been started.
-- Unknown: R2-3/R2-4 policy choices are adopted in AD-14–AD-16. Define and verify their shared schemas and integration before independent implementation; preserve the accepted manual-recovery limitation.
-- Open question: Shared schema validation, annotation/reason and stable ownership details must be adopted in the architecture spine before dependent story decomposition.
+- Implementation gate: Verify AD-14–AD-16 and shared-contracts-v1.md together, preserving the accepted manual-recovery limitation.
+- Decision: 2026-11-02 — Complete refinement using shared-contracts-v1.md; it fixes common schema/validation, status, ownership, record and outcome conventions. Build/prototype gates remain acceptance work and do not block story decomposition.

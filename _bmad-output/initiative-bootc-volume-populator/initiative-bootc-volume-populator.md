@@ -6,6 +6,7 @@ sources:
   - _bmad-output/initiative-bootc-volume-populator/prd-bootc-volume-populator/prd-bootc-volume-populator.md
   - _bmad-output/initiative-bootc-volume-populator/prd-bootc-volume-populator/addendum.md
 companions:
+  - _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/shared-contracts-v1.md
   - _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md
   - _bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/technical-design-bootc-volume-populator.md
   - _bmad-output/initiative-bootc-volume-populator/prd-bootc-volume-populator/addendum.md
@@ -72,10 +73,12 @@ OpenShift platform and virtualization administrators can request a ready PVC fro
 ## References
 
 - prd — `_bmad-output/initiative-bootc-volume-populator/prd-bootc-volume-populator/prd-bootc-volume-populator.md`, FR-1–FR-12, §5–§10.
-- architecture — adopted companion `_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md`, stable decisions AD-1–AD-16; draft with remaining gates.
+- architecture — adopted companion `_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/architecture-bootc-volume-populator.md`, stable decisions AD-1–AD-17; draft with remaining gates.
 - research — `_bmad-output/initiative-bootc-volume-populator/prd-bootc-volume-populator/addendum.md`, conversion options and prototype gate.
 
 ## Notes
+
+- Decision: 2026-11-02 — User requested completion of Epic 1 refinement. AD-17/shared-contracts-v1.md supplies its shared implementation conventions. Prototype outcomes remain execution/acceptance gates, not prerequisites for planning their experiments. This supersedes earlier language blocking all story decomposition on prototype evidence.
 
 - Decision: 2026-11-02 — Supersedes earlier R2-3/R2-4 deferral decisions below: user reopened both and adopted the six recovery policies, then selected unmodified-library cleanup option 2. Apply companion AD-14–AD-16; accept manual intervention and retained failed primes/finalizers when library cleanup is unavailable, without claiming cleanup complete. Detailed shared contracts and prototype evidence remain open.
 
