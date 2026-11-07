@@ -1,0 +1,9 @@
+apiVersion: populator.storage.k8s.io/v1beta1
+kind: VolumePopulator
+metadata:
+  name: {{ .Release.Namespace }}-{{ include "bootc.name" . }}
+  labels:
+    {{- include "bootc.labels" . | nindent 4 }}
+sourceKind:
+  group: bootc-volume-populator.redhat-cop.com
+  kind: BootcImage

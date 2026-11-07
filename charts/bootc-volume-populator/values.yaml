@@ -1,0 +1,17 @@
+# Required administrator-provisioned stable identity; reuse on reinstall.
+installationId: ""
+credentialRevisionKeySecretName: ""
+sourcePullSecretName: ""
+retryLimit: 3
+controller:
+  image: ""
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+worker:
+  image: ""
+fixture:
+  image: ""
+  insecureRegistry: false
+storageClassName: ""
+imagePullSecrets: []

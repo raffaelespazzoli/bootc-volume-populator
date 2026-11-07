@@ -1,0 +1,6 @@
+apiVersion: v2
+name: bootc-volume-populator
+description: Experimental simulated kind fixture; no real conversion support
+type: application
+version: 0.1.0
+appVersion: 0.1.0

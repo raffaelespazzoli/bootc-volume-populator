@@ -1,0 +1,127 @@
+package state
+
+import (
+	"context"
+	"encoding/json"
+	"reflect"
+
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
+)
+
+// Store reads only protected records and writes with Kubernetes resourceVersion CAS.
+type Store struct {
+	Client                    kubernetes.Interface
+	Namespace, InstallationID string
+}
+
+// Load verifies object identity and record ownership; absence remains distinguishable.
+func (s Store) Load(ctx context.Context, request Identity) (*corev1.ConfigMap, Record, error) {
+	cm, err := s.Client.CoreV1().ConfigMaps(s.Namespace).Get(ctx, Name("request", s.InstallationID, request.Namespace, request.UID, 0), metav1.GetOptions{})
+	if err != nil {
+		return nil, Record{}, err
+	}
+	r, err := Decode([]byte(cm.Data["request.json"]))
+	if err != nil || r.InstallationID != s.InstallationID || r.Request != request || r.Prime.Namespace != s.Namespace || len(cm.OwnerReferences) != 0 || cm.Labels[Prefix+"installation-id"] != s.InstallationID || cm.Labels[Prefix+"request-uid"] != request.UID || cm.Labels[Prefix+"component"] != "request-state" {
+		return nil, Record{}, ErrRecovery
+	}
+	return cm, r, nil
+}
+
+// Admit creates/recovers an uncharged record then durably witnesses its UID on the prime.
+func (s Store) Admit(ctx context.Context, request Identity, prime *corev1.PersistentVolumeClaim) (*corev1.ConfigMap, Record, error) {
+	cm, r, err := s.Load(ctx, request)
+	witness := prime.Annotations[Prefix+"request-record-uid"]
+	if apierrors.IsNotFound(err) {
+		if witness != "" {
+			return nil, r, ErrRecovery
+		}
+		r = New(s.InstallationID, request, Identity{Namespace: prime.Namespace, Name: prime.Name, UID: string(prime.UID)})
+		data, e := json.Marshal(r)
+		if e != nil {
+			return nil, r, e
+		}
+		cm = &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: Name("request", s.InstallationID, request.Namespace, request.UID, 0), Namespace: s.Namespace, Labels: map[string]string{Prefix + "installation-id": s.InstallationID, Prefix + "request-uid": request.UID, Prefix + "component": "request-state"}, Annotations: map[string]string{Prefix + "request-namespace": request.Namespace, Prefix + "request-name": request.Name}}, Data: map[string]string{"request.json": string(data)}}
+		cm, err = s.Client.CoreV1().ConfigMaps(s.Namespace).Create(ctx, cm, metav1.CreateOptions{})
+		if apierrors.IsAlreadyExists(err) {
+			cm, r, err = s.Load(ctx, request)
+		}
+	}
+	if err != nil {
+		return nil, r, err
+	}
+	if r.Prime.Identity != (Identity{Namespace: prime.Namespace, Name: prime.Name, UID: string(prime.UID)}) {
+		return nil, r, ErrRecovery
+	}
+	if witness != "" && witness != string(cm.UID) {
+		return nil, r, ErrRecovery
+	}
+	if witness == "" {
+		if r.Attempt != nil || r.Cycle.AttemptsStarted != 0 {
+			return nil, r, ErrRecovery
+		}
+		copy := prime.DeepCopy()
+		if copy.Annotations == nil {
+			copy.Annotations = map[string]string{}
+		}
+		copy.Annotations[Prefix+"request-record-uid"] = string(cm.UID)
+		copy.Annotations[Prefix+"request-namespace"] = request.Namespace
+		copy.Annotations[Prefix+"request-name"] = request.Name
+		if copy.Labels == nil {
+			copy.Labels = map[string]string{}
+		}
+		copy.Labels[Prefix+"installation-id"] = s.InstallationID
+		copy.Labels[Prefix+"request-uid"] = request.UID
+		copy.Labels[Prefix+"component"] = "prime"
+		if _, err = s.Client.CoreV1().PersistentVolumeClaims(s.Namespace).Update(ctx, copy, metav1.UpdateOptions{}); err != nil {
+			return nil, r, err
+		}
+	}
+	return cm, r, nil
+}
+
+// Save refuses backward success transitions and relies on the fetched resourceVersion.
+func (s Store) Save(ctx context.Context, cm *corev1.ConfigMap, r Record) (*corev1.ConfigMap, error) {
+	old, err := Decode([]byte(cm.Data["request.json"]))
+	if err != nil {
+		return nil, err
+	}
+	if old.Request != r.Request || old.Prime.Identity != r.Prime.Identity || old.InstallationID != r.InstallationID || old.Revision != r.Revision || old.Phase == "succeeded" && r.Phase != "succeeded" || old.Result != nil && r.Result == nil {
+		return nil, ErrRecovery
+	}
+	if old.Input != nil && !reflect.DeepEqual(old.Input, r.Input) || old.Result != nil && !reflect.DeepEqual(old.Result, r.Result) {
+		return nil, ErrRecovery
+	}
+	if old.Attempt != nil && (r.Attempt == nil || old.Attempt.Sequence != r.Attempt.Sequence || old.Attempt.Ordinal != r.Attempt.Ordinal || old.Attempt.StartedAt != r.Attempt.StartedAt || old.Attempt.Worker != nil && !reflect.DeepEqual(old.Attempt.Worker, r.Attempt.Worker) || old.Attempt.Scratch != nil && !reflect.DeepEqual(old.Attempt.Scratch, r.Attempt.Scratch)) {
+		return nil, ErrRecovery
+	}
+	if old.Attempt != nil && old.Attempt.Invocation != nil && !reflect.DeepEqual(old.Attempt.Invocation, r.Attempt.Invocation) {
+		return nil, ErrRecovery
+	}
+	if reflect.DeepEqual(old, r) {
+		return cm, nil
+	}
+	r.Revision++
+	if err := r.Validate(); err != nil {
+		return nil, err
+	}
+	data, err := json.Marshal(r)
+	if err != nil {
+		return nil, err
+	}
+	next := cm.DeepCopy()
+	next.Data = map[string]string{"request.json": string(data)}
+	return s.Client.CoreV1().ConfigMaps(s.Namespace).Update(ctx, next, metav1.UpdateOptions{})
+}
+
+// DiagnosticRequest derives only a diagnostic target from protected metadata.
+// It never establishes valid request state or authorizes work or deletion.
+func (s Store) DiagnosticRequest(cm *corev1.ConfigMap) (Identity, error) {
+	r := Identity{Namespace: cm.Annotations[Prefix+"request-namespace"], Name: cm.Annotations[Prefix+"request-name"], UID: cm.Labels[Prefix+"request-uid"]}
+	if cm.Namespace != s.Namespace || cm.UID == "" || len(cm.OwnerReferences) != 0 || !validID(r) || r.Namespace == s.Namespace || cm.Labels[Prefix+"installation-id"] != s.InstallationID || cm.Labels[Prefix+"component"] != "request-state" || cm.Name != Name("request", s.InstallationID, r.Namespace, r.UID, 0) {
+		return Identity{}, ErrRecovery
+	}
+	return r, nil
+}

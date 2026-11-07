@@ -1,0 +1,33 @@
+SHELL := /bin/bash
+export GOTOOLCHAIN := go1.27.3
+GO_FILES := $(shell find api cmd internal -name '*.go' -type f)
+.PHONY: fmt fmt-check vet lint generate generate-check build test test-api test-integration helm-check helm-test
+fmt:
+	gofmt -w $(GO_FILES)
+	./hack/tools.sh goimports -w $(GO_FILES)
+fmt-check:
+	@output="$$(gofmt -l $(GO_FILES))" || exit $$?; test -z "$$output" || { printf '%s\n' "$$output"; exit 1; }
+	@output="$$(./hack/tools.sh goimports -l $(GO_FILES))" || exit $$?; test -z "$$output" || { printf '%s\n' "$$output"; exit 1; }
+generate:
+	./hack/tools.sh controller-gen object paths=./api/... crd rbac:roleName=bootc-volume-populator paths=./... output:crd:artifacts:config=config/crd/bases output:rbac:artifacts:config=config/rbac
+	mkdir -p charts/bootc-volume-populator/crds
+	cp config/crd/bases/*.yaml charts/bootc-volume-populator/crds/
+generate-check:
+	./hack/generate-check.sh
+vet:
+	go vet ./...
+lint: vet
+	@output="$$(./hack/tools.sh goimports -l $(GO_FILES))" || exit $$?; test -z "$$output" || { printf '%s\n' "$$output"; exit 1; }
+build:
+	go build ./cmd/...
+test:
+	./hack/test-format-gates.sh
+	go test -race -count=1 ./...
+test-api:
+	./test/integration/api.sh
+test-integration:
+	./test/integration/run.sh
+helm-check:
+	./test/helm/render.sh
+helm-test:
+	./test/helm/lifecycle.sh

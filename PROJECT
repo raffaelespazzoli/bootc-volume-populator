@@ -1,0 +1,15 @@
+domain: redhat-cop.com
+layout:
+- go.kubebuilder.io/v4
+projectName: bootc-volume-populator
+repo: github.com/redhat-cop/bootc-volume-populator
+resources:
+- api:
+    crdVersion: v1
+    namespaced: true
+  domain: redhat-cop.com
+  group: bootc-volume-populator
+  kind: BootcImage
+  path: github.com/redhat-cop/bootc-volume-populator/api/v1alpha1
+  version: v1alpha1
+version: "3"

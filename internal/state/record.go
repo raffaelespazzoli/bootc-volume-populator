@@ -1,0 +1,282 @@
+// Package state implements controller-owned request records and conflict-checked transitions.
+package state
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
+)
+
+// Prefix is shared by public projections and protected-resource discovery metadata.
+const Prefix = "bootc-volume-populator.redhat-cop.com/"
+
+// ErrRecovery means no new budget, writer or handoff may be authorized.
+var ErrRecovery = errors.New("StateRecoveryRequired")
+
+// Identity binds an object by immutable UID as well as its namespaced address.
+type Identity struct {
+	Namespace string `json:"namespace"`
+	Name      string `json:"name"`
+	UID       string `json:"uid"`
+}
+
+// PVIdentity identifies the library-owned populated volume.
+type PVIdentity struct {
+	Name string `json:"name"`
+	UID  string `json:"uid"`
+}
+
+// Prime retains the original prime identity after the library deletes the object.
+type Prime struct {
+	Identity
+	PV *PVIdentity `json:"pv,omitempty"`
+}
+
+// Cycle snapshots retry policy. This tracer accepts only retryLimit zero.
+type Cycle struct {
+	Number          int    `json:"number"`
+	AttemptsStarted int    `json:"attemptsStarted"`
+	RetryLimit      int    `json:"retryLimit"`
+	Terminal        bool   `json:"terminal"`
+	NextRetryAt     string `json:"nextRetryAt,omitempty"`
+}
+
+// Credential records selection without material. The tracer permits anonymous only.
+type Credential struct {
+	Mode string `json:"mode"`
+}
+
+// Input is frozen after preflight.
+type Input struct {
+	Source         Identity   `json:"source"`
+	Image          string     `json:"image"`
+	ResolvedDigest string     `json:"resolvedDigest,omitempty"`
+	Credential     Credential `json:"credential"`
+}
+
+// Attempt binds a single durable reservation and its actual provider resources.
+// Invocation is an optional internal v1 extension frozen before resource creation.
+type Invocation struct {
+	Image          string `json:"image"`
+	ServiceAccount string `json:"serviceAccount"`
+	StorageClass   string `json:"storageClass"`
+}
+
+type Attempt struct {
+	Invocation *Invocation `json:"invocation,omitempty"`
+	Sequence   int         `json:"sequence"`
+	Ordinal    int         `json:"ordinal"`
+	State      string      `json:"state"`
+	StartedAt  string      `json:"startedAt"`
+	Worker     *Identity   `json:"worker,omitempty"`
+	Scratch    *Identity   `json:"scratch,omitempty"`
+}
+
+// Result is persisted before handoff or successful-worker deletion.
+type Result struct {
+	AttemptSequence int        `json:"attemptSequence"`
+	WorkerUID       string     `json:"workerUid"`
+	SourceUID       string     `json:"sourceUid"`
+	ResolvedDigest  string     `json:"resolvedDigest"`
+	PrimeUID        string     `json:"primeUid"`
+	PV              PVIdentity `json:"pv"`
+	Verified        bool       `json:"verified"`
+	Outcome         string     `json:"outcome"`
+	Stage           string     `json:"stage"`
+	Category        string     `json:"category"`
+	ObservedAt      string     `json:"observedAt"`
+}
+
+// Failure preserves the primary error independently of cleanup.
+type Failure struct {
+	Category   string `json:"category,omitempty"`
+	Stage      string `json:"stage"`
+	Reason     string `json:"reason"`
+	RetryClass string `json:"retryClass"`
+	ObservedAt string `json:"observedAt"`
+}
+
+// Cleanup distinguishes retained obligations from completed deletion.
+type Cleanup struct {
+	Worker      string `json:"worker"`
+	Credentials string `json:"credentials"`
+	Scratch     string `json:"scratch"`
+	Prime       string `json:"prime"`
+	Finalizer   string `json:"finalizer"`
+}
+
+// Record is the supported single-attempt subset of shared request record v1.
+type Record struct {
+	SchemaVersion       int      `json:"schemaVersion"`
+	InstallationID      string   `json:"installationId"`
+	Request             Identity `json:"request"`
+	Prime               Prime    `json:"prime"`
+	Revision            int      `json:"revision"`
+	Phase               string   `json:"phase"`
+	Stage               string   `json:"stage"`
+	Reason              string   `json:"reason"`
+	Cycle               Cycle    `json:"cycle"`
+	NextAttemptSequence int      `json:"nextAttemptSequence"`
+	Input               *Input   `json:"input,omitempty"`
+	Attempt             *Attempt `json:"attempt,omitempty"`
+	Result              *Result  `json:"result,omitempty"`
+	Failure             *Failure `json:"failure,omitempty"`
+	Cleanup             Cleanup  `json:"cleanup"`
+}
+
+// Name is the contract's deterministic role-prefixed object name.
+func Name(role, installation, namespace, uid string, sequence int) string {
+	key := installation + "\x00" + namespace + "\x00" + uid
+	if sequence > 0 {
+		key += fmt.Sprintf("\x00%d", sequence)
+	}
+	sum := sha256.Sum256([]byte(key))
+	return role + "-" + hex.EncodeToString(sum[:])[:40]
+}
+
+// New creates uncharged admission state; the prime witness must precede Reserve.
+func New(installation string, request Identity, prime Identity) Record {
+	return Record{SchemaVersion: 1, InstallationID: installation, Request: request, Prime: Prime{Identity: prime}, Phase: "pending", Stage: "preflight", Reason: "Pending", Cycle: Cycle{Number: 1}, NextAttemptSequence: 1, Cleanup: Cleanup{Worker: "not-created", Credentials: "not-created", Scratch: "not-created", Prime: "pending", Finalizer: "pending"}}
+}
+
+// Reserve charges exactly once; a restart reuses the existing reservation.
+func (r *Record) Reserve() error {
+	if err := r.Validate(); err != nil {
+		return err
+	}
+	if r.Attempt != nil {
+		return nil
+	}
+	if r.Cycle.Terminal || r.Cycle.AttemptsStarted != 0 || r.NextAttemptSequence != 1 {
+		return ErrRecovery
+	}
+	r.Attempt = &Attempt{Sequence: r.NextAttemptSequence, Ordinal: 1, State: "reserved", StartedAt: time.Now().UTC().Format(time.RFC3339)}
+	r.NextAttemptSequence++
+	r.Cycle.AttemptsStarted++
+	r.Phase = "in-progress"
+	r.Reason = "Provisioning"
+	r.Stage = "provisioning"
+	return nil
+}
+
+// Fail retains the stopped budget and library obligations; unsupported reopening fails closed.
+func (r *Record) Fail(reason string) {
+	if r.Result != nil || r.Phase == "succeeded" {
+		return
+	}
+	r.Phase = "failed"
+	r.Reason = reason
+	r.Cycle.Terminal = true
+	if r.Attempt != nil {
+		r.Attempt.State = "failed"
+	}
+	r.Failure = &Failure{Stage: r.Stage, Reason: reason, RetryClass: "intervention", ObservedAt: time.Now().UTC().Format(time.RFC3339)}
+	r.Cleanup.Prime = "retained"
+	r.Cleanup.Finalizer = "retained"
+}
+
+// Validate rejects records that this restricted tracer cannot safely interpret.
+func (r Record) Validate() error {
+	if r.SchemaVersion != 1 || !regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(r.InstallationID) || !validID(r.Request) || !validID(r.Prime.Identity) || r.Revision < 0 || r.Cycle.Number != 1 || r.Cycle.RetryLimit != 0 || r.Cycle.NextRetryAt != "" || r.Cycle.AttemptsStarted < 0 || r.Cycle.AttemptsStarted > 1 {
+		return ErrRecovery
+	}
+	if !oneOf(r.Phase, "pending", "in-progress", "failed", "succeeded") || !oneOf(r.Stage, "preflight", "provisioning", "scheduling", "pulling", "converting", "verifying", "binding", "cleanup", "complete") || !oneOf(r.Reason, "Pending", "Provisioning", "Scheduling", "Pulling", "Converting", "Verifying", "Binding", "Succeeded", "InvalidSource", "CredentialUnavailable", "CredentialRejected", "UnsupportedConfiguration", "InsufficientCapacity", "RegistryUnavailable", "StorageUnavailable", "WorkerInterrupted", "ConversionFailed", "OutputVerificationFailed", "RetryExhausted", "ResultInvalid", "StateRecoveryRequired", "CleanupPending", "CleanupRequired") {
+		return ErrRecovery
+	}
+	for _, s := range []string{r.Cleanup.Worker, r.Cleanup.Credentials, r.Cleanup.Scratch, r.Cleanup.Prime, r.Cleanup.Finalizer} {
+		if !oneOf(s, "not-created", "pending", "complete", "retained") {
+			return ErrRecovery
+		}
+	}
+	if r.Attempt == nil {
+		if r.Cycle.AttemptsStarted != 0 || r.NextAttemptSequence != 1 || r.Input != nil || r.Result != nil {
+			return ErrRecovery
+		}
+	} else {
+		a := r.Attempt
+		if a.Invocation != nil && (!regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`).MatchString(a.Invocation.Image) || a.Invocation.ServiceAccount == "" || a.Invocation.StorageClass == "") {
+			return ErrRecovery
+		}
+		if a.Sequence != 1 || a.Ordinal != 1 || r.NextAttemptSequence != 2 || r.Cycle.AttemptsStarted != 1 || !oneOf(a.State, "reserved", "running", "verified", "failed") || !validTime(a.StartedAt) {
+			return ErrRecovery
+		}
+		if a.Worker != nil && !validID(*a.Worker) || a.Scratch != nil && !validID(*a.Scratch) {
+			return ErrRecovery
+		}
+		if a.State == "running" && (a.Worker == nil || a.Scratch == nil || r.Input == nil) {
+			return ErrRecovery
+		}
+	}
+	if r.Input != nil && (!validID(r.Input.Source) || r.Input.Credential.Mode != "anonymous" || !strings.Contains(r.Input.ResolvedDigest, "@sha256:")) {
+		return ErrRecovery
+	}
+	if r.Result != nil {
+		v := r.Result
+		if r.Attempt == nil || r.Attempt.Worker == nil || r.Input == nil || r.Prime.PV == nil || r.Attempt.State != "verified" || v.AttemptSequence != r.Attempt.Sequence || v.WorkerUID != r.Attempt.Worker.UID || v.SourceUID != r.Input.Source.UID || v.ResolvedDigest != r.Input.ResolvedDigest || v.PrimeUID != r.Prime.UID || v.PV != *r.Prime.PV || v.PV.Name == "" || v.PV.UID == "" || !v.Verified || v.Outcome != "succeeded" || v.Stage != "verifying" || v.Category != "Success" || !validTime(v.ObservedAt) {
+			return ErrRecovery
+		}
+	}
+	if r.Phase == "succeeded" && (r.Result == nil || r.Stage != "complete" || r.Reason != "Succeeded" || !r.Cycle.Terminal) {
+		return ErrRecovery
+	}
+	if r.Phase == "failed" && !r.Cycle.Terminal {
+		return ErrRecovery
+	}
+	return nil
+}
+func validID(i Identity) bool { return i.Namespace != "" && i.Name != "" && i.UID != "" }
+func validTime(s string) bool {
+	_, err := time.Parse(time.RFC3339, s)
+	return err == nil && strings.HasSuffix(s, "Z")
+}
+func oneOf(s string, values ...string) bool {
+	for _, v := range values {
+		if s == v {
+			return true
+		}
+	}
+	return false
+}
+
+// Decode does not silently discard unsupported optional state that could reset budgets.
+func Decode(data []byte) (Record, error) {
+	var r Record
+	if protocol.ValidateJSON(data, 65536) != nil {
+		return r, ErrRecovery
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(data, &fields) != nil {
+		return r, ErrRecovery
+	}
+	for _, key := range []string{"schemaVersion", "installationId", "request", "prime", "revision", "phase", "stage", "reason", "cycle", "nextAttemptSequence", "cleanup"} {
+		if _, ok := fields[key]; !ok {
+			return r, ErrRecovery
+		}
+	}
+	// Retry/input-observation and credential implementations are outside this tracer.
+	for _, key := range []string{"inputObservation"} {
+		if _, ok := fields[key]; ok {
+			return r, ErrRecovery
+		}
+	}
+	var cycle map[string]json.RawMessage
+	if json.Unmarshal(fields["cycle"], &cycle) != nil {
+		return r, ErrRecovery
+	}
+	for _, k := range []string{"number", "attemptsStarted", "retryLimit", "terminal"} {
+		if v, ok := cycle[k]; !ok || string(v) == "null" {
+			return r, ErrRecovery
+		}
+	}
+	if json.Unmarshal(data, &r) != nil {
+		return r, ErrRecovery
+	}
+	return r, r.Validate()
+}

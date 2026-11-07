@@ -1,0 +1,37 @@
+{
+  "generation_hash": "0f68e38a718208730592",
+  "inputs": {
+    "jinja2_version": "3.1.6",
+    "project_root": "/home/rspazzol/git/bootc-volume-populator",
+    "renderer_sha256": "82b4d567c335a596d086d94b4772d0a4a9e09065f84b45c3647276593d02552c",
+    "resolved_values": {
+      "config.core.output_folder": "/home/rspazzol/git/bootc-volume-populator/_bmad-output",
+      "customization.workflow.on_activation": "",
+      "customization.workflow.on_block_activation": "",
+      "customization.workflow.on_block_complete": "",
+      "customization.workflow.on_complete": "",
+      "customization.workflow.persistent_facts": [],
+      "initiative_folder": "/home/rspazzol/git/bootc-volume-populator/_bmad-output/initiative-bootc-volume-populator"
+    },
+    "skill_root": "/home/rspazzol/.agents/skills/bmad-walkthrough",
+    "source_sha256": {
+      "step-01-orientation.md": "6d54c3418762cdc24d6edfae529e856f305ad49456538c7db7c636775c917d29",
+      "step-02-narrative.md": "bfedc6a74ea43c2168f234b842bebfb1dd678991b516ddeca91d066b25e2b1c6",
+      "step-03-walkthrough.md": "32fd4ffab64e1829789f941e37ce830c95257bf6ed5d5a8ae539ec3a564945f9",
+      "templates/log-template.md": "ebf59c7f6a85dfccea6f580e8a35363a0a8641e66067427ec803592d297ae770",
+      "workflow.md": "4dc8ed89f5381fdd9e488d4d9831c39fda968d9bc04c92af94199120f4bc6d81"
+    }
+  },
+  "outputs": {
+    "step-01-orientation.md": "42d8cfef4391c2f646dbaa711338c3738e612aa11d4d9fc099d7f40f32ef8622",
+    "step-02-narrative.md": "e3ce37ec5ae4d8a394d131c55dd3fb44f6929652fe0abec038630782f2e724bb",
+    "step-03-walkthrough.md": "ef6e6e7dcef093956467175db9e24ae4b49f3ac7817a9d4b0b86db17deb48bea",
+    "templates/log-template.md": "e4992dcf11a8c0c798c8f63c75417a8777f2b2c74c1b38bdaf3f676513f0875d",
+    "workflow.md": "5476a0b8f0acc50d36358db77be01f31bdb8d5952aa8827743de45067f73634e"
+  },
+  "project_root": "/home/rspazzol/git/bootc-volume-populator",
+  "project_slug": "bootc-volume-populator",
+  "root_hash": "57989513a7d0",
+  "schema_version": 1,
+  "skill": "bmad-walkthrough"
+}
