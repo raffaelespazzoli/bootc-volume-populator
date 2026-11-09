@@ -20,9 +20,12 @@ import (
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/leaderelection"
 	"k8s.io/client-go/tools/leaderelection/resourcelock"
+	"k8s.io/klog/v2"
+	ctrl "sigs.k8s.io/controller-runtime"
 )
 
 func main() {
+	ctrl.SetLogger(klog.NewKlogr())
 	namespace := flag.String("namespace", "", "protected controller namespace")
 	installation := flag.String("installation-id", "", "stable administrator UUID")
 	image := flag.String("worker-image", "", "digest-pinned fixture worker")
@@ -69,7 +72,15 @@ func main() {
 	lock := &resourcelock.LeaseLock{LeaseMeta: metav1.ObjectMeta{Name: "bootc-populator-" + *installation, Namespace: *namespace}, Client: client.CoordinationV1(), LockConfig: resourcelock.ResourceLockConfig{Identity: hostname}}
 	leaderelection.RunOrDie(context.Background(), leaderelection.LeaderElectionConfig{Lock: lock, LeaseDuration: 30 * time.Second, RenewDeadline: 20 * time.Second, RetryPeriod: 5 * time.Second, ReleaseOnCancel: false, Callbacks: leaderelection.LeaderCallbacks{
 		OnStartedLeading: func(ctx context.Context) {
-			go p.Observe(ctx)
+			observer, err := p.NewObserver(ctx, cfg)
+			if err != nil {
+				log.Fatal("ObserverConfigurationFailed")
+			}
+			go func() {
+				if err := observer.Start(ctx); err != nil {
+					log.Fatal("ObserverStopped")
+				}
+			}()
 			machinery.RunControllerWithConfig(machinery.VolumePopulatorConfig{Namespace: *namespace, Prefix: "bootc-volume-populator.redhat-cop.com", Gk: schema.GroupKind{Group: api.GroupVersion.Group, Kind: "BootcImage"}, Gvr: api.GroupVersion.WithResource("bootcimages"), ProviderFunctionConfig: p.Callbacks()})
 		},
 		OnStoppedLeading: func() { os.Exit(1) },

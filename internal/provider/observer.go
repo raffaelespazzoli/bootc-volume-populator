@@ -9,85 +9,201 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/rest"
+	"k8s.io/client-go/util/workqueue"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller"
+	"sigs.k8s.io/controller-runtime/pkg/handler"
+	"sigs.k8s.io/controller-runtime/pkg/manager"
+	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 )
 
-// Observe continues final reporting and provider cleanup independently of library callbacks.
-func (p *Provider) Observe(ctx context.Context) {
-	ticker := time.NewTicker(2 * time.Second)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			p.observeOnce(ctx)
+const relatedResourceIndex = "bootc.related-resource"
+
+// NewObserver builds the independent request observer. Start it only under the
+// existing installation Lease: this manager does not elect another leader or
+// participate in library prime provisioning, population, or PV handoff.
+func (p *Provider) NewObserver(ctx context.Context, config *rest.Config) (manager.Manager, error) {
+	scheme := runtime.NewScheme()
+	if err := corev1.AddToScheme(scheme); err != nil {
+		return nil, err
+	}
+	noResync := time.Duration(0)
+	mgr, err := ctrl.NewManager(config, ctrl.Options{
+		Scheme: scheme, LeaderElection: false,
+		Metrics: metricsserver.Options{BindAddress: "0"}, HealthProbeBindAddress: "0",
+		Cache: cache.Options{SyncPeriod: &noResync, ReaderFailOnMissingInformer: true, ByObject: map[client.Object]cache.ByObject{
+			&corev1.ConfigMap{}: {Namespaces: map[string]cache.Config{p.Store.Namespace: {}}, Label: labels.SelectorFromSet(map[string]string{state.Prefix + "installation-id": p.Store.InstallationID, state.Prefix + "component": "request-state"})},
+			&corev1.Pod{}:       {Namespaces: map[string]cache.Config{p.Store.Namespace: {}}, Label: labels.SelectorFromSet(map[string]string{state.Prefix + "installation-id": p.Store.InstallationID})},
+		}},
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err = p.setupObserver(ctx, mgr); err != nil {
+		return nil, err
+	}
+	return mgr, nil
+}
+
+func (p *Provider) setupObserver(ctx context.Context, mgr manager.Manager) error {
+	if err := mgr.GetFieldIndexer().IndexField(ctx, &corev1.ConfigMap{}, relatedResourceIndex, p.relatedResources); err != nil {
+		return err
+	}
+	mapper := handler.EnqueueRequestsFromMapFunc(p.mapResource(mgr.GetClient()))
+	return ctrl.NewControllerManagedBy(mgr).
+		Named("request-observer").
+		For(&corev1.ConfigMap{}, builder.WithPredicates(predicate.ResourceVersionChangedPredicate{})).
+		Watches(&corev1.PersistentVolumeClaim{}, mapper, builder.WithPredicates(predicate.ResourceVersionChangedPredicate{})).
+		Watches(&corev1.PersistentVolume{}, mapper, builder.WithPredicates(predicate.ResourceVersionChangedPredicate{})).
+		Watches(&corev1.Pod{}, mapper, builder.WithPredicates(predicate.ResourceVersionChangedPredicate{})).
+		WithOptions(controller.Options{MaxConcurrentReconciles: 4, ReconciliationTimeout: 30 * time.Second,
+			RateLimiter: workqueue.NewTypedItemExponentialFailureRateLimiter[reconcile.Request](time.Second, 30*time.Second)}).
+		Complete(reconcile.Func(p.reconcileRequest))
+}
+
+func resourceKey(kind, namespace, name string) string { return kind + "/" + namespace + "/" + name }
+
+// Index names (not UIDs) so deletion/recreation also wakes the old request.
+// These hints route events only. All authorization uses fresh API reads below.
+func (p *Provider) relatedResources(obj client.Object) []string {
+	cm := obj.(*corev1.ConfigMap)
+	keys := []string{}
+	if diagnostic, err := p.Store.DiagnosticRequest(cm); err == nil {
+		keys = append(keys, resourceKey("pvc", diagnostic.Namespace, diagnostic.Name))
+	}
+	r, err := state.Decode([]byte(cm.Data["request.json"]))
+	if err != nil {
+		return keys
+	}
+	keys = append(keys, resourceKey("pvc", r.Request.Namespace, r.Request.Name), resourceKey("pvc", r.Prime.Namespace, r.Prime.Name))
+	if r.Result != nil {
+		keys = append(keys, resourceKey("pv", "", r.Result.PV.Name))
+	}
+	if r.Prime.PV != nil {
+		keys = append(keys, resourceKey("pv", "", r.Prime.PV.Name))
+	}
+	if r.Attempt != nil {
+		// Deterministic names also cover create-response/record-write crash windows.
+		keys = append(keys, resourceKey("pod", p.Store.Namespace, state.Name("worker", p.Store.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)), resourceKey("pvc", p.Store.Namespace, state.Name("scratch", p.Store.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)))
+	}
+	return keys
+}
+
+func (p *Provider) mapResource(reader client.Reader) handler.MapFunc {
+	return func(ctx context.Context, obj client.Object) []reconcile.Request {
+		kind := ""
+		switch obj.(type) {
+		case *corev1.PersistentVolumeClaim:
+			kind = "pvc"
+		case *corev1.PersistentVolume:
+			kind = "pv"
+		case *corev1.Pod:
+			kind = "pod"
+		default:
+			return nil
 		}
+		var records corev1.ConfigMapList
+		// This is an indexed local cache lookup, never a live whole-store API scan.
+		if err := reader.List(ctx, &records, client.InNamespace(p.Store.Namespace), client.MatchingFields{relatedResourceIndex: resourceKey(kind, obj.GetNamespace(), obj.GetName())}); err != nil {
+			ctrl.LoggerFrom(ctx).Error(err, "request event index lookup failed")
+			return nil
+		}
+		requests := make([]reconcile.Request, 0, len(records.Items))
+		for _, cm := range records.Items {
+			requests = append(requests, reconcile.Request{NamespacedName: types.NamespacedName{Namespace: cm.Namespace, Name: cm.Name}})
+		}
+		return requests
 	}
 }
-func (p *Provider) observeOnce(ctx context.Context) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	records, err := p.Client.CoreV1().ConfigMaps(p.Store.Namespace).List(ctx, metav1.ListOptions{LabelSelector: state.Prefix + "installation-id=" + p.Store.InstallationID + "," + state.Prefix + "component=request-state"})
+
+func (p *Provider) reconcileRequest(ctx context.Context, request reconcile.Request) (reconcile.Result, error) {
+	if request.Namespace != p.Store.Namespace {
+		return reconcile.Result{}, nil
+	}
+	defer p.locks.lock(request.Name)()
+	err := p.observeRequest(ctx, request.Name)
+	// Return only bounded safe errors to controller-runtime logs; failed reads
+	// retry this key with backoff and never fabricate durable failure state.
+	return reconcile.Result{}, safe(err)
+}
+
+func (p *Provider) observeRequest(ctx context.Context, name string) error {
+	candidate, err := p.Client.CoreV1().ConfigMaps(p.Store.Namespace).Get(ctx, name, metav1.GetOptions{})
+	if apierrors.IsNotFound(err) {
+		return nil
+	}
 	if err != nil {
-		return
+		return err
 	}
-	for _, candidate := range records.Items {
-		decoded, err := state.Decode([]byte(candidate.Data["request.json"]))
-		if err != nil || candidate.Name != state.Name("request", p.Store.InstallationID, decoded.Request.Namespace, decoded.Request.UID, 0) {
-			p.diagnoseRecord(ctx, &candidate)
-			continue
+	decoded, err := state.Decode([]byte(candidate.Data["request.json"]))
+	if err != nil || candidate.Name != state.Name("request", p.Store.InstallationID, decoded.Request.Namespace, decoded.Request.UID, 0) {
+		return p.diagnoseRecord(ctx, candidate)
+	}
+	cm, r, err := p.Store.Load(ctx, decoded.Request)
+	if err != nil {
+		if errors.Is(err, state.ErrRecovery) {
+			return p.diagnoseRecord(ctx, candidate)
 		}
-		cm, r, err := p.Store.Load(ctx, decoded.Request)
-		if err != nil {
-			// API/authentication failures do not establish corrupt durable state.
-			// In particular, an old Pod's identity can be revoked during reinstall.
-			if errors.Is(err, state.ErrRecovery) {
-				p.diagnoseRecord(ctx, &candidate)
-			}
-			continue
+		return err
+	}
+	claim, err := p.Client.CoreV1().PersistentVolumeClaims(r.Request.Namespace).Get(ctx, r.Request.Name, metav1.GetOptions{})
+	missing := apierrors.IsNotFound(err) || err == nil && string(claim.UID) != r.Request.UID
+	if err != nil && !apierrors.IsNotFound(err) {
+		return err
+	}
+	if missing || claim.DeletionTimestamp != nil {
+		// Provider resources may be reclaimed; cleanup never deletes prime/PV/result.
+		return p.cleanup(ctx, cm, r)
+	}
+	if r.Result != nil {
+		pv, e := p.Client.CoreV1().PersistentVolumes().Get(ctx, r.Result.PV.Name, metav1.GetOptions{})
+		if e != nil && !apierrors.IsNotFound(e) {
+			return e
 		}
-		claim, err := p.Client.CoreV1().PersistentVolumeClaims(r.Request.Namespace).Get(ctx, r.Request.Name, metav1.GetOptions{})
-		missing := apierrors.IsNotFound(err) || err == nil && string(claim.UID) != r.Request.UID
-		if err != nil && !apierrors.IsNotFound(err) {
-			continue
+		if e == nil && string(pv.UID) == r.Result.PV.UID && claim.Status.Phase == corev1.ClaimBound && claim.Spec.VolumeName == pv.Name && pv.Spec.ClaimRef != nil && string(pv.Spec.ClaimRef.UID) == r.Request.UID && pv.Spec.ClaimRef.Namespace == r.Request.Namespace && pv.Spec.ClaimRef.Name == r.Request.Name {
+			r.Phase = "succeeded"
+			r.Stage = "complete"
+			r.Reason = "Succeeded"
+			r.Cycle.Terminal = true
 		}
-		if missing || claim.DeletionTimestamp != nil {
-			// Provider resources may be reclaimed; cleanup never deletes prime/PV/result.
-			_ = p.cleanup(ctx, cm, r)
-			continue
+		_, e = p.Client.CoreV1().PersistentVolumeClaims(r.Prime.Namespace).Get(ctx, r.Prime.Name, metav1.GetOptions{})
+		if e != nil && !apierrors.IsNotFound(e) {
+			return e
 		}
-		if r.Result != nil {
-			pv, e := p.Client.CoreV1().PersistentVolumes().Get(ctx, r.Result.PV.Name, metav1.GetOptions{})
-			if e == nil && string(pv.UID) == r.Result.PV.UID && claim.Status.Phase == corev1.ClaimBound && claim.Spec.VolumeName == pv.Name && pv.Spec.ClaimRef != nil && string(pv.Spec.ClaimRef.UID) == r.Request.UID && pv.Spec.ClaimRef.Namespace == r.Request.Namespace && pv.Spec.ClaimRef.Name == r.Request.Name {
-				r.Phase = "succeeded"
-				r.Stage = "complete"
-				r.Reason = "Succeeded"
-				r.Cycle.Terminal = true
-			}
-			_, e = p.Client.CoreV1().PersistentVolumeClaims(r.Prime.Namespace).Get(ctx, r.Prime.Name, metav1.GetOptions{})
-			if apierrors.IsNotFound(e) {
-				r.Cleanup.Prime = "complete"
-			}
-			found := false
-			for _, f := range claim.Finalizers {
-				if f == "bootc-volume-populator.redhat-cop.com/populate-target-protection" {
-					found = true
-				}
-			}
-			if !found {
-				r.Cleanup.Finalizer = "complete"
-			}
-			if _, e = p.Store.Save(ctx, cm, r); e != nil {
-				continue
-			}
-			cm, r, e = p.Store.Load(ctx, r.Request)
-			if e != nil {
-				continue
+		if apierrors.IsNotFound(e) {
+			r.Cleanup.Prime = "complete"
+		}
+		found := false
+		for _, f := range claim.Finalizers {
+			if f == "bootc-volume-populator.redhat-cop.com/populate-target-protection" {
+				found = true
 			}
 		}
-		_ = p.project(ctx, r)
-		if r.Phase == "failed" || r.Phase == "succeeded" {
-			_ = p.cleanup(ctx, cm, r)
+		if !found {
+			r.Cleanup.Finalizer = "complete"
+		}
+		if _, e = p.Store.Save(ctx, cm, r); e != nil {
+			return e
+		}
+		cm, r, e = p.Store.Load(ctx, r.Request)
+		if e != nil {
+			return e
 		}
 	}
+	projectionErr := p.project(ctx, r)
+	if r.Phase == "failed" || r.Phase == "succeeded" {
+		// Tenant status delivery cannot gate cleanup of trusted owned resources.
+		// Retry either failure while retaining both independent obligations.
+		return errors.Join(projectionErr, p.cleanup(ctx, cm, r))
+	}
+	return projectionErr
 }

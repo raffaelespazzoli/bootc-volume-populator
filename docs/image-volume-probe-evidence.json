@@ -1,0 +1,118 @@
+{
+  "date": "2026-11-08",
+  "context": "etl7",
+  "scope": "Live image-volume filesystem mount and pinned Image Builder input verification; not conversion proof",
+  "platform": {
+    "kubelet": "v1.35.6",
+    "runtime": "CRI-O 1.35.5-3.rhaos4.22.git0adf62b.el9"
+  },
+  "submittedPod": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "name": "image-volume-probe-4056fa07",
+      "namespace": "bootc-volume-upload-test",
+      "labels": {
+        "bootc-volume-populator.redhat-cop.com/experiment": "image-volume-probe"
+      }
+    },
+    "spec": {
+      "restartPolicy": "Never",
+      "activeDeadlineSeconds": 300,
+      "automountServiceAccountToken": false,
+      "securityContext": {
+        "runAsNonRoot": true,
+        "seccompProfile": {
+          "type": "RuntimeDefault"
+        }
+      },
+      "containers": [
+        {
+          "name": "probe",
+          "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e5620a2a9d4388b9391119acc0c8a7c4fe81288ae705dd40f68fca024c147444",
+          "command": [
+            "bash",
+            "-c",
+            "python3 - <<'PROBE'\nimport os,pathlib\np=pathlib.Path('/source')\nassert (p/'usr/lib/os-release').is_file()\nassert (p/'usr/bin/bootc').is_file()\nprint('BOOTC_SOURCE_FILES_VISIBLE=true')\nprint((p/'usr/lib/os-release').read_text())\nprint('READ_ONLY='+str(bool(os.statvfs(p).f_flag & os.ST_RDONLY)))\nfor line in pathlib.Path('/proc/self/mountinfo').read_text().splitlines():\n if line.split()[4]=='/source': print('SOURCE_MOUNT='+line)\n\nPROBE\nimage-builder version\nimage-builder build --help"
+          ],
+          "resources": {
+            "requests": {
+              "cpu": "100m",
+              "memory": "128Mi"
+            },
+            "limits": {
+              "cpu": "1",
+              "memory": "512Mi"
+            }
+          },
+          "securityContext": {
+            "runAsNonRoot": true,
+            "allowPrivilegeEscalation": false,
+            "readOnlyRootFilesystem": true,
+            "capabilities": {
+              "drop": [
+                "ALL"
+              ]
+            }
+          },
+          "volumeMounts": [
+            {
+              "name": "source",
+              "mountPath": "/source",
+              "readOnly": true
+            }
+          ]
+        }
+      ],
+      "volumes": [
+        {
+          "name": "source",
+          "image": {
+            "reference": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:b9ec4e975001325e551a242fcf631668bca67e9f5de2c12c2e7bbb0ad0a0b153",
+            "pullPolicy": "Always"
+          }
+        }
+      ]
+    }
+  },
+  "result": {
+    "namespace": "bootc-volume-upload-test",
+    "name": "image-volume-probe-4056fa07",
+    "uid": "f432475c-d079-4c24-bcda-60758a38317b",
+    "phase": "Succeeded",
+    "exitCode": 0,
+    "startedAt": "2026-11-08T11:55:58Z",
+    "finishedAt": "2026-11-08T11:55:59Z",
+    "scc": "restricted-v2",
+    "containerSecurityContext": {
+      "allowPrivilegeEscalation": false,
+      "capabilities": {
+        "drop": [
+          "ALL"
+        ]
+      },
+      "readOnlyRootFilesystem": true,
+      "runAsNonRoot": true,
+      "runAsUser": 1001360000
+    },
+    "sourceOsRelease": "CentOS Stream 10 (Coughlan)",
+    "bootcFilePresent": true,
+    "readOnlyStatvfs": true,
+    "podmanInvoked": false,
+    "conversionAttempted": false
+  },
+  "imageBuilder": {
+    "version": "87.0.0",
+    "commit": "0dae1c434328181a4383c0830c9b77fb92f40e88",
+    "buildHelp": "Build the given image-type, e.g. qcow2 (tip: combine with --distro, --arch).\n\nThis command also supports uploading the image to a cloud provider after building it.\n\nFor AWS uploads, credentials are read from the standard AWS credentials chain,\nincluding environment variables, shared configuration and credentials files, and\ninstance profiles. Use --aws-profile to select a named profile.\n\nFor Azure uploads, omit both --azure-client-id and --azure-client-secret to use\nAzure CLI credentials after authenticating with az login. For service principal\nauthentication, provide --azure-client-id, --azure-client-secret, and --azure-tenant.\nThe tenant is optional with Azure CLI credentials.\n\nUsage:\n  image-builder build <image-type> [flags]\n\nFlags:\n      --arch string                          build manifest for a different architecture\n      --aws-ami-name string                  name for the AMI in AWS (only for --to=aws)\n      --aws-boot-mode string                 boot mode for the AMI: legacy-bios, uefi, uefi-preferred (only for --to=aws)\n      --aws-bucket string                    target S3 bucket name for intermediate storage when creating AMI (only for --to=aws)\n      --aws-profile string                   name of the AWS credentials profile (only for --to=aws)\n      --aws-region string                    target region for AWS uploads (only for --to=aws)\n      --aws-tag stringArray                  tag the AMI with this Key=Value (only for --to=aws)\n      --azure-client-id string               Azure client ID (only for --to=azure)\n      --azure-client-secret string           Azure client secret (only for --to=azure)\n      --azure-image-name string              name for the uploaded image (only for --to=azure)\n      --azure-resource-group string          Azure resource group (only for --to=azure)\n      --azure-subscription string            Azure subscription ID (only for --to=azure)\n      --azure-tenant string                  Azure tenant ID (only for --to=azure)\n      --blueprint string                     filename of a blueprint to customize an image\n      --bootc-build-ref string               bootc build container ref\n      --bootc-default-fs string              default filesystem to use for the bootc install (e.g. ext4)\n      --bootc-installer-payload-ref string   bootc installer payload ref\n      --bootc-no-default-kernel-args         don't use the default kernel arguments\n      --bootc-pull-container                 pull bootc container from remote location instead of using it from local container storage\n      --bootc-ref string                     bootc container ref\n      --bootc-variant string                 deployment variant to use for the bootc container\n      --cache string                         osbuild directory to cache intermediate build artifacts\" (default \"/.cache/image-builder/store\")\n      --distro string                        build manifest for a different distroname (e.g. centos-9)\n      --format string                        Output in a specific format (json)\n  -h, --help                                 help for build\n      --ibmcloud-bucket string               target bucket name for storing the image (only for --to=ibmcloud)\n      --ibmcloud-image-name string           name for the uploaded image (only for --to=ibmcloud)\n      --ibmcloud-region string               target region for IBM Cloud uploads (only for --to=ibmcloud)\n      --ignore-warnings                      ignore warnings during manifest generation\n      --image-size                           override the default image size (e.g. 1 GiB)\n      --in-vm                                run the osbuild pipeline in a virtual machine\n      --libvirt-connection string            connection URI (only for --to=libvirt)\n      --libvirt-pool string                  pool name (only for --to=libvirt)\n      --libvirt-volume string                volume name (only for --to=libvirt)\n      --openstack-container-format string    this indicates if the image contains metadata about the VM (only for --to=openstack) (default \"bare\")\n      --openstack-disk-format string         the disk format of a virtual machine image (only for --to=openstack) (default \"raw\")\n      --openstack-image string               name for the uploaded image (only for --to=openstack)\n      --ostree-parent string                 OSTREE parent\n      --ostree-ref string                    OSTREE reference\n      --ostree-url string                    OSTREE url\n      --output-name string                   set specific output basename\n      --progress string                      type of progress bar to use (e.g. verbose,term) (default \"auto\")\n      --registrations string                 filename of a registrations file with e.g. subscription details\n      --rpmmd-cache string                   osbuild directory to cache rpm metadata\n      --seed int                             rng seed, some values are derived randomly, pinning the seed allows more reproducibility if you need it. must be an integer. only used when changed.\n      --with-buildlog                        export osbuild buildlog\n      --with-extra stringArray               include an extra by type:name in the build, globs supported (e.g. --with-extra \"sysext:*\")\n      --with-manifest                        export osbuild manifest\n      --with-metrics                         print timing information at the end of the build\n      --with-sbom                            export SPDX SBOM document\n\nGlobal Flags:\n      --extra-repo stringArray   Add an extra repository during build (will *not* be gpg checked and not be part of the final image)\n      --force-repo stringArray   Override the base repositories during build (these will not be part of the final image)\n      --force-repo-dir string    Override the default repository search path for custom repository files\n      --output-dir string        Put output into the specified directory\n  -v, --verbose                  Switch to verbose mode (more logging on stderr and verbose progress)\n",
+    "supportedDirectorySourceFound": false,
+    "sourceInspection": [
+      "https://github.com/osbuild/image-builder/blob/v87.0.0/cmd/image-builder/cmd.go",
+      "https://github.com/osbuild/image-builder/blob/v87.0.0/cmd/image-builder/main.go",
+      "https://github.com/osbuild/image-builder/blob/v87.0.0/pkg/bootc/resolver.go"
+    ],
+    "callPath": "bootc-ref -> ResolveBootcInfo -> runContainer -> NewContainer -> podman run / podman mount; legacy rootfs option is filesystem TYPE, not source path"
+  },
+  "localEvidence": "/tmp/image-volume-probe-4056fa07",
+  "resources": "One completed pod retained; no PVC, SCC or RBAC created or changed; no conversion or architecture change"
+}

@@ -1,0 +1,15 @@
+# v87.0.0 registry digest resolved 2026-11-07 (amd64).
+FROM ghcr.io/osbuild/image-builder@sha256:df3f4e525945c868d8014b859cd4f1d2efd8d749e40d8e3b9b9e6a05ca3b95b0
+COPY converter-entrypoint.sh /usr/local/bin/converter-entrypoint.sh
+COPY verify-disk.py /usr/local/lib/prototype/verify-disk.py
+COPY containers.conf /usr/local/etc/bootc-prototype/containers.conf
+# Existing pinned-base helpers only; do not install mutable packages.
+# Pod userns maps 0..65535. Reserve 0 for namespace root and 1000 for the
+# outer worker; two subordinate ranges avoid mapping either ID twice.
+RUN useradd --uid 1000 --no-create-home --home-dir /scratch/home builder && \
+    printf 'builder:1:999\nbuilder:1001:64535\n' > /etc/subuid && \
+    printf 'builder:1:999\nbuilder:1001:64535\n' > /etc/subgid && \
+    setcap cap_setuid+ep /usr/bin/newuidmap && \
+    setcap cap_setgid+ep /usr/bin/newgidmap
+USER 1000:1000
+ENTRYPOINT ["/usr/local/bin/converter-entrypoint.sh"]

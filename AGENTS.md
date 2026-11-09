@@ -16,12 +16,14 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
 
 ## Policy
 
-- Follow the PRD and adopted architecture decisions AD-1 through AD-13;
+- Follow the PRD and adopted architecture decisions AD-1 through AD-18;
   preserve explicitly deferred decisions and prototype gates.
-- Keep the product boundary at the populated PVC; do not implement VM
-  lifecycle, install virtualization, or publish converted disks externally.
-- Prohibit privileged containers, host namespaces, hostPath mounts and
-  host block-device access. Require reviewed justification for root,
+- Keep the product boundary at the populated PVC: do not manage consumer VM
+  lifecycle, install virtualization, or publish user output disks externally.
+  AD-18 adopts disposable worker VMs and Quay publication of their OS appliance.
+- Prohibit privileged Kubernetes containers, host namespaces, hostPath mounts
+  and node block-device access. AD-18 permits root/privileged builder execution
+  inside the isolated worker guest only. Require reviewed justification for other root,
   added capabilities or broader permissions.
 - Never expose credentials through logs, events, annotations or disk output.
 - Pin dependencies, toolchains and deployed artifacts; pin the worker image
@@ -81,8 +83,12 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
 - Keep datasource and original PVC in the same user namespace, outside the
   library's controller/working namespace. Place worker, output prime and
   request-owned scratch PVC in the controller namespace.
-- Run unified osbuild/image-builder inside the separate conversion worker;
-  do not convert in the controller or launch a nested builder pod.
+- Follow AD-18 and `vm-worker-architecture.md`: build a Fedora bootc worker OS,
+  convert it to a VM disk, publish it as a Quay containerDisk, and boot workers
+  from its pinned digest with the existing conversion code supplied by cloud-init.
+  Run unified osbuild/image-builder inside that guest, not the controller or
+  a nested Kubernetes builder pod. Version the VM identity/result contract before
+  replacing the current Pod-specific shared contracts.
 - Authorize explicit user credentials before copying supported credential
   data inward. Otherwise use the configured local default, or anonymous
   access if no credential is configured. Invalid selected credentials fail

@@ -1,6 +1,6 @@
 # Generated reporting mirror; ticket board and plans are authoritative.
 initiative: initiative-bootc-volume-populator
-generated_at: '2026-11-02T17:07:10.429592+00:00'
+generated_at: '2026-11-09T09:08:54.387383+00:00'
 authority: tickets.py status and story plans
 stories:
 - ref: '1.1'
@@ -10,8 +10,8 @@ stories:
   blocker: null
 - ref: '1.2'
   title: Prove converter feasibility under the allowed security profile
-  state: planned
-  plan_status: null
+  state: review
+  plan_status: built
   blocker: null
 - ref: '1.3'
   title: Authorize and freeze prototype image credentials
@@ -60,6 +60,6 @@ stories:
   blocker: null
 - ref: '1.12'
   title: Run the integrated Epic 1 acceptance suite
-  state: planned
+  state: backlog
   plan_status: null
   blocker: null

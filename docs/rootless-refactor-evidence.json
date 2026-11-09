@@ -1,0 +1,1853 @@
+{
+  "recordedAt": "2026-11-08T12:58:12.198506+00:00",
+  "scope": "Story1.2 rootless prototype and Fedora44 source refactor; no production converter support claim",
+  "inputs": {
+    "sourceBase": "quay.io/fedora/fedora-bootc@sha256:06f956b9fe717679760a9fbcd669fc0f9b3f7731244a5734db7970fafa3f681d",
+    "sourceVersion": "44.20261108.0",
+    "workerBase": "ghcr.io/osbuild/image-builder@sha256:df3f4e525945c868d8014b859cd4f1d2efd8d749e40d8e3b9b9e6a05ca3b95b0",
+    "sourceTag": "quay.io/raffaelespazzoli/bootc-volume-upload-test:story-1.2-fedora44",
+    "workerTag": "quay.io/raffaelespazzoli/bootc-volume-upload-worker:story-1.2-rootless",
+    "context": "etl7"
+  },
+  "images": {
+    "source": {
+      "tag": "quay.io/raffaelespazzoli/bootc-volume-upload-test:story-1.2-fedora44",
+      "digest": "sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "buildCommand": [
+        "podman",
+        "build",
+        "--platform",
+        "linux/amd64",
+        "-f",
+        "test/images/bootc/Containerfile",
+        "-t",
+        "quay.io/raffaelespazzoli/bootc-volume-upload-test:story-1.2-fedora44",
+        "."
+      ],
+      "buildExitCode": 0,
+      "pushCommand": [
+        "podman",
+        "push",
+        "--digestfile",
+        "/tmp/bootc-rootless-refactor/source.digest",
+        "quay.io/raffaelespazzoli/bootc-volume-upload-test:story-1.2-fedora44"
+      ],
+      "pushExitCode": 0,
+      "anonymousInspect": "sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606 amd64 1\n",
+      "anonymousPullExitCode": 0,
+      "anonymousPullLimitation": "Local layer cache reused; no full uncached transfer claimed",
+      "localInspection": "NAME=\"Fedora Linux\"\nVERSION=\"44 (Forty Four)\"\nRELEASE_TYPE=stable\nID=fedora\nVERSION_ID=44\nVERSION_CODENAME=\"\"\nPRETTY_NAME=\"Fedora Linux 44 (Forty Four)\"\nANSI_COLOR=\"0;38;2;60;110;180\"\nLOGO=fedora-logo-icon\nCPE_NAME=\"cpe:/o:fedoraproject:fedora:44\"\nDEFAULT_HOSTNAME=\"fedora\"\nHOME_URL=\"https://fedoraproject.org/\"\nDOCUMENTATION_URL=\"https://docs.fedoraproject.org/en-US/fedora/f44/\"\nSUPPORT_URL=\"https://ask.fedoraproject.org/\"\nBUG_REPORT_URL=\"https://bugzilla.redhat.com/\"\nREDHAT_BUGZILLA_PRODUCT=\"Fedora\"\nREDHAT_BUGZILLA_PRODUCT_VERSION=44\nREDHAT_SUPPORT_PRODUCT=\"Fedora\"\nREDHAT_SUPPORT_PRODUCT_VERSION=44\nSUPPORT_END=2027-05-19\n",
+      "buildLog": "STEP 1/3: FROM quay.io/fedora/fedora-bootc@sha256:06f956b9fe717679760a9fbcd669fc0f9b3f7731244a5734db7970fafa3f681d\nTrying to pull quay.io/fedora/fedora-bootc@sha256:06f956b9fe717679760a9fbcd669fc0f9b3f7731244a5734db7970fafa3f681d...\nGetting image source signatures\nCopying blob sha256:ee9656b3a057e4b47eb068e2405e1f55f62fc0cbc576773c774866957a3196ad\nCopying blob sha256:585f3ef4fac359687d4f6c80a5baa9a22f157760fe383bc2d77dcd92152f5694\nCopying blob sha256:e51bda6fada043b54ff1d52c542fac8729a6cc1af98618e568b54378ab7b2fcd\nCopying blob sha256:c54067bf2ffa15356e5ecf0ee028a8e21c7d78ed422d1d250c3b3af029c03731\nCopying blob sha256:730caf12442a9a51a4e22ee327c2edc1720ba62e2bc9bdc734e6df5445b91975\nCopying blob sha256:3512c8da9e960b5d3375f2b2593d8f9d020cba6a70be5095ece41e9a7e3d186c\nCopying blob sha256:a886106e1486553d07201d3addbb10308aa3ec699e4b5092bf6d0535ea625a13\nCopying blob sha256:681ee07eaddd3afad96890509bb09b26a309a3c86342bf7ef45ca2b6a1597550\nCopying blob sha256:6a452016241bdd37169c900916ee07e617ee19c746e42d3df20a15bd48ded4dc\nCopying blob sha256:1aa1285502169fb9cb73768614f3df2ae06d3f1e8fb5219564287601340c90a5\nCopying blob sha256:968a75482d127dc604bb43b0fa4d8f9e70ead1a7242414a84793c034c23f0db6\nCopying blob sha256:d8d9a61a0338b7f4e4ba81271d25787944811e1f66deb3a6c43db52ee39e7796\nCopying blob sha256:4f6f462f98690dd92c82daad1a74be61924e1b6644f3c186d20eca01ce95fb60\nCopying blob sha256:534453d524cad4c8bb320543b7baf95aecab1ef4ad702d14d436140d0d062185\nCopying blob sha256:ce437a4dbffce3cbba417fad7d697426c023b3b90995ec37015157caec3f5b64\nCopying blob sha256:d476155f9128f3f65cb749bf5938b60c81c58b24d2ccedeb8fdda8febf872e12\nCopying blob sha256:0179f45168818bc75b3c2dcfd5d0977bef5f0e6c6ddf271d1f90ed37279a3277\nCopying blob sha256:09a9114e75d98a0bf501bac473d69cf9517c18174556338bc632cb0aca83cb05\nCopying blob sha256:3e66fc8241c7b75eefc3b36d2b0028779d34cb37a372e3d224b036b27c2ce6c0\nCopying blob sha256:a14c220cdc17b1fde584b620fa4961aed20bf9976910a65025cbdf9a693d2909\nCopying blob sha256:ee974c1c53f39a0040574e5a4032b878ff617ea3876f89cf8e12bd6dc1116386\nCopying blob sha256:b44fa3aa3710eaf3b195d1b08dfa169e4a4db9360fa15764c45999d7bf6b003d\nCopying blob sha256:131f712be558184753fb2cc83d7fc298710ae0efe1e185c8ea2aae2c88e135fe\nCopying blob sha256:c6f8222d00fc6ff49f9a08d58d8b35676b653e4d32e85002f73c65e62ba6d202\nCopying blob sha256:421f4cb2632a74caf226704fa92d40f42c6e872c8c6f1023fd39f797ac055888\nCopying blob sha256:e283b3135df3a304740e9f557c449f852fe2bc535a36946fa0b0e7a633778421\nCopying blob sha256:09495683f76e3beac879897af93144dc8c8679de9ecadf2ec8ee53895903e7aa\nCopying blob sha256:9b6a43b6b30c848bff649625554e5e82f5759cce3230bac54a40e943dac6dc1b\nCopying blob sha256:c5281e3fbfae6df30042320fcf9a656dd60011ae576cfd18b617ab7bfa121256\nCopying blob sha256:19ed860660d96bac1b249bc2e8c07915bca5913cc241c5b859c5b245de0a09ff\nCopying blob sha256:29d52c5f6f4b7ac4aa8cbb2be2c22e1ab42293859e569912951a201cc1585c6a\nCopying blob sha256:d31ce559ac2cb6003095a5d4af14f48a4d2bdad3c17a2951cadb975dbce1aea5\nCopying blob sha256:0153e9c51ef22e097a553d0359dd87c45f00097a0064d568f834ac4e67098b07\nCopying blob sha256:16c96b599cdfca059b834617f2fcc5b8c5ff4055d165f365fc8e8dc64501cca2\nCopying blob sha256:464081ead0fe4f3e9e75ed9dfa4fd13b9abcbee82879c1d2a1d77ce98e99080c\nCopying blob sha256:a6e0542a9bbd2985d9834f328ab97bec576b168f81f7f5a6cbc4a7ebfb6d8e6b\nCopying blob sha256:7521848577e32fd59e4e08d48e9c2587b50a2970dc3406dd108a764d2d9c15bb\nCopying blob sha256:b7d6c7bb080a8cb431e8d00dcacabd9defb2ef9ec94142126d0cc0cd64c98670\nCopying blob sha256:26cf4b7093385368e4f69e27e56db1bb042f2d93750786be14b70846f18da388\nCopying blob sha256:d38b4862273ec7d42ab118db925fab93f97b520e644ac02c4257351593691c64\nCopying blob sha256:0176eb8fc913d2f91d2cfab494a958f6273979fbcda280e44a58067fa57df1b2\nCopying blob sha256:267caa62d1aa2a3f86c7e52c51bd08850d631008ac33678252dda035ec0c54fa\nCopying blob sha256:dabd5ccd400943a73f56ca382708b547a3edf19e0865aefada3672e00359b4e2\nCopying blob sha256:86b3aab4565c8509abf04d7f42a701b5a5e6f6caef0d40ce2f455f482dea2c05\nCopying blob sha256:9691536c55c42b9855392b8a12983aa62ba5ad25b479c10b5424e4a6666d573b\nCopying blob sha256:188d4d78b8d1325b966c22236d45f75d774d6b6cca6150d944c7be55ee2724d4\nCopying blob sha256:700d43d93dd5d7e06d540a03b5f6df5a6647e8ecffef41eb3dd4aa979627aec0\nCopying blob sha256:3ed004509869d702af3318eb5a1417560e727d95e539f8867639d1095321f423\nCopying blob sha256:6754f652ec053c0e523bf3bbb08f90c55db781457d8dc5a11f96fd6efeba6b24\nCopying blob sha256:968a455afb4f6dd2b2e9690f844a1c02172d574c0240fffb222c21a670c5fc6a\nCopying blob sha256:42d37370b2714ce787194396a70127fa6c7be03e3d6313934fd59e60b36ad0ff\nCopying blob sha256:44daf03563c1ec1fdf5af678eb0459a4b0963f841ef54616f89d6dc00a799422\nCopying blob sha256:be3507ee82af04be97047b8e73b71f2f0da6c61fc4465868dec46fa9f6b619ef\nCopying blob sha256:dc4784d080756182f5949f0c5ffc0513a7fc5879d58e57607f0e03d6546e9300\nCopying blob sha256:286c7163876ac807c44b668277690a4a611f5c9036f63e20aa4dc002c314bab4\nCopying blob sha256:2a434bd31dc2d36031623b50aa36c55ab0abd782b27846983b4ddbcdabe61977\nCopying blob sha256:9510f6d54021a7b954f018fe1b6f399cd193770d33dd1785546668014d4b894d\nCopying blob sha256:5521a6386d6de421c31a4e0e2a3eebceb2a9f86df1a98662582ee9c798fe0329\nCopying blob sha256:104ce596d1f73b9c9499a26858496abad5db69b43eb1d59d28ae14c182d8e6da\nCopying blob sha256:04c34f2199935f3a090f0ee2a4ca82f4bc565126e610a0184503ec5fe72b678e\nCopying blob sha256:ae0a507aaea7aaf7c450477aae364291589e7d04bc6ec42d29811b5e376f6f2a\nCopying blob sha256:a9d897d45a8a2bd7cb4c76a4233bd83a9f3b57cd39b950ea448cf5352311dc28\nCopying blob sha256:d91bab6fbdf9be10b7c7444b003053a2cce52c4de2ec8cee0cd76580b4e86ad5\nCopying blob sha256:1750c2bbf0144f50753222b605ccb172e7ca768e6f698fd4015ef42303a777dc\nCopying blob sha256:9dad063a624b62064bf25dbbc2e802e472d636056f661f2a0be73efd8a4da98b\nCopying config sha256:182bb81db172ffbd8168c0ceb7f809267c71717af98d791f66860d04e8db978e\nWriting manifest to image destination\nSTEP 2/3: LABEL org.opencontainers.image.title=\"Bootc Volume Populator public feasibility source\"\n--> 6985ef9eb782\nSTEP 3/3: LABEL bootc-volume-populator.redhat-cop.com.purpose=\"story-1.2-prototype\"\nCOMMIT quay.io/raffaelespazzoli/bootc-volume-upload-test:story-1.2-fedora44\n--> c5bf34d71c30\nSuccessfully tagged quay.io/raffaelespazzoli/bootc-volume-upload-test:story-1.2-fedora44\nc5bf34d71c3052a9608b74e3a3ff617c92c830c7a0900e434ea84ee4e99a29d8\n",
+      "pushLog": "Getting image source signatures\nCopying blob sha256:83583560dbf451b3c228dbac8941c5a5783f6e9e1397ca03f718f81ff1c8ec3c\nCopying blob sha256:94dbd35c47d916f0718d42f51b646163fa97d3379079742c330539c0e995a62a\nCopying blob sha256:336d26816d85e67571e3bf05a86d28dd0f45f4a0795c744a4ee98d9e4f03778f\nCopying blob sha256:4c45a8e19a251160d9eb8ffab2cda294cc900618832279da0ac076396abc2d1b\nCopying blob sha256:d75f5de7d7f3eb9f8209460a0b77ab8e2f6130965518a43ff796181063cc2c87\nCopying blob sha256:0dfa5bb156ea5a1fd8b4aa1c69a70cd833ea0d3f42b1a0579f393a240d23703b\nCopying blob sha256:a31cbd0481b9e8f3542669e3a18d7d453286e1b949ba024728b32b8567fc1976\nCopying blob sha256:1a5aa13bc54a0b1a3f9b238f1c0eb61dd4cf7c9133bb22a2c80f5966c143d94a\nCopying blob sha256:e23315c71dd987996165150677f5b98562b11a90cafcfe25fe1890763a317530\nCopying blob sha256:bbca2ae03f9886bc961d06cfe9e65403be5c1a891df52d066d07086ada2924df\nCopying blob sha256:045746ba0c7ebc4d3ef8f0e29f181fb2f7a8be3c7171414c068b99488d3b6ee2\nCopying blob sha256:ed73c68b747156b2ffd3d958ee680f3110d7af80b3d34a6d707f69a8c5d5a0e1\nCopying blob sha256:b1bca490b48320267a3edfa42b79c9c3d882ab384950e763ccaa48a30b279b34\nCopying blob sha256:98337b9172f3341a8e3eabaf14eaa6f2711cafa7848d576f96df12924d3987f0\nCopying blob sha256:b3b5a25973797eb967aa70b8a834247d359f8402bcd3c6ef81f18381976a12cc\nCopying blob sha256:871405b40a8b4fa5debd8eb802ed0c5889f02ea268975b647c709c5c883a5c0d\nCopying blob sha256:a99dcf06e6b540bc1667af67945e935f62558a4d6374887c1db25c7a1383edc8\nCopying blob sha256:58589f9c10c9d58a37c5229d5fb55765d183c19609f33b052d00aec9b8a73366\nCopying blob sha256:232615162e5d994677c6c0445708ef0a2a8df067322bf07f935bcc5c877e3b3d\nCopying blob sha256:a7425b61759b3b0b3e7f76898076ed28cb8a4853dd673621d33e1651939615c3\nCopying blob sha256:095a1d7321f50ceee0b80e4c4cf1787be828d0cf2e25822d29d27af89182ac55\nCopying blob sha256:c1f328b47ac0839898bc76090c1050edffec551005747ca9e3e3e0ea477f23c7\nCopying blob sha256:b7dc14834971273f8abb61e1bea3378f54e10d27f551897e32a6d7381e7e2d24\nCopying blob sha256:c192c6057b75365323d6f2c539b542fa341eaf1e0f517f955445b6ab998e297b\nCopying blob sha256:9d612a421671f13fb630aac95d8334d80b304afb04761e07d4d9667a31af2ff9\nCopying blob sha256:36f09c84e675695f4a042f38e9780dcdedd36b21f51edf7ee50d07312ddc1406\nCopying blob sha256:f5ea3208cbb25b2eb173312bd48b02539cd355f4cc579afe977b0b1fdb59ae02\nCopying blob sha256:bfc1c7a0c5918faa621c61e48d15e46c38c98af1b4813a0f192fcffe1e787da6\nCopying blob sha256:4f84a1cce95eb1adefe90edbc91b730bde8de9a4ef3fbf30013d8d688272d9f7\nCopying blob sha256:02d2944c0ce10a5faf51823d94b639ba4480a4759e61fc2fa67c35ab1b48a82a\nCopying blob sha256:5b059ed5add69d91617e27ddc4923d15f787f9f47be44ae50505fa34abe56ab6\nCopying blob sha256:d034435aa2365183a6108ad8b7c1a7513583e34d891620c92ea19e7bf1e49034\nCopying blob sha256:be9fcd3d470d61e74c42b98add2c9e35b41b9d771061c9abb6933eba0830a11b\nCopying blob sha256:90183d2d8e7f53ebaf474b9248b1ca101ca7bc1fa6815ef009d134da9e6857fb\nCopying blob sha256:06cb22e21765f7a0c8c026c22ca194373a28b371b1c54e789ddbe05a8200ad6d\nCopying blob sha256:b7b10fdaadfa006275c99edd9ee2b86f433fe388798727e115d3ab193d357ca7\nCopying blob sha256:1aeef6d28aa4a14d8dc8a987af869eb5ab358f00e523076937be629403407afa\nCopying blob sha256:fc33427942e03e69eda7a03c9039f1f8152f4a8878a0bcb1af1454aaa396962e\nCopying blob sha256:88c8b53406df67fcb82ed3249c77efc0622ce47f24db0d92a409b21b8585bce8\nCopying blob sha256:fb932f0920c36cfb9c092760dab81fddb4db5f3ee50c06862d604d6135d6abd3\nCopying blob sha256:24126083146a38cc9fb3f7b095c942e9448f52ac56e5a99657dc0eded1e30234\nCopying blob sha256:c98be72ed7c5ffec9fee7916dc7d383257e2e7855136fcd2e85823ffc641715a\nCopying blob sha256:5fb5598ee1ae4444ffbe3d229574c4237a2d40802461c98eaac439158015ba40\nCopying blob sha256:177305d6972358286966edf741db2701663c7120406395d578af6b9ff940b956\nCopying blob sha256:5d9015f3f0ceab3fb443b99a9da1fb2eac26e1d178bf0035a607dfe605ea933f\nCopying blob sha256:7ec7ae7092e2210fc84d385569ed46e8c2842e36041763957bf58bd4993f0459\nCopying blob sha256:7678ae8267e68eaaa80837331afaefd6d59be4abc1f8845618f2b7fbc2f36903\nCopying blob sha256:e45d4f013fc0b75187ec2407481ec0ea032579a29c3170c8e21255e386fe2e5a\nCopying blob sha256:6efc3cb1fc51f94f2dcb7649a6d73ad8c44fb2301f76cb789831571b7af826d4\nCopying blob sha256:0a6e9179adf983ef9be80ea2758bda8ba347dc9495e18700b16beed833ffb9d2\nCopying blob sha256:12b454e1d0c7c90e961becc385bbdf0bde541775213816a623944915dd49dd59\nCopying blob sha256:616ee0a9ed4d50fa705f0a1cc217ab5f4274446705e6deda638b0050eca22aa2\nCopying blob sha256:1e16acd2549c1d19189793bf231481302916194c479977cd10e6181326a96cb6\nCopying blob sha256:40c53077bcdf393d9792bae63ed217eab6c7f4acf01eea25fc8addfab986c853\nCopying blob sha256:48f79a7065adbd7dae3978122058453bf88f3a474ef8e5bc39e69bbf1c5ee9da\nCopying blob sha256:f66220f33d17c570b810c99938a14bbc820fdef36b40e7a98e0c3f4eeb5ff862\nCopying blob sha256:d783b49dfcded08adcf83e1753ebaf182fa1a99da39b3d5e09f66720285e3311\nCopying blob sha256:62216f88cd6c0380da1da4837f75e065737bf64a686da1a0fe7273847b446906\nCopying blob sha256:8928a883405cf79f1ee2daec8259b927b6b2a882ded3950d73051c5253eba6a6\nCopying blob sha256:5a8b217b36fc65e0d1a30bf4251df99fd0c8cdc88c14b3f75c08daf303d4e34f\nCopying blob sha256:311800a447cee72cf36ce65298f88512b5810f80aaf67656516128e0bb5875b4\nCopying blob sha256:496153cc2cfe097030ae20d44e9e30e00b0e291a83dd366f7b1ba07d2492f4a9\nCopying blob sha256:193d12f66a311da7089be2388f03da403f47efc5d81e929d135d4d66408ae6be\nCopying blob sha256:4d83c3dca940785f724ac938d42b38a807dc6f2659c406711586428c73803bfd\nCopying blob sha256:12787d84fa137cd5649a9005efe98ec9d05ea46245fdc50aecb7dd007f2035b1\nCopying config sha256:c5bf34d71c3052a9608b74e3a3ff617c92c830c7a0900e434ea84ee4e99a29d8\nWriting manifest to image destination\n"
+    },
+    "worker": {
+      "tag": "quay.io/raffaelespazzoli/bootc-volume-upload-worker:story-1.2-rootless",
+      "digest": "sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+      "buildCommand": [
+        "podman",
+        "build",
+        "--platform",
+        "linux/amd64",
+        "-f",
+        "hack/prototype/Containerfile",
+        "-t",
+        "quay.io/raffaelespazzoli/bootc-volume-upload-worker:story-1.2-rootless",
+        "hack/prototype"
+      ],
+      "buildExitCode": 0,
+      "pushCommand": [
+        "podman",
+        "push",
+        "--digestfile",
+        "/tmp/bootc-rootless-refactor/worker.digest",
+        "quay.io/raffaelespazzoli/bootc-volume-upload-worker:story-1.2-rootless"
+      ],
+      "pushExitCode": 0,
+      "anonymousInspect": "sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be amd64\n",
+      "anonymousPullExitCode": 0,
+      "anonymousPullLimitation": "Local layer cache reused; no full uncached transfer claimed",
+      "localInspection": "uid=1000(builder) gid=1000(builder) groups=1000(builder)\nbuilder:1:999\nbuilder:1001:64535\nbuilder:1:999\nbuilder:1001:64535\n/usr/bin/newuidmap cap_setuid=ep\n/usr/bin/newgidmap cap_setgid=ep\nimage-builder:\n  version: 87.0.0\n  commit: 0dae1c434328181a4383c0830c9b77fb92f40e88\n  dependencies:\n    osbuild: \"194\"\n",
+      "buildLog": "STEP 1/7: FROM ghcr.io/osbuild/image-builder@sha256:df3f4e525945c868d8014b859cd4f1d2efd8d749e40d8e3b9b9e6a05ca3b95b0\nSTEP 2/7: COPY converter-entrypoint.sh /usr/local/bin/converter-entrypoint.sh\n--> 0ac054f3abbe\nSTEP 3/7: COPY verify-disk.py /usr/local/lib/prototype/verify-disk.py\n--> c492a691a364\nSTEP 4/7: COPY containers.conf /usr/local/etc/bootc-prototype/containers.conf\n--> 405f938890a2\nSTEP 5/7: RUN useradd --uid 1000 --no-create-home --home-dir /scratch/home builder &&     printf 'builder:1:999\\nbuilder:1001:64535\\n' > /etc/subuid &&     printf 'builder:1:999\\nbuilder:1001:64535\\n' > /etc/subgid &&     setcap cap_setuid+ep /usr/bin/newuidmap &&     setcap cap_setgid+ep /usr/bin/newgidmap\n--> 91d811fa0d79\nSTEP 6/7: USER 1000:1000\n--> da389fc46974\nSTEP 7/7: ENTRYPOINT [\"/usr/local/bin/converter-entrypoint.sh\"]\nCOMMIT quay.io/raffaelespazzoli/bootc-volume-upload-worker:story-1.2-rootless\n--> 8721a4b26920\nSuccessfully tagged quay.io/raffaelespazzoli/bootc-volume-upload-worker:story-1.2-rootless\n8721a4b2692049df5a66c8ec3e45dec5130cca568259db12261f9204a9f02e7c\n",
+      "pushLog": "Getting image source signatures\nCopying blob sha256:395ef012c203f7e00b556491192e7680bd04dd98ec2771e7b178dd8939facaf8\nCopying blob sha256:cf8f1a65371ccb21f3ac9f69d106966b75422fd5f206a65f8454442d2c5da31e\nCopying blob sha256:a72a037cfeff4aa0b092dac10538cce4e7770005c34acff4652e0453625207db\nCopying blob sha256:6ddd9aaea795ab5d6a44d3633a93ab7cc72e053d390bcdb6a48f8b73cf585210\nCopying blob sha256:3f2989e5cef1ca417cfdfffdd15b0832ac98bcfcc4bacaacd70e082546dfdb79\nCopying blob sha256:7b31050a2fc23d1312de0e65990ce63ee6a85a4c15a5b147c183eb4adbd370c5\nCopying blob sha256:7e9d4988b36c9991b77ea3e14ff486f785e2a88e21950d688ccbbc6393e20b47\nCopying blob sha256:f903bfa6bbcd7f9367f37ec733043ee0892829c2c816d0f1d73782a12bfe74b1\nCopying blob sha256:8782df780d55832d04d46261116f84a207ff5a629d056222eeeb692008fb5a70\nCopying config sha256:8721a4b2692049df5a66c8ec3e45dec5130cca568259db12261f9204a9f02e7c\nWriting manifest to image destination\n"
+    }
+  },
+  "checks": {
+    "prototype": {
+      "command": "./test/prototype/converter-harness.sh",
+      "exitCode": 0,
+      "tests": 17
+    },
+    "local": {
+      "command": "GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache timeout 300 make fmt-check vet lint generate-check build test helm-check",
+      "exitCode": 0
+    },
+    "cluster": {
+      "command": "timeout 900 make --keep-going test-api test-integration helm-test",
+      "exitCode": 2,
+      "api": "passed",
+      "kindIntegration": "passed",
+      "helmLifecycle": "failed: fixture-e84892a1c577-output timed out waiting for succeeded",
+      "diagnostics": "/tmp/bootc-rootless-refactor/helm-failure-diagnostics"
+    }
+  },
+  "target": {
+    "runID": "6b369a00-3b10-4b6d-8131-04896e336343",
+    "evidence": "/tmp/bootc-rootless-refactor/target-6b369a00-3b10-4b6d-8131-04896e336343",
+    "args": [
+      "--context",
+      "etl7",
+      "--source",
+      "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "--worker",
+      "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+      "--run-id",
+      "6b369a00-3b10-4b6d-8131-04896e336343",
+      "--evidence",
+      "/tmp/bootc-rootless-refactor/target-6b369a00-3b10-4b6d-8131-04896e336343",
+      "--timeout",
+      "1800"
+    ],
+    "commands": [
+      {
+        "command": [
+          "python3",
+          "hack/prototype/harness.py",
+          "render",
+          "--context",
+          "etl7",
+          "--source",
+          "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+          "--worker",
+          "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+          "--run-id",
+          "6b369a00-3b10-4b6d-8131-04896e336343",
+          "--evidence",
+          "/tmp/bootc-rootless-refactor/target-6b369a00-3b10-4b6d-8131-04896e336343",
+          "--timeout",
+          "1800"
+        ],
+        "start": "2026-11-08T12:40:39.110579+00:00",
+        "exitCode": 1,
+        "end": "2026-11-08T12:40:42.000741+00:00"
+      }
+    ]
+  },
+  "targetError": "UNPASSED: kubectl --context exited 1: E1108 09:40:39.848431       4 memcache.go:265] \"Unhandled Error\" err=\"couldn't get current server API group list: the server has asked for the client to provide credentials\"\nE1108 09:40:40.481845       4 memcache.go:265] \"Unhandled Error\" err=\"couldn't get current server API group list: the server has asked for the client to provide credentials\"\nE1108 09:40:41.107633       4 memcache.go:265] \"Unhandled Error\" err=\"couldn't get current server API group list: the server has asked for the client to provide credentials\"\nE1108 09:40:41.543328       4 memcache.go:265] \"Unhandled Error\" err=\"couldn't get current server API group list: the server has asked for the client to provide credentials\"\nE1108 09:40:41.988220       4 memcache.go:265] \"Unhandled Error\" err=\"couldn't get current server API group list: the server has asked for the client to provide credentials\"\nerror: You must be logged in to the server (the server has asked for the client to provide credentials)\n\n",
+  "review": {
+    "lens": "quick",
+    "fixed": "Resumed verify/reset revalidates actual converter security/invocation and UID before accepting output; regression passed",
+    "unmet": "Successful conversion/remount/interruption remain unproven"
+  },
+  "retention": "Initial auth-failed invocation created no resources. Login-restored invocation resources retained as described in loginRestoredRun.",
+  "temporaryEvidence": "/tmp/bootc-rootless-refactor",
+  "git": "Uncommitted; baseline and HEAD 7d8125be669e2b793423ff7acfc0de880114673b",
+  "loginRestoredRun": {
+    "invocation": {
+      "runID": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+      "evidence": "/tmp/bootc-rootless-refactor/target-453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+      "args": [
+        "--context",
+        "etl7",
+        "--source",
+        "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+        "--worker",
+        "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+        "--run-id",
+        "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+        "--evidence",
+        "/tmp/bootc-rootless-refactor/target-453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+        "--timeout",
+        "1800"
+      ],
+      "commands": [
+        {
+          "command": [
+            "python3",
+            "hack/prototype/harness.py",
+            "render",
+            "--context",
+            "etl7",
+            "--source",
+            "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+            "--worker",
+            "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+            "--run-id",
+            "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+            "--evidence",
+            "/tmp/bootc-rootless-refactor/target-453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+            "--timeout",
+            "1800"
+          ],
+          "start": "2026-11-08T12:43:07.515645+00:00",
+          "exitCode": 0,
+          "end": "2026-11-08T12:43:08.883405+00:00"
+        },
+        {
+          "command": [
+            "python3",
+            "hack/prototype/harness.py",
+            "run",
+            "--context",
+            "etl7",
+            "--source",
+            "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+            "--worker",
+            "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+            "--run-id",
+            "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+            "--evidence",
+            "/tmp/bootc-rootless-refactor/target-453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+            "--timeout",
+            "1800"
+          ],
+          "start": "2026-11-08T12:43:08.883583+00:00",
+          "exitCode": 1,
+          "end": "2026-11-08T12:56:59.220626+00:00"
+        },
+        {
+          "command": [
+            "python3",
+            "hack/prototype/harness.py",
+            "verify",
+            "--context",
+            "etl7",
+            "--source",
+            "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+            "--worker",
+            "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+            "--run-id",
+            "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+            "--evidence",
+            "/tmp/bootc-rootless-refactor/target-453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+            "--timeout",
+            "1800"
+          ],
+          "start": "2026-11-08T12:56:59.220802+00:00",
+          "exitCode": 1,
+          "end": "2026-11-08T12:57:14.786625+00:00"
+        },
+        {
+          "command": [
+            "python3",
+            "hack/prototype/harness.py",
+            "reset-check",
+            "--context",
+            "etl7",
+            "--source",
+            "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+            "--worker",
+            "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+            "--run-id",
+            "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+            "--evidence",
+            "/tmp/bootc-rootless-refactor/target-453e6a52-00f8-48c5-ac1c-f2eb2fd33e92",
+            "--timeout",
+            "1800"
+          ],
+          "start": "2026-11-08T12:57:14.786820+00:00",
+          "exitCode": 0,
+          "end": "2026-11-08T12:57:31.815299+00:00"
+        }
+      ]
+    },
+    "preflight": {
+      "openshift": "4.22.8",
+      "virtualization": [
+        "4.22.9"
+      ],
+      "storageClass": {
+        "allowVolumeExpansion": true,
+        "apiVersion": "storage.k8s.io/v1",
+        "kind": "StorageClass",
+        "metadata": {
+          "annotations": {
+            "argocd.argoproj.io/tracking-id": "trident-configuration:storage.k8s.io/StorageClass:netapp-trident/ontap-san",
+            "storageclass.kubevirt.io/is-default-virt-class": "true"
+          },
+          "creationTimestamp": "2026-09-15T19:13:32Z",
+          "name": "ontap-san",
+          "resourceVersion": "2398270234",
+          "uid": "5bb178c3-3fdc-4228-9643-850b912661a7"
+        },
+        "parameters": {
+          "backendType": "ontap-san",
+          "clones": "true",
+          "fsType": "xfs",
+          "provisioningType": "thin",
+          "snapshots": "true"
+        },
+        "provisioner": "csi.trident.netapp.io",
+        "reclaimPolicy": "Delete",
+        "volumeBindingMode": "Immediate"
+      },
+      "nodes": [
+        {
+          "name": "dl380g9-10.etl7.ocp.rht-labs.com",
+          "info": {
+            "architecture": "amd64",
+            "bootID": "b0976a38-c0ce-45ca-8e79-04d084e3f666",
+            "containerRuntimeVersion": "cri-o://1.35.5-3.rhaos4.22.git0adf62b.el9",
+            "kernelVersion": "5.14.0-687.31.1.el9_8.x86_64",
+            "kubeProxyVersion": "",
+            "kubeletVersion": "v1.35.6",
+            "machineID": "ac753c05cb7645aba55f9030e67998f5",
+            "operatingSystem": "linux",
+            "osImage": "Red Hat Enterprise Linux CoreOS 9.8.20260727-0 (Plow)",
+            "systemUUID": "34373638-3035-584d-5137-323330375833"
+          }
+        },
+        {
+          "name": "dl380g9-8.etl7.ocp.rht-labs.com",
+          "info": {
+            "architecture": "amd64",
+            "bootID": "300e8493-7532-4b75-a69f-5a874559bfa5",
+            "containerRuntimeVersion": "cri-o://1.35.5-3.rhaos4.22.git0adf62b.el9",
+            "kernelVersion": "5.14.0-687.31.1.el9_8.x86_64",
+            "kubeProxyVersion": "",
+            "kubeletVersion": "v1.35.6",
+            "machineID": "91aa3afa266c497a9a4c7f30be89a1d2",
+            "operatingSystem": "linux",
+            "osImage": "Red Hat Enterprise Linux CoreOS 9.8.20260727-0 (Plow)",
+            "systemUUID": "30393137-3436-584d-5137-333330303252"
+          }
+        },
+        {
+          "name": "dl380g9-9.etl7.ocp.rht-labs.com",
+          "info": {
+            "architecture": "amd64",
+            "bootID": "7f9d27e7-1fce-45cf-b4e6-87545c946568",
+            "containerRuntimeVersion": "cri-o://1.35.5-3.rhaos4.22.git0adf62b.el9",
+            "kernelVersion": "5.14.0-687.31.1.el9_8.x86_64",
+            "kubeProxyVersion": "",
+            "kubeletVersion": "v1.35.6",
+            "machineID": "255d57b5ccee469eb0de1abc2b38b990",
+            "operatingSystem": "linux",
+            "osImage": "Red Hat Enterprise Linux CoreOS 9.8.20260727-0 (Plow)",
+            "systemUUID": "34373638-3035-584d-5137-313730353952"
+          }
+        }
+      ],
+      "source": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "worker": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+      "context": "etl7"
+    },
+    "submitted": {
+      "apiVersion": "v1",
+      "kind": "List",
+      "items": [
+        {
+          "apiVersion": "security.openshift.io/v1",
+          "kind": "SecurityContextConstraints",
+          "metadata": {
+            "name": "converter-453e6a52",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "allowHostDirVolumePlugin": false,
+          "allowHostIPC": false,
+          "allowHostNetwork": false,
+          "allowHostPID": false,
+          "allowHostPorts": false,
+          "allowPrivilegedContainer": false,
+          "allowPrivilegeEscalation": true,
+          "defaultAllowPrivilegeEscalation": true,
+          "allowedCapabilities": [
+            "SETUID",
+            "SETGID"
+          ],
+          "defaultAddCapabilities": [],
+          "requiredDropCapabilities": [
+            "ALL"
+          ],
+          "readOnlyRootFilesystem": true,
+          "userNamespaceLevel": "RequirePodLevel",
+          "runAsUser": {
+            "type": "MustRunAs",
+            "uid": 1000
+          },
+          "fsGroup": {
+            "type": "MustRunAs",
+            "ranges": [
+              {
+                "min": 1000,
+                "max": 1000
+              }
+            ]
+          },
+          "supplementalGroups": {
+            "type": "MustRunAs",
+            "ranges": [
+              {
+                "min": 1000,
+                "max": 1000
+              }
+            ]
+          },
+          "seLinuxContext": {
+            "type": "MustRunAs",
+            "seLinuxOptions": {
+              "type": "container_engine_t",
+              "level": "s0:c37,c9"
+            }
+          },
+          "seccompProfiles": [
+            "unconfined"
+          ],
+          "volumes": [
+            "persistentVolumeClaim"
+          ],
+          "users": [],
+          "groups": []
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "metadata": {
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "automountServiceAccountToken": false
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "Role",
+          "metadata": {
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "rules": [
+            {
+              "apiGroups": [
+                "security.openshift.io"
+              ],
+              "resources": [
+                "securitycontextconstraints"
+              ],
+              "resourceNames": [
+                "converter-453e6a52"
+              ],
+              "verbs": [
+                "use"
+              ]
+            }
+          ]
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "RoleBinding",
+          "metadata": {
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "roleRef": {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "Role",
+            "name": "converter-453e6a52"
+          },
+          "subjects": [
+            {
+              "kind": "ServiceAccount",
+              "name": "converter-453e6a52",
+              "namespace": "bootc-volume-upload"
+            }
+          ]
+        },
+        {
+          "apiVersion": "security.openshift.io/v1",
+          "kind": "SecurityContextConstraints",
+          "metadata": {
+            "name": "converter-453e6a52-verify",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "allowHostDirVolumePlugin": false,
+          "allowHostIPC": false,
+          "allowHostNetwork": false,
+          "allowHostPID": false,
+          "allowHostPorts": false,
+          "allowPrivilegedContainer": false,
+          "allowPrivilegeEscalation": false,
+          "defaultAllowPrivilegeEscalation": false,
+          "allowedCapabilities": [],
+          "defaultAddCapabilities": [],
+          "requiredDropCapabilities": [
+            "ALL"
+          ],
+          "readOnlyRootFilesystem": true,
+          "userNamespaceLevel": "RequirePodLevel",
+          "runAsUser": {
+            "type": "MustRunAs",
+            "uid": 1000
+          },
+          "fsGroup": {
+            "type": "MustRunAs",
+            "ranges": [
+              {
+                "min": 1000,
+                "max": 1000
+              }
+            ]
+          },
+          "supplementalGroups": {
+            "type": "MustRunAs",
+            "ranges": [
+              {
+                "min": 1000,
+                "max": 1000
+              }
+            ]
+          },
+          "seLinuxContext": {
+            "type": "MustRunAs",
+            "seLinuxOptions": {
+              "type": "container_t",
+              "level": "s0:c37,c9"
+            }
+          },
+          "seccompProfiles": [
+            "runtime/default"
+          ],
+          "volumes": [
+            "persistentVolumeClaim"
+          ],
+          "users": [],
+          "groups": []
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "metadata": {
+            "name": "converter-453e6a52-verify",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "automountServiceAccountToken": false
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "Role",
+          "metadata": {
+            "name": "converter-453e6a52-verify",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "rules": [
+            {
+              "apiGroups": [
+                "security.openshift.io"
+              ],
+              "resources": [
+                "securitycontextconstraints"
+              ],
+              "resourceNames": [
+                "converter-453e6a52-verify"
+              ],
+              "verbs": [
+                "use"
+              ]
+            }
+          ]
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "RoleBinding",
+          "metadata": {
+            "name": "converter-453e6a52-verify",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "roleRef": {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "Role",
+            "name": "converter-453e6a52-verify"
+          },
+          "subjects": [
+            {
+              "kind": "ServiceAccount",
+              "name": "converter-453e6a52-verify",
+              "namespace": "bootc-volume-upload"
+            }
+          ]
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "PersistentVolumeClaim",
+          "metadata": {
+            "name": "converter-453e6a52-scratch",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "spec": {
+            "accessModes": [
+              "ReadWriteOnce"
+            ],
+            "volumeMode": "Filesystem",
+            "storageClassName": "ontap-san",
+            "resources": {
+              "requests": {
+                "storage": "40Gi"
+              }
+            }
+          }
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "PersistentVolumeClaim",
+          "metadata": {
+            "name": "converter-453e6a52-output",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "spec": {
+            "accessModes": [
+              "ReadWriteOnce"
+            ],
+            "volumeMode": "Filesystem",
+            "storageClassName": "ontap-san",
+            "resources": {
+              "requests": {
+                "storage": "20Gi"
+              }
+            }
+          }
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            },
+            "annotations": {
+              "openshift.io/required-scc": "converter-453e6a52"
+            }
+          },
+          "spec": {
+            "hostUsers": false,
+            "restartPolicy": "Never",
+            "automountServiceAccountToken": false,
+            "activeDeadlineSeconds": 1800,
+            "nodeSelector": {
+              "kubernetes.io/arch": "amd64"
+            },
+            "securityContext": {
+              "runAsNonRoot": true,
+              "runAsUser": 1000,
+              "runAsGroup": 1000,
+              "fsGroup": 1000,
+              "supplementalGroups": [
+                1000
+              ],
+              "seLinuxOptions": {
+                "type": "container_engine_t",
+                "level": "s0:c37,c9"
+              },
+              "seccompProfile": {
+                "type": "Unconfined"
+              }
+            },
+            "containers": [
+              {
+                "name": "converter",
+                "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+                "command": [
+                  "/usr/local/bin/converter-entrypoint.sh"
+                ],
+                "securityContext": {
+                  "privileged": false,
+                  "allowPrivilegeEscalation": true,
+                  "procMount": "Unmasked",
+                  "readOnlyRootFilesystem": true,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ],
+                    "add": [
+                      "SETUID",
+                      "SETGID"
+                    ]
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "2",
+                    "memory": "8Gi"
+                  },
+                  "limits": {
+                    "cpu": "4",
+                    "memory": "16Gi"
+                  }
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                  {
+                    "name": "scratch",
+                    "mountPath": "/scratch"
+                  },
+                  {
+                    "name": "scratch",
+                    "mountPath": "/tmp"
+                  },
+                  {
+                    "name": "scratch",
+                    "mountPath": "/var/tmp"
+                  },
+                  {
+                    "name": "output",
+                    "mountPath": "/output"
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "SOURCE_IMAGE",
+                    "value": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606"
+                  },
+                  {
+                    "name": "RUN_ID",
+                    "value": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "scratch",
+                "persistentVolumeClaim": {
+                  "claimName": "converter-453e6a52-scratch"
+                }
+              },
+              {
+                "name": "output",
+                "persistentVolumeClaim": {
+                  "claimName": "converter-453e6a52-output"
+                }
+              }
+            ],
+            "serviceAccountName": "converter-453e6a52"
+          }
+        }
+      ]
+    },
+    "inventory": [
+      {
+        "expected": {
+          "apiVersion": "security.openshift.io/v1",
+          "kind": "SecurityContextConstraints",
+          "metadata": {
+            "name": "converter-453e6a52",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "allowHostDirVolumePlugin": false,
+          "allowHostIPC": false,
+          "allowHostNetwork": false,
+          "allowHostPID": false,
+          "allowHostPorts": false,
+          "allowPrivilegedContainer": false,
+          "allowPrivilegeEscalation": true,
+          "defaultAllowPrivilegeEscalation": true,
+          "allowedCapabilities": [
+            "SETUID",
+            "SETGID"
+          ],
+          "defaultAddCapabilities": [],
+          "requiredDropCapabilities": [
+            "ALL"
+          ],
+          "readOnlyRootFilesystem": true,
+          "userNamespaceLevel": "RequirePodLevel",
+          "runAsUser": {
+            "type": "MustRunAs",
+            "uid": 1000
+          },
+          "fsGroup": {
+            "type": "MustRunAs",
+            "ranges": [
+              {
+                "min": 1000,
+                "max": 1000
+              }
+            ]
+          },
+          "supplementalGroups": {
+            "type": "MustRunAs",
+            "ranges": [
+              {
+                "min": 1000,
+                "max": 1000
+              }
+            ]
+          },
+          "seLinuxContext": {
+            "type": "MustRunAs",
+            "seLinuxOptions": {
+              "type": "container_engine_t",
+              "level": "s0:c37,c9"
+            }
+          },
+          "seccompProfiles": [
+            "unconfined"
+          ],
+          "volumes": [
+            "persistentVolumeClaim"
+          ],
+          "users": [],
+          "groups": []
+        },
+        "uid": "a293a54b-3f2e-44ba-a7cc-4a9ac1dd031e"
+      },
+      {
+        "expected": {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "metadata": {
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "automountServiceAccountToken": false
+        },
+        "uid": "adad4d9c-213f-484f-b291-38f9049f7960"
+      },
+      {
+        "expected": {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "Role",
+          "metadata": {
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "rules": [
+            {
+              "apiGroups": [
+                "security.openshift.io"
+              ],
+              "resources": [
+                "securitycontextconstraints"
+              ],
+              "resourceNames": [
+                "converter-453e6a52"
+              ],
+              "verbs": [
+                "use"
+              ]
+            }
+          ]
+        },
+        "uid": "2cb62766-6f7b-424b-96a9-bc7c7241a682"
+      },
+      {
+        "expected": {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "RoleBinding",
+          "metadata": {
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "roleRef": {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "Role",
+            "name": "converter-453e6a52"
+          },
+          "subjects": [
+            {
+              "kind": "ServiceAccount",
+              "name": "converter-453e6a52",
+              "namespace": "bootc-volume-upload"
+            }
+          ]
+        },
+        "uid": "7d66b811-c4b1-41d3-ba3e-64d15c514ccd"
+      },
+      {
+        "expected": {
+          "apiVersion": "security.openshift.io/v1",
+          "kind": "SecurityContextConstraints",
+          "metadata": {
+            "name": "converter-453e6a52-verify",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "allowHostDirVolumePlugin": false,
+          "allowHostIPC": false,
+          "allowHostNetwork": false,
+          "allowHostPID": false,
+          "allowHostPorts": false,
+          "allowPrivilegedContainer": false,
+          "allowPrivilegeEscalation": false,
+          "defaultAllowPrivilegeEscalation": false,
+          "allowedCapabilities": [],
+          "defaultAddCapabilities": [],
+          "requiredDropCapabilities": [
+            "ALL"
+          ],
+          "readOnlyRootFilesystem": true,
+          "userNamespaceLevel": "RequirePodLevel",
+          "runAsUser": {
+            "type": "MustRunAs",
+            "uid": 1000
+          },
+          "fsGroup": {
+            "type": "MustRunAs",
+            "ranges": [
+              {
+                "min": 1000,
+                "max": 1000
+              }
+            ]
+          },
+          "supplementalGroups": {
+            "type": "MustRunAs",
+            "ranges": [
+              {
+                "min": 1000,
+                "max": 1000
+              }
+            ]
+          },
+          "seLinuxContext": {
+            "type": "MustRunAs",
+            "seLinuxOptions": {
+              "type": "container_t",
+              "level": "s0:c37,c9"
+            }
+          },
+          "seccompProfiles": [
+            "runtime/default"
+          ],
+          "volumes": [
+            "persistentVolumeClaim"
+          ],
+          "users": [],
+          "groups": []
+        },
+        "uid": "ed519ac1-72d5-4661-8d5c-7a0cb7ac3121"
+      },
+      {
+        "expected": {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "metadata": {
+            "name": "converter-453e6a52-verify",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "automountServiceAccountToken": false
+        },
+        "uid": "37f41c5b-18a2-486b-ae4b-1f501590917e"
+      },
+      {
+        "expected": {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "Role",
+          "metadata": {
+            "name": "converter-453e6a52-verify",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "rules": [
+            {
+              "apiGroups": [
+                "security.openshift.io"
+              ],
+              "resources": [
+                "securitycontextconstraints"
+              ],
+              "resourceNames": [
+                "converter-453e6a52-verify"
+              ],
+              "verbs": [
+                "use"
+              ]
+            }
+          ]
+        },
+        "uid": "9d1c34d0-ef65-4b57-8850-9ea11ca29754"
+      },
+      {
+        "expected": {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "RoleBinding",
+          "metadata": {
+            "name": "converter-453e6a52-verify",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "roleRef": {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "Role",
+            "name": "converter-453e6a52-verify"
+          },
+          "subjects": [
+            {
+              "kind": "ServiceAccount",
+              "name": "converter-453e6a52-verify",
+              "namespace": "bootc-volume-upload"
+            }
+          ]
+        },
+        "uid": "104e836b-674e-49af-80db-2847e456fc41"
+      },
+      {
+        "expected": {
+          "apiVersion": "v1",
+          "kind": "PersistentVolumeClaim",
+          "metadata": {
+            "name": "converter-453e6a52-scratch",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "spec": {
+            "accessModes": [
+              "ReadWriteOnce"
+            ],
+            "volumeMode": "Filesystem",
+            "storageClassName": "ontap-san",
+            "resources": {
+              "requests": {
+                "storage": "40Gi"
+              }
+            }
+          }
+        },
+        "uid": "cb25c9e4-61d2-4ed0-af2e-2e640cb3cf65"
+      },
+      {
+        "expected": {
+          "apiVersion": "v1",
+          "kind": "PersistentVolumeClaim",
+          "metadata": {
+            "name": "converter-453e6a52-output",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            }
+          },
+          "spec": {
+            "accessModes": [
+              "ReadWriteOnce"
+            ],
+            "volumeMode": "Filesystem",
+            "storageClassName": "ontap-san",
+            "resources": {
+              "requests": {
+                "storage": "20Gi"
+              }
+            }
+          }
+        },
+        "uid": "45138957-56e1-4b1f-923e-0410914f5067"
+      },
+      {
+        "expected": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            },
+            "annotations": {
+              "openshift.io/required-scc": "converter-453e6a52"
+            }
+          },
+          "spec": {
+            "hostUsers": false,
+            "restartPolicy": "Never",
+            "automountServiceAccountToken": false,
+            "activeDeadlineSeconds": 1800,
+            "nodeSelector": {
+              "kubernetes.io/arch": "amd64"
+            },
+            "securityContext": {
+              "runAsNonRoot": true,
+              "runAsUser": 1000,
+              "runAsGroup": 1000,
+              "fsGroup": 1000,
+              "supplementalGroups": [
+                1000
+              ],
+              "seLinuxOptions": {
+                "type": "container_engine_t",
+                "level": "s0:c37,c9"
+              },
+              "seccompProfile": {
+                "type": "Unconfined"
+              }
+            },
+            "containers": [
+              {
+                "name": "converter",
+                "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+                "command": [
+                  "/usr/local/bin/converter-entrypoint.sh"
+                ],
+                "securityContext": {
+                  "privileged": false,
+                  "allowPrivilegeEscalation": true,
+                  "procMount": "Unmasked",
+                  "readOnlyRootFilesystem": true,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ],
+                    "add": [
+                      "SETUID",
+                      "SETGID"
+                    ]
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "2",
+                    "memory": "8Gi"
+                  },
+                  "limits": {
+                    "cpu": "4",
+                    "memory": "16Gi"
+                  }
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                  {
+                    "name": "scratch",
+                    "mountPath": "/scratch"
+                  },
+                  {
+                    "name": "scratch",
+                    "mountPath": "/tmp"
+                  },
+                  {
+                    "name": "scratch",
+                    "mountPath": "/var/tmp"
+                  },
+                  {
+                    "name": "output",
+                    "mountPath": "/output"
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "SOURCE_IMAGE",
+                    "value": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606"
+                  },
+                  {
+                    "name": "RUN_ID",
+                    "value": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "scratch",
+                "persistentVolumeClaim": {
+                  "claimName": "converter-453e6a52-scratch"
+                }
+              },
+              {
+                "name": "output",
+                "persistentVolumeClaim": {
+                  "claimName": "converter-453e6a52-output"
+                }
+              }
+            ],
+            "serviceAccountName": "converter-453e6a52"
+          }
+        },
+        "uid": "474fb912-c979-4d59-bb4a-8aa670762f20"
+      }
+    ],
+    "admittedTerminalPod": {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "annotations": {
+          "k8s.ovn.org/pod-networks": "{\"default\":{\"ip_addresses\":[\"10.132.1.233/24\"],\"mac_address\":\"0a:58:0a:84:01:e9\",\"gateway_ips\":[\"10.132.1.1\"],\"routes\":[{\"dest\":\"10.132.0.0/14\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"172.31.0.0/16\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"169.254.0.5/32\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"100.64.0.0/16\",\"nextHop\":\"10.132.1.1\"}],\"ip_address\":\"10.132.1.233/24\",\"gateway_ip\":\"10.132.1.1\",\"role\":\"primary\"}}",
+          "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"ovn-kubernetes\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.132.1.233\"\n    ],\n    \"mac\": \"0a:58:0a:84:01:e9\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+          "openshift.io/required-scc": "converter-453e6a52",
+          "openshift.io/scc": "converter-453e6a52",
+          "seccomp.security.alpha.kubernetes.io/pod": "unconfined",
+          "security.openshift.io/validated-scc-subject-type": "serviceaccount"
+        },
+        "creationTimestamp": "2026-11-08T12:44:23Z",
+        "generation": 1,
+        "labels": {
+          "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+        },
+        "name": "converter-453e6a52",
+        "namespace": "bootc-volume-upload",
+        "resourceVersion": "2509431293",
+        "uid": "474fb912-c979-4d59-bb4a-8aa670762f20"
+      },
+      "spec": {
+        "activeDeadlineSeconds": 1800,
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "command": [
+              "/usr/local/bin/converter-entrypoint.sh"
+            ],
+            "env": [
+              {
+                "name": "SOURCE_IMAGE",
+                "value": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606"
+              },
+              {
+                "name": "RUN_ID",
+                "value": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+              }
+            ],
+            "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+            "imagePullPolicy": "IfNotPresent",
+            "name": "converter",
+            "resources": {
+              "limits": {
+                "cpu": "4",
+                "memory": "16Gi"
+              },
+              "requests": {
+                "cpu": "2",
+                "memory": "8Gi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": true,
+              "capabilities": {
+                "add": [
+                  "SETUID",
+                  "SETGID"
+                ],
+                "drop": [
+                  "ALL"
+                ]
+              },
+              "privileged": false,
+              "procMount": "Unmasked",
+              "readOnlyRootFilesystem": true
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/scratch",
+                "name": "scratch"
+              },
+              {
+                "mountPath": "/tmp",
+                "name": "scratch"
+              },
+              {
+                "mountPath": "/var/tmp",
+                "name": "scratch"
+              },
+              {
+                "mountPath": "/output",
+                "name": "output"
+              }
+            ]
+          }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "enableServiceLinks": true,
+        "hostUsers": false,
+        "imagePullSecrets": [
+          {
+            "name": "converter-453e6a52-dockercfg-5ln4k"
+          }
+        ],
+        "nodeName": "dl380g9-8.etl7.ocp.rht-labs.com",
+        "nodeSelector": {
+          "kubernetes.io/arch": "amd64"
+        },
+        "preemptionPolicy": "PreemptLowerPriority",
+        "priority": 0,
+        "restartPolicy": "Never",
+        "schedulerName": "default-scheduler",
+        "securityContext": {
+          "fsGroup": 1000,
+          "runAsGroup": 1000,
+          "runAsNonRoot": true,
+          "runAsUser": 1000,
+          "seLinuxOptions": {
+            "level": "s0:c37,c9",
+            "type": "container_engine_t"
+          },
+          "seccompProfile": {
+            "type": "Unconfined"
+          },
+          "supplementalGroups": [
+            1000
+          ]
+        },
+        "serviceAccount": "converter-453e6a52",
+        "serviceAccountName": "converter-453e6a52",
+        "terminationGracePeriodSeconds": 30,
+        "tolerations": [
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/not-ready",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          },
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/unreachable",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          },
+          {
+            "effect": "NoSchedule",
+            "key": "node.kubernetes.io/memory-pressure",
+            "operator": "Exists"
+          }
+        ],
+        "volumes": [
+          {
+            "name": "scratch",
+            "persistentVolumeClaim": {
+              "claimName": "converter-453e6a52-scratch"
+            }
+          },
+          {
+            "name": "output",
+            "persistentVolumeClaim": {
+              "claimName": "converter-453e6a52-output"
+            }
+          }
+        ]
+      },
+      "status": {
+        "conditions": [
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-08T12:56:55Z",
+            "observedGeneration": 1,
+            "status": "False",
+            "type": "PodReadyToStartContainers"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-08T12:44:23Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "Initialized"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-08T12:56:53Z",
+            "observedGeneration": 1,
+            "reason": "PodFailed",
+            "status": "False",
+            "type": "Ready"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-08T12:56:53Z",
+            "observedGeneration": 1,
+            "reason": "PodFailed",
+            "status": "False",
+            "type": "ContainersReady"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-08T12:44:23Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodScheduled"
+          }
+        ],
+        "containerStatuses": [
+          {
+            "allocatedResources": {
+              "cpu": "2",
+              "memory": "8Gi"
+            },
+            "containerID": "cri-o://5c04b0c78ca674062249602ebcb8556fd3fda16161ba07c6458a6a267917ba1e",
+            "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+            "imageID": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be",
+            "lastState": {},
+            "name": "converter",
+            "ready": false,
+            "resources": {
+              "limits": {
+                "cpu": "4",
+                "memory": "16Gi"
+              },
+              "requests": {
+                "cpu": "2",
+                "memory": "8Gi"
+              }
+            },
+            "restartCount": 0,
+            "started": false,
+            "state": {
+              "terminated": {
+                "containerID": "cri-o://5c04b0c78ca674062249602ebcb8556fd3fda16161ba07c6458a6a267917ba1e",
+                "exitCode": 1,
+                "finishedAt": "2026-11-08T12:56:52Z",
+                "message": "{\"schemaVersion\":1,\"outcome\":\"failed\",\"stage\":\"converting\",\"category\":\"ConversionFailed\"}\n",
+                "reason": "Error",
+                "startedAt": "2026-11-08T12:44:43Z"
+              }
+            },
+            "user": {
+              "linux": {
+                "gid": 1000,
+                "supplementalGroups": [
+                  1000
+                ],
+                "uid": 1000
+              }
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/scratch",
+                "name": "scratch"
+              },
+              {
+                "mountPath": "/tmp",
+                "name": "scratch"
+              },
+              {
+                "mountPath": "/var/tmp",
+                "name": "scratch"
+              },
+              {
+                "mountPath": "/output",
+                "name": "output"
+              }
+            ]
+          }
+        ],
+        "hostIP": "10.9.53.18",
+        "hostIPs": [
+          {
+            "ip": "10.9.53.18"
+          }
+        ],
+        "observedGeneration": 1,
+        "phase": "Failed",
+        "podIP": "10.132.1.233",
+        "podIPs": [
+          {
+            "ip": "10.132.1.233"
+          }
+        ],
+        "qosClass": "Burstable",
+        "startTime": "2026-11-08T12:44:23Z"
+      }
+    },
+    "claims": {
+      "apiVersion": "v1",
+      "items": [
+        {
+          "apiVersion": "v1",
+          "kind": "PersistentVolumeClaim",
+          "metadata": {
+            "annotations": {
+              "pv.kubernetes.io/bind-completed": "yes",
+              "pv.kubernetes.io/bound-by-controller": "yes",
+              "volume.beta.kubernetes.io/storage-provisioner": "csi.trident.netapp.io",
+              "volume.kubernetes.io/storage-provisioner": "csi.trident.netapp.io"
+            },
+            "creationTimestamp": "2026-11-08T12:44:07Z",
+            "finalizers": [
+              "kubernetes.io/pvc-protection"
+            ],
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            },
+            "name": "converter-453e6a52-output",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410439",
+            "uid": "45138957-56e1-4b1f-923e-0410914f5067"
+          },
+          "spec": {
+            "accessModes": [
+              "ReadWriteOnce"
+            ],
+            "resources": {
+              "requests": {
+                "storage": "20Gi"
+              }
+            },
+            "storageClassName": "ontap-san",
+            "volumeMode": "Filesystem",
+            "volumeName": "pvc-45138957-56e1-4b1f-923e-0410914f5067"
+          },
+          "status": {
+            "accessModes": [
+              "ReadWriteOnce"
+            ],
+            "capacity": {
+              "storage": "20Gi"
+            },
+            "phase": "Bound"
+          }
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "PersistentVolumeClaim",
+          "metadata": {
+            "annotations": {
+              "pv.kubernetes.io/bind-completed": "yes",
+              "pv.kubernetes.io/bound-by-controller": "yes",
+              "volume.beta.kubernetes.io/storage-provisioner": "csi.trident.netapp.io",
+              "volume.kubernetes.io/storage-provisioner": "csi.trident.netapp.io"
+            },
+            "creationTimestamp": "2026-11-08T12:44:01Z",
+            "finalizers": [
+              "kubernetes.io/pvc-protection"
+            ],
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/prototype-run": "453e6a52-00f8-48c5-ac1c-f2eb2fd33e92"
+            },
+            "name": "converter-453e6a52-scratch",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410404",
+            "uid": "cb25c9e4-61d2-4ed0-af2e-2e640cb3cf65"
+          },
+          "spec": {
+            "accessModes": [
+              "ReadWriteOnce"
+            ],
+            "resources": {
+              "requests": {
+                "storage": "40Gi"
+              }
+            },
+            "storageClassName": "ontap-san",
+            "volumeMode": "Filesystem",
+            "volumeName": "pvc-cb25c9e4-61d2-4ed0-af2e-2e640cb3cf65"
+          },
+          "status": {
+            "accessModes": [
+              "ReadWriteOnce"
+            ],
+            "capacity": {
+              "storage": "40Gi"
+            },
+            "phase": "Bound"
+          }
+        }
+      ],
+      "kind": "List",
+      "metadata": {
+        "resourceVersion": ""
+      }
+    },
+    "events": {
+      "apiVersion": "v1",
+      "items": [
+        {
+          "action": "Binding",
+          "apiVersion": "v1",
+          "eventTime": "2026-11-08T12:44:23.045460Z",
+          "firstTimestamp": null,
+          "involvedObject": {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410805",
+            "uid": "474fb912-c979-4d59-bb4a-8aa670762f20"
+          },
+          "kind": "Event",
+          "lastTimestamp": null,
+          "message": "Successfully assigned bootc-volume-upload/converter-453e6a52 to dl380g9-8.etl7.ocp.rht-labs.com",
+          "metadata": {
+            "creationTimestamp": "2026-11-08T12:44:23Z",
+            "name": "converter-453e6a52.18e61284c77b9c52",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410813",
+            "uid": "cec61284-8c58-4934-906c-6addfb8a1bf4"
+          },
+          "reason": "Scheduled",
+          "reportingComponent": "default-scheduler",
+          "reportingInstance": "default-scheduler-dl380g9-9.etl7.ocp.rht-labs.com",
+          "source": {},
+          "type": "Normal"
+        },
+        {
+          "apiVersion": "v1",
+          "count": 1,
+          "eventTime": null,
+          "firstTimestamp": "2026-11-08T12:44:26Z",
+          "involvedObject": {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410809",
+            "uid": "474fb912-c979-4d59-bb4a-8aa670762f20"
+          },
+          "kind": "Event",
+          "lastTimestamp": "2026-11-08T12:44:26Z",
+          "message": "AttachVolume.Attach succeeded for volume \"pvc-45138957-56e1-4b1f-923e-0410914f5067\" ",
+          "metadata": {
+            "creationTimestamp": "2026-11-08T12:44:26Z",
+            "name": "converter-453e6a52.18e612857b5e875e",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410905",
+            "uid": "a58a677d-d6fe-4107-974d-5c99c8728d8a"
+          },
+          "reason": "SuccessfulAttachVolume",
+          "reportingComponent": "attachdetach-controller",
+          "reportingInstance": "",
+          "source": {
+            "component": "attachdetach-controller"
+          },
+          "type": "Normal"
+        },
+        {
+          "apiVersion": "v1",
+          "count": 1,
+          "eventTime": null,
+          "firstTimestamp": "2026-11-08T12:44:26Z",
+          "involvedObject": {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410809",
+            "uid": "474fb912-c979-4d59-bb4a-8aa670762f20"
+          },
+          "kind": "Event",
+          "lastTimestamp": "2026-11-08T12:44:26Z",
+          "message": "AttachVolume.Attach succeeded for volume \"pvc-cb25c9e4-61d2-4ed0-af2e-2e640cb3cf65\" ",
+          "metadata": {
+            "creationTimestamp": "2026-11-08T12:44:26Z",
+            "name": "converter-453e6a52.18e61285a1f2c005",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410923",
+            "uid": "1fd7cf80-9a3d-42b8-81d1-1cc5deb157db"
+          },
+          "reason": "SuccessfulAttachVolume",
+          "reportingComponent": "attachdetach-controller",
+          "reportingInstance": "",
+          "source": {
+            "component": "attachdetach-controller"
+          },
+          "type": "Normal"
+        },
+        {
+          "apiVersion": "v1",
+          "count": 1,
+          "eventTime": null,
+          "firstTimestamp": "2026-11-08T12:44:39Z",
+          "involvedObject": {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410819",
+            "uid": "474fb912-c979-4d59-bb4a-8aa670762f20"
+          },
+          "kind": "Event",
+          "lastTimestamp": "2026-11-08T12:44:39Z",
+          "message": "Add eth0 [10.132.1.233/24] from ovn-kubernetes",
+          "metadata": {
+            "creationTimestamp": "2026-11-08T12:44:39Z",
+            "name": "converter-453e6a52.18e612888e92b59f",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509411269",
+            "uid": "fd216cc6-0c57-445f-b440-f0260d59b3e0"
+          },
+          "reason": "AddedInterface",
+          "reportingComponent": "multus",
+          "reportingInstance": "",
+          "source": {
+            "component": "multus"
+          },
+          "type": "Normal"
+        },
+        {
+          "apiVersion": "v1",
+          "count": 1,
+          "eventTime": null,
+          "firstTimestamp": "2026-11-08T12:44:39Z",
+          "involvedObject": {
+            "apiVersion": "v1",
+            "fieldPath": "spec.containers{converter}",
+            "kind": "Pod",
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410809",
+            "uid": "474fb912-c979-4d59-bb4a-8aa670762f20"
+          },
+          "kind": "Event",
+          "lastTimestamp": "2026-11-08T12:44:39Z",
+          "message": "Pulling image \"quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be\"",
+          "metadata": {
+            "creationTimestamp": "2026-11-08T12:44:39Z",
+            "name": "converter-453e6a52.18e612889b0e9073",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509411282",
+            "uid": "26f2a370-64e7-4bbf-8cbc-0df6261bd35c"
+          },
+          "reason": "Pulling",
+          "reportingComponent": "kubelet",
+          "reportingInstance": "dl380g9-8.etl7.ocp.rht-labs.com",
+          "source": {
+            "component": "kubelet",
+            "host": "dl380g9-8.etl7.ocp.rht-labs.com"
+          },
+          "type": "Normal"
+        },
+        {
+          "apiVersion": "v1",
+          "count": 1,
+          "eventTime": null,
+          "firstTimestamp": "2026-11-08T12:44:42Z",
+          "involvedObject": {
+            "apiVersion": "v1",
+            "fieldPath": "spec.containers{converter}",
+            "kind": "Pod",
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410809",
+            "uid": "474fb912-c979-4d59-bb4a-8aa670762f20"
+          },
+          "kind": "Event",
+          "lastTimestamp": "2026-11-08T12:44:42Z",
+          "message": "Successfully pulled image \"quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:08ef57275250a6840757a8bacdf9b81ac7419db2816f1618297e5535517147be\" in 3.152s (3.152s including waiting). Image size: 1638990550 bytes.",
+          "metadata": {
+            "creationTimestamp": "2026-11-08T12:44:42Z",
+            "name": "converter-453e6a52.18e6128956fd42f2",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509411361",
+            "uid": "ee37009f-17c6-4026-86a2-b378218baeef"
+          },
+          "reason": "Pulled",
+          "reportingComponent": "kubelet",
+          "reportingInstance": "dl380g9-8.etl7.ocp.rht-labs.com",
+          "source": {
+            "component": "kubelet",
+            "host": "dl380g9-8.etl7.ocp.rht-labs.com"
+          },
+          "type": "Normal"
+        },
+        {
+          "apiVersion": "v1",
+          "count": 1,
+          "eventTime": null,
+          "firstTimestamp": "2026-11-08T12:44:42Z",
+          "involvedObject": {
+            "apiVersion": "v1",
+            "fieldPath": "spec.containers{converter}",
+            "kind": "Pod",
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410809",
+            "uid": "474fb912-c979-4d59-bb4a-8aa670762f20"
+          },
+          "kind": "Event",
+          "lastTimestamp": "2026-11-08T12:44:42Z",
+          "message": "Container created",
+          "metadata": {
+            "creationTimestamp": "2026-11-08T12:44:42Z",
+            "name": "converter-453e6a52.18e612896c6a0869",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509411369",
+            "uid": "f5a3f579-01e7-4c6e-a4e0-055bede28bbc"
+          },
+          "reason": "Created",
+          "reportingComponent": "kubelet",
+          "reportingInstance": "dl380g9-8.etl7.ocp.rht-labs.com",
+          "source": {
+            "component": "kubelet",
+            "host": "dl380g9-8.etl7.ocp.rht-labs.com"
+          },
+          "type": "Normal"
+        },
+        {
+          "apiVersion": "v1",
+          "count": 1,
+          "eventTime": null,
+          "firstTimestamp": "2026-11-08T12:44:43Z",
+          "involvedObject": {
+            "apiVersion": "v1",
+            "fieldPath": "spec.containers{converter}",
+            "kind": "Pod",
+            "name": "converter-453e6a52",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509410809",
+            "uid": "474fb912-c979-4d59-bb4a-8aa670762f20"
+          },
+          "kind": "Event",
+          "lastTimestamp": "2026-11-08T12:44:43Z",
+          "message": "Container started",
+          "metadata": {
+            "creationTimestamp": "2026-11-08T12:44:43Z",
+            "name": "converter-453e6a52.18e6128970443e9e",
+            "namespace": "bootc-volume-upload",
+            "resourceVersion": "2509411372",
+            "uid": "81fbc5d1-69de-4726-9fbf-a005abad3f60"
+          },
+          "reason": "Started",
+          "reportingComponent": "kubelet",
+          "reportingInstance": "dl380g9-8.etl7.ocp.rht-labs.com",
+          "source": {
+            "component": "kubelet",
+            "host": "dl380g9-8.etl7.ocp.rht-labs.com"
+          },
+          "type": "Normal"
+        }
+      ],
+      "kind": "List",
+      "metadata": {
+        "resourceVersion": ""
+      }
+    },
+    "log": "image-builder:\n  version: 87.0.0\n  commit: 0dae1c434328181a4383c0830c9b77fb92f40e88\n  dependencies:\n    osbuild: \"194\"\nClient:        Podman Engine\nVersion:       5.8.7\nAPI Version:   5.8.7\nGo Version:    go1.26.8-X:nodwarf5\nGit Commit:    c593b672bf3db1173aebea565ebf1a724ea196dc\nBuilt:         Wed Sep 16 00:00:00 2026\nBuild Origin:  Fedora Project\nOS/Arch:       linux/amd64\nTrying to pull quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606...\nGetting image source signatures\nCopying blob sha256:ee9656b3a057e4b47eb068e2405e1f55f62fc0cbc576773c774866957a3196ad\nCopying blob sha256:730caf12442a9a51a4e22ee327c2edc1720ba62e2bc9bdc734e6df5445b91975\nCopying blob sha256:c54067bf2ffa15356e5ecf0ee028a8e21c7d78ed422d1d250c3b3af029c03731\nCopying blob sha256:e51bda6fada043b54ff1d52c542fac8729a6cc1af98618e568b54378ab7b2fcd\nCopying blob sha256:3512c8da9e960b5d3375f2b2593d8f9d020cba6a70be5095ece41e9a7e3d186c\nCopying blob sha256:585f3ef4fac359687d4f6c80a5baa9a22f157760fe383bc2d77dcd92152f5694\nCopying blob sha256:a886106e1486553d07201d3addbb10308aa3ec699e4b5092bf6d0535ea625a13\nCopying blob sha256:681ee07eaddd3afad96890509bb09b26a309a3c86342bf7ef45ca2b6a1597550\nCopying blob sha256:6a452016241bdd37169c900916ee07e617ee19c746e42d3df20a15bd48ded4dc\nCopying blob sha256:1aa1285502169fb9cb73768614f3df2ae06d3f1e8fb5219564287601340c90a5\nCopying blob sha256:968a75482d127dc604bb43b0fa4d8f9e70ead1a7242414a84793c034c23f0db6\nCopying blob sha256:d8d9a61a0338b7f4e4ba81271d25787944811e1f66deb3a6c43db52ee39e7796\nCopying blob sha256:4f6f462f98690dd92c82daad1a74be61924e1b6644f3c186d20eca01ce95fb60\nCopying blob sha256:534453d524cad4c8bb320543b7baf95aecab1ef4ad702d14d436140d0d062185\nCopying blob sha256:ce437a4dbffce3cbba417fad7d697426c023b3b90995ec37015157caec3f5b64\nCopying blob sha256:d476155f9128f3f65cb749bf5938b60c81c58b24d2ccedeb8fdda8febf872e12\nCopying blob sha256:0179f45168818bc75b3c2dcfd5d0977bef5f0e6c6ddf271d1f90ed37279a3277\nCopying blob sha256:09a9114e75d98a0bf501bac473d69cf9517c18174556338bc632cb0aca83cb05\nCopying blob sha256:3e66fc8241c7b75eefc3b36d2b0028779d34cb37a372e3d224b036b27c2ce6c0\nCopying blob sha256:a14c220cdc17b1fde584b620fa4961aed20bf9976910a65025cbdf9a693d2909\nCopying blob sha256:ee974c1c53f39a0040574e5a4032b878ff617ea3876f89cf8e12bd6dc1116386\nCopying blob sha256:b44fa3aa3710eaf3b195d1b08dfa169e4a4db9360fa15764c45999d7bf6b003d\nCopying blob sha256:131f712be558184753fb2cc83d7fc298710ae0efe1e185c8ea2aae2c88e135fe\nCopying blob sha256:c6f8222d00fc6ff49f9a08d58d8b35676b653e4d32e85002f73c65e62ba6d202\nCopying blob sha256:421f4cb2632a74caf226704fa92d40f42c6e872c8c6f1023fd39f797ac055888\nCopying blob sha256:e283b3135df3a304740e9f557c449f852fe2bc535a36946fa0b0e7a633778421\nCopying blob sha256:09495683f76e3beac879897af93144dc8c8679de9ecadf2ec8ee53895903e7aa\nCopying blob sha256:9b6a43b6b30c848bff649625554e5e82f5759cce3230bac54a40e943dac6dc1b\nCopying blob sha256:c5281e3fbfae6df30042320fcf9a656dd60011ae576cfd18b617ab7bfa121256\nCopying blob sha256:19ed860660d96bac1b249bc2e8c07915bca5913cc241c5b859c5b245de0a09ff\nCopying blob sha256:29d52c5f6f4b7ac4aa8cbb2be2c22e1ab42293859e569912951a201cc1585c6a\nCopying blob sha256:d31ce559ac2cb6003095a5d4af14f48a4d2bdad3c17a2951cadb975dbce1aea5\nCopying blob sha256:0153e9c51ef22e097a553d0359dd87c45f00097a0064d568f834ac4e67098b07\nCopying blob sha256:16c96b599cdfca059b834617f2fcc5b8c5ff4055d165f365fc8e8dc64501cca2\nCopying blob sha256:464081ead0fe4f3e9e75ed9dfa4fd13b9abcbee82879c1d2a1d77ce98e99080c\nCopying blob sha256:a6e0542a9bbd2985d9834f328ab97bec576b168f81f7f5a6cbc4a7ebfb6d8e6b\nCopying blob sha256:7521848577e32fd59e4e08d48e9c2587b50a2970dc3406dd108a764d2d9c15bb\nCopying blob sha256:b7d6c7bb080a8cb431e8d00dcacabd9defb2ef9ec94142126d0cc0cd64c98670\nCopying blob sha256:26cf4b7093385368e4f69e27e56db1bb042f2d93750786be14b70846f18da388\nCopying blob sha256:d38b4862273ec7d42ab118db925fab93f97b520e644ac02c4257351593691c64\nCopying blob sha256:0176eb8fc913d2f91d2cfab494a958f6273979fbcda280e44a58067fa57df1b2\nCopying blob sha256:267caa62d1aa2a3f86c7e52c51bd08850d631008ac33678252dda035ec0c54fa\nCopying blob sha256:dabd5ccd400943a73f56ca382708b547a3edf19e0865aefada3672e00359b4e2\nCopying blob sha256:86b3aab4565c8509abf04d7f42a701b5a5e6f6caef0d40ce2f455f482dea2c05\nCopying blob sha256:9691536c55c42b9855392b8a12983aa62ba5ad25b479c10b5424e4a6666d573b\nCopying blob sha256:188d4d78b8d1325b966c22236d45f75d774d6b6cca6150d944c7be55ee2724d4\nCopying blob sha256:700d43d93dd5d7e06d540a03b5f6df5a6647e8ecffef41eb3dd4aa979627aec0\nCopying blob sha256:3ed004509869d702af3318eb5a1417560e727d95e539f8867639d1095321f423\nCopying blob sha256:6754f652ec053c0e523bf3bbb08f90c55db781457d8dc5a11f96fd6efeba6b24\nCopying blob sha256:968a455afb4f6dd2b2e9690f844a1c02172d574c0240fffb222c21a670c5fc6a\nCopying blob sha256:42d37370b2714ce787194396a70127fa6c7be03e3d6313934fd59e60b36ad0ff\nCopying blob sha256:44daf03563c1ec1fdf5af678eb0459a4b0963f841ef54616f89d6dc00a799422\nCopying blob sha256:be3507ee82af04be97047b8e73b71f2f0da6c61fc4465868dec46fa9f6b619ef\nCopying blob sha256:dc4784d080756182f5949f0c5ffc0513a7fc5879d58e57607f0e03d6546e9300\nCopying blob sha256:286c7163876ac807c44b668277690a4a611f5c9036f63e20aa4dc002c314bab4\nCopying blob sha256:2a434bd31dc2d36031623b50aa36c55ab0abd782b27846983b4ddbcdabe61977\nCopying blob sha256:9510f6d54021a7b954f018fe1b6f399cd193770d33dd1785546668014d4b894d\nCopying blob sha256:5521a6386d6de421c31a4e0e2a3eebceb2a9f86df1a98662582ee9c798fe0329\nCopying blob sha256:104ce596d1f73b9c9499a26858496abad5db69b43eb1d59d28ae14c182d8e6da\nCopying blob sha256:04c34f2199935f3a090f0ee2a4ca82f4bc565126e610a0184503ec5fe72b678e\nCopying blob sha256:ae0a507aaea7aaf7c450477aae364291589e7d04bc6ec42d29811b5e376f6f2a\nCopying blob sha256:a9d897d45a8a2bd7cb4c76a4233bd83a9f3b57cd39b950ea448cf5352311dc28\nCopying blob sha256:d91bab6fbdf9be10b7c7444b003053a2cce52c4de2ec8cee0cd76580b4e86ad5\nCopying blob sha256:1750c2bbf0144f50753222b605ccb172e7ca768e6f698fd4015ef42303a777dc\nCopying blob sha256:9dad063a624b62064bf25dbbc2e802e472d636056f661f2a0be73efd8a4da98b\nCopying config sha256:c5bf34d71c3052a9608b74e3a3ff617c92c830c7a0900e434ea84ee4e99a29d8\nWriting manifest to image destination\nc5bf34d71c3052a9608b74e3a3ff617c92c830c7a0900e434ea84ee4e99a29d8\nchcon: failed to change context of '/scratch/cache/osbuild' to 'system_u:object_r:root_t:s0': Permission denied\nerror: entrypoint setup failed: error running chcon system_u:object_r:root_t:s0 /scratch/cache/osbuild: exit status 1\n",
+    "verifyLog": "UNPASSED: worker did not succeed\n",
+    "resetCheckLog": "Failed writer stopped. Preserve these claims; retry ONLY with a fresh run ID and fresh claims. No storage was deleted.\n",
+    "outcome": "Rootless Podman successfully staged Fedora44 on ontap-san. ImageBuilder failed relabeling cache to root_t before disk conversion. No remount/interruption proof.",
+    "retained": "Failed worker, two PVCs and both converter/verifier SCC/SA/Role/RoleBinding sets; no cleanup or security expansion."
+  }
+}

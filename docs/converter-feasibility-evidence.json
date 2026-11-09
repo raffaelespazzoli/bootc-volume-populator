@@ -1,0 +1,1440 @@
+{
+  "purpose": "Story 1.2 negative allowed-profile experiment; not release support",
+  "platform": {
+    "context": "etl7",
+    "openshift": "4.22.8",
+    "virtualization": [
+      "4.22.9"
+    ],
+    "architecture": "amd64",
+    "storageClass": {
+      "provisioner": "csi.trident.netapp.io",
+      "parameters": {
+        "backendType": "ontap-san",
+        "clones": "true",
+        "fsType": "xfs",
+        "provisioningType": "thin",
+        "snapshots": "true"
+      },
+      "volumeBindingMode": "Immediate",
+      "reclaimPolicy": "Delete",
+      "allowVolumeExpansion": true
+    }
+  },
+  "images": {
+    "source": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:b9ec4e975001325e551a242fcf631668bca67e9f5de2c12c2e7bbb0ad0a0b153",
+    "worker": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+    "imageBuilderVersion": "87.0.0",
+    "imageBuilderCommit": "0dae1c434328181a4383c0830c9b77fb92f40e88",
+    "osbuildVersion": "194",
+    "anonymousDigestInspections": "passed",
+    "anonymousDigestPulls": "passed with existing local layer cache; no full uncached local transfer claimed"
+  },
+  "command": {
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "command": [
+      "python3",
+      "hack/prototype/harness.py",
+      "run",
+      "--context",
+      "etl7",
+      "--source",
+      "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:b9ec4e975001325e551a242fcf631668bca67e9f5de2c12c2e7bbb0ad0a0b153",
+      "--worker",
+      "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+      "--run-id",
+      "1183b264-374a-429f-ba9c-e3777696e774",
+      "--evidence",
+      "/tmp/bootc-converter-1183b264-374a-429f-ba9c-e3777696e774",
+      "--timeout",
+      "1800"
+    ],
+    "start": "2026-11-07T13:24:22.205142+00:00",
+    "exitCode": 1,
+    "end": "2026-11-07T13:26:06.675477+00:00"
+  },
+  "resources": [
+    {
+      "kind": "ServiceAccount",
+      "namespace": "bootc-volume-upload",
+      "name": "converter-1183b264",
+      "uid": "eed750b0-7d86-4ef8-97e0-592bbf132be0"
+    },
+    {
+      "kind": "PersistentVolumeClaim",
+      "namespace": "bootc-volume-upload",
+      "name": "converter-1183b264-scratch",
+      "uid": "538c6e07-5665-4f51-a229-6d1998dfd4b8"
+    },
+    {
+      "kind": "PersistentVolumeClaim",
+      "namespace": "bootc-volume-upload",
+      "name": "converter-1183b264-output",
+      "uid": "a7cefaea-dc16-40b4-8fa8-31010bff1b2d"
+    },
+    {
+      "kind": "Pod",
+      "namespace": "bootc-volume-upload",
+      "name": "converter-1183b264",
+      "uid": "66b913ae-8485-4ef4-8d1d-b9d654aa59e2"
+    }
+  ],
+  "admitted": {
+    "scc": "restricted-v2",
+    "podSecurityContext": {
+      "fsGroup": 1001350000,
+      "runAsNonRoot": true,
+      "seLinuxOptions": {
+        "level": "s0:c37,c9"
+      },
+      "seccompProfile": {
+        "type": "RuntimeDefault"
+      }
+    },
+    "containerSecurityContext": {
+      "allowPrivilegeEscalation": false,
+      "capabilities": {
+        "drop": [
+          "ALL"
+        ]
+      },
+      "privileged": false,
+      "readOnlyRootFilesystem": true,
+      "runAsUser": 1001350000
+    },
+    "automountServiceAccountToken": false,
+    "restartPolicy": "Never",
+    "resources": {
+      "limits": {
+        "cpu": "4",
+        "memory": "16Gi"
+      },
+      "requests": {
+        "cpu": "2",
+        "memory": "8Gi"
+      }
+    },
+    "volumes": [
+      {
+        "name": "scratch",
+        "persistentVolumeClaim": {
+          "claimName": "converter-1183b264-scratch"
+        }
+      },
+      {
+        "name": "output",
+        "persistentVolumeClaim": {
+          "claimName": "converter-1183b264-output"
+        }
+      }
+    ],
+    "volumeMounts": [
+      {
+        "mountPath": "/scratch",
+        "name": "scratch"
+      },
+      {
+        "mountPath": "/tmp",
+        "name": "scratch"
+      },
+      {
+        "mountPath": "/output",
+        "name": "output"
+      }
+    ],
+    "hostNetwork": false,
+    "hostPID": false,
+    "hostIPC": false,
+    "volumeDevices": []
+  },
+  "outcome": {
+    "phase": "Failed",
+    "exitCode": 125,
+    "startedAt": "2026-11-07T13:25:58Z",
+    "finishedAt": "2026-11-07T13:25:58Z",
+    "terminationMessage": {
+      "schemaVersion": 1,
+      "outcome": "failed",
+      "stage": "pulling",
+      "category": "ConversionFailed"
+    },
+    "log": "image-builder:\n  version: 87.0.0\n  commit: 0dae1c434328181a4383c0830c9b77fb92f40e88\n  dependencies:\n    osbuild: \"194\"\ncannot clone: Operation not permitted\nError: cannot re-exec process\n",
+    "sourceStagingReached": false,
+    "conversionReached": false,
+    "rawOutputVerified": false,
+    "independentRemountVerified": false,
+    "interruptionRecoveryProven": false,
+    "securityExceptionUsed": false,
+    "resourcesRetained": true
+  },
+  "externalDiagnosticsDirectory": "/tmp/bootc-converter-1183b264-374a-429f-ba9c-e3777696e774",
+  "guardChecks": {
+    "verify": {
+      "command": {
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "command": [
+          "python3",
+          "hack/prototype/harness.py",
+          "verify",
+          "--context",
+          "etl7",
+          "--source",
+          "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:b9ec4e975001325e551a242fcf631668bca67e9f5de2c12c2e7bbb0ad0a0b153",
+          "--worker",
+          "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+          "--run-id",
+          "1183b264-374a-429f-ba9c-e3777696e774",
+          "--evidence",
+          "/tmp/bootc-converter-1183b264-374a-429f-ba9c-e3777696e774",
+          "--timeout",
+          "1800"
+        ],
+        "start": "2026-11-07T13:26:56.046551+00:00",
+        "exitCode": 1,
+        "end": "2026-11-07T13:27:02.292541+00:00"
+      },
+      "output": "UNPASSED: worker did not succeed\n"
+    },
+    "reset-check": {
+      "command": {
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "command": [
+          "python3",
+          "hack/prototype/harness.py",
+          "reset-check",
+          "--context",
+          "etl7",
+          "--source",
+          "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:b9ec4e975001325e551a242fcf631668bca67e9f5de2c12c2e7bbb0ad0a0b153",
+          "--worker",
+          "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+          "--run-id",
+          "1183b264-374a-429f-ba9c-e3777696e774",
+          "--evidence",
+          "/tmp/bootc-converter-1183b264-374a-429f-ba9c-e3777696e774",
+          "--timeout",
+          "1800"
+        ],
+        "start": "2026-11-07T13:27:02.293249+00:00",
+        "exitCode": 0,
+        "end": "2026-11-07T13:27:08.544274+00:00"
+      },
+      "output": "Failed writer stopped. Preserve these claims; retry ONLY with a fresh run ID and fresh claims. No storage was deleted.\n"
+    }
+  },
+  "rootOnlyDiagnostic": {
+    "authorization": "User explicitly approved the exact root-only proposal on 2026-11-07; this diagnostic only",
+    "proposalDirectory": "/tmp/bootc-story12-root-only-proposal",
+    "runId": "ad7a2cf6-552c-494c-a246-c48a979084c7",
+    "profile": {
+      "uid": 0,
+      "scc": "converter-root-ad7a2cf6",
+      "serviceAccount": "converter-root-ad7a2cf6",
+      "namespace": "bootc-volume-upload",
+      "capabilities": "drop ALL, no additions",
+      "seccomp": "RuntimeDefault",
+      "allowPrivilegeEscalation": false,
+      "automountServiceAccountToken": false,
+      "hostAccess": false,
+      "scratch": "40Gi ontap-san Filesystem/RWO",
+      "output": "20Gi ontap-san Filesystem/RWO"
+    },
+    "start": "2026-11-07T15:28:26.179823+00:00",
+    "end": "2026-11-07T15:28:26.618676+00:00",
+    "exitCode": 1,
+    "commands": [
+      {
+        "command": [
+          "kubectl",
+          "--context",
+          "etl7",
+          "--request-timeout=30s",
+          "get",
+          "SecurityContextConstraints",
+          "converter-root-ad7a2cf6",
+          "--ignore-not-found",
+          "-o",
+          "json"
+        ],
+        "start": "2026-11-07T15:28:26.179881+00:00",
+        "exitCode": 1,
+        "end": "2026-11-07T15:28:26.618444+00:00"
+      }
+    ],
+    "failure": "Target API DNS name could not be resolved on the initial read-only existence check; reproduced through the host resolver.",
+    "resourcesCreated": false,
+    "serverDryRunAttempted": false,
+    "podStarted": false,
+    "rootOnlyFeasibility": "unpassed; not executed",
+    "additionalChecks": [
+      {
+        "command": [
+          "getent",
+          "hosts",
+          "<target API DNS name>"
+        ],
+        "exitCode": 2
+      },
+      {
+        "command": [
+          "kubectl",
+          "--context",
+          "etl7",
+          "--request-timeout=15s",
+          "get",
+          "namespace",
+          "bootc-volume-upload",
+          "-o",
+          "name"
+        ],
+        "exitCode": 1,
+        "execution": "host resolver outside sandbox; same DNS failure"
+      }
+    ],
+    "externalDiagnosticsDirectory": "/tmp/bootc-converter-root-ad7a2cf6-evidence"
+  },
+  "rootOnlyAttempts": [
+    {
+      "authorization": "User explicitly approved exact UID-0-only diagnostic; no other security exception",
+      "runId": "ad7a2cf6-552c-494c-a246-c48a979084c7",
+      "start": "2026-11-07T15:48:33.452487+00:00",
+      "end": "2026-11-07T15:49:32.568481+00:00",
+      "runnerExitCode": 1,
+      "commands": [
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "get",
+            "SecurityContextConstraints",
+            "converter-root-ad7a2cf6",
+            "--ignore-not-found",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:33.452548+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:34.358818+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "ServiceAccount",
+            "converter-root-ad7a2cf6",
+            "--ignore-not-found",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:34.359081+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:35.627964+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "get",
+            "ClusterRole",
+            "converter-root-ad7a2cf6",
+            "--ignore-not-found",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:35.628123+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:36.564724+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "RoleBinding",
+            "converter-root-ad7a2cf6",
+            "--ignore-not-found",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:36.564990+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:37.633662+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "PersistentVolumeClaim",
+            "converter-root-ad7a2cf6-scratch",
+            "--ignore-not-found",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:37.633925+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:38.737976+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "PersistentVolumeClaim",
+            "converter-root-ad7a2cf6-output",
+            "--ignore-not-found",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:38.738136+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:39.898876+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "Pod",
+            "converter-root-ad7a2cf6",
+            "--ignore-not-found",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:39.899158+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:42.257939+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:42.258159+00:00",
+          "inputObject": {
+            "kind": "SecurityContextConstraints",
+            "name": "converter-root-ad7a2cf6"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:45.022547+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:45.023012+00:00",
+          "inputObject": {
+            "kind": "ServiceAccount",
+            "name": "converter-root-ad7a2cf6"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:48.293395+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:48.293852+00:00",
+          "inputObject": {
+            "kind": "ClusterRole",
+            "name": "converter-root-ad7a2cf6"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:50.072503+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:50.072925+00:00",
+          "inputObject": {
+            "kind": "RoleBinding",
+            "name": "converter-root-ad7a2cf6"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:51.932353+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:51.932790+00:00",
+          "inputObject": {
+            "kind": "PersistentVolumeClaim",
+            "name": "converter-root-ad7a2cf6-scratch"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:48:58.222312+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:48:58.222680+00:00",
+          "inputObject": {
+            "kind": "PersistentVolumeClaim",
+            "name": "converter-root-ad7a2cf6-output"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:01.185750+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "--dry-run=server",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:49:01.186032+00:00",
+          "inputObject": {
+            "kind": "Pod",
+            "name": "converter-root-ad7a2cf6"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:04.094025+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:49:04.094603+00:00",
+          "inputObject": {
+            "kind": "Pod",
+            "name": "converter-root-ad7a2cf6"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:06.928265+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:49:06.928718+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:07.845415+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:49:10.845899+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:12.161733+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:49:15.162286+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:16.095658+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:49:19.096176+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:20.033425+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:49:23.034007+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:25.285833+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:49:28.286327+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:29.317629+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "events",
+            "--field-selector",
+            "involvedObject.name=converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:49:29.318338+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:30.381296+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "logs",
+            "converter-root-ad7a2cf6",
+            "--tail=200",
+            "--limit-bytes=32768"
+          ],
+          "start": "2026-11-07T15:49:30.381840+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:31.515145+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pvc",
+            "converter-root-ad7a2cf6-scratch",
+            "converter-root-ad7a2cf6-output",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:49:31.515620+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:49:32.567931+00:00"
+        }
+      ],
+      "resources": [
+        {
+          "kind": "SecurityContextConstraints",
+          "name": "converter-root-ad7a2cf6",
+          "namespace": null,
+          "uid": "5abd1f25-a858-43ea-af57-391bccab382b"
+        },
+        {
+          "kind": "ServiceAccount",
+          "name": "converter-root-ad7a2cf6",
+          "namespace": "bootc-volume-upload",
+          "uid": "14a69b59-44f6-40ce-9da6-9f286c3b0690"
+        },
+        {
+          "kind": "ClusterRole",
+          "name": "converter-root-ad7a2cf6",
+          "namespace": null,
+          "uid": "42a1b5d2-b2cd-4d30-ad0f-5c30b3748094"
+        },
+        {
+          "kind": "RoleBinding",
+          "name": "converter-root-ad7a2cf6",
+          "namespace": "bootc-volume-upload",
+          "uid": "e481bf37-8a23-41db-a953-b9a1f5a06ee0"
+        },
+        {
+          "kind": "PersistentVolumeClaim",
+          "name": "converter-root-ad7a2cf6-scratch",
+          "namespace": "bootc-volume-upload",
+          "uid": "93b1d11f-dc1b-4d90-8e6c-e20097005af3"
+        },
+        {
+          "kind": "PersistentVolumeClaim",
+          "name": "converter-root-ad7a2cf6-output",
+          "namespace": "bootc-volume-upload",
+          "uid": "0333d782-20fa-4c2c-a564-322355290f75"
+        },
+        {
+          "kind": "Pod",
+          "name": "converter-root-ad7a2cf6",
+          "namespace": "bootc-volume-upload",
+          "uid": "a17bcc82-ca61-4770-a9e1-e5a8bb29ffff"
+        }
+      ],
+      "admitted": {
+        "scc": "converter-root-ad7a2cf6",
+        "podSecurityContext": {
+          "fsGroup": 1001350000,
+          "runAsNonRoot": false,
+          "runAsUser": 0,
+          "seLinuxOptions": {
+            "level": "s0:c37,c9"
+          },
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "containerSecurityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          },
+          "privileged": false,
+          "readOnlyRootFilesystem": true,
+          "runAsUser": 0
+        },
+        "automountServiceAccountToken": false,
+        "volumes": [
+          {
+            "name": "scratch",
+            "persistentVolumeClaim": {
+              "claimName": "converter-root-ad7a2cf6-scratch"
+            }
+          },
+          {
+            "name": "output",
+            "persistentVolumeClaim": {
+              "claimName": "converter-root-ad7a2cf6-output"
+            }
+          }
+        ],
+        "volumeMounts": [
+          {
+            "mountPath": "/scratch",
+            "name": "scratch"
+          },
+          {
+            "mountPath": "/tmp",
+            "name": "scratch"
+          },
+          {
+            "mountPath": "/output",
+            "name": "output"
+          }
+        ]
+      },
+      "outcome": {
+        "phase": "Failed",
+        "containerExitCode": 125,
+        "startedAt": "2026-11-07T15:49:24Z",
+        "finishedAt": "2026-11-07T15:49:24Z",
+        "terminationMessage": {
+          "schemaVersion": 1,
+          "outcome": "failed",
+          "stage": "pulling",
+          "category": "ConversionFailed"
+        },
+        "log": "image-builder:\n  version: 87.0.0\n  commit: 0dae1c434328181a4383c0830c9b77fb92f40e88\n  dependencies:\n    osbuild: \"194\"\nError: creating runtime temporary files directory: mkdir /run/libpod: read-only file system\n",
+        "sourceStagingReached": false,
+        "conversionReached": false,
+        "rawOutputVerified": false,
+        "resourcesRetained": true
+      },
+      "externalDiagnosticsDirectory": "/tmp/bootc-converter-root-ad7a2cf6-evidence-20261107T154833Z",
+      "workerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+      "interpretation": "The /run/libpod failure preceded the clone operation; absence of clone error in this attempt did not prove UID0 bypassed it."
+    },
+    {
+      "authorization": "User approved UID-0-only diagnostic and scratch runtime-path remediation; existing SCC/SA reused without broader permissions",
+      "runId": "9a40fb31-d3b1-4c48-b88d-45d53e5ebf44",
+      "workerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e5620a2a9d4388b9391119acc0c8a7c4fe81288ae705dd40f68fca024c147444",
+      "start": "2026-11-07T15:53:36.787754+00:00",
+      "end": "2026-11-07T15:54:25.041029+00:00",
+      "runnerExitCode": 1,
+      "commands": [
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "get",
+            "SecurityContextConstraints",
+            "converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:36.787814+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:53:38.292823+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "ServiceAccount",
+            "converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:38.293082+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:53:39.255318+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "get",
+            "ClusterRole",
+            "converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:39.255580+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:53:40.204215+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "RoleBinding",
+            "converter-root-ad7a2cf6",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:40.204497+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:53:41.311022+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "PersistentVolumeClaim",
+            "converter-root-runtime-9a40fb31-scratch",
+            "--ignore-not-found",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:41.311720+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:53:42.481788+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "PersistentVolumeClaim",
+            "converter-root-runtime-9a40fb31-output",
+            "--ignore-not-found",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:42.482093+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:53:43.559409+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "Pod",
+            "converter-root-runtime-9a40fb31",
+            "--ignore-not-found",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:43.559690+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:53:44.947789+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:44.947953+00:00",
+          "inputObject": {
+            "kind": "PersistentVolumeClaim",
+            "name": "converter-root-runtime-9a40fb31-scratch"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:53:48.595538+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:48.595962+00:00",
+          "inputObject": {
+            "kind": "PersistentVolumeClaim",
+            "name": "converter-root-runtime-9a40fb31-output"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:53:53.621159+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "--dry-run=server",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:53.621376+00:00",
+          "inputObject": {
+            "kind": "Pod",
+            "name": "converter-root-runtime-9a40fb31"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:53:57.191125+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "create",
+            "-f",
+            "-",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:53:57.191443+00:00",
+          "inputObject": {
+            "kind": "Pod",
+            "name": "converter-root-runtime-9a40fb31"
+          },
+          "exitCode": 0,
+          "end": "2026-11-07T15:54:01.575853+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-runtime-9a40fb31",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:54:01.576134+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:54:04.243953+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-runtime-9a40fb31",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:54:07.244468+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:54:08.299246+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-runtime-9a40fb31",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:54:11.299732+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:54:12.243320+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-runtime-9a40fb31",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:54:15.243765+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:54:17.865406+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pod",
+            "converter-root-runtime-9a40fb31",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:54:20.865971+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:54:21.808731+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "events",
+            "--field-selector",
+            "involvedObject.name=converter-root-runtime-9a40fb31",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:54:21.809387+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:54:22.743178+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "logs",
+            "converter-root-runtime-9a40fb31",
+            "--tail=200",
+            "--limit-bytes=32768"
+          ],
+          "start": "2026-11-07T15:54:22.743783+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:54:23.827786+00:00"
+        },
+        {
+          "command": [
+            "kubectl",
+            "--context",
+            "etl7",
+            "--request-timeout=30s",
+            "-n",
+            "bootc-volume-upload",
+            "get",
+            "pvc",
+            "converter-root-runtime-9a40fb31-scratch",
+            "converter-root-runtime-9a40fb31-output",
+            "-o",
+            "json"
+          ],
+          "start": "2026-11-07T15:54:23.828196+00:00",
+          "exitCode": 0,
+          "end": "2026-11-07T15:54:25.040487+00:00"
+        }
+      ],
+      "resources": [
+        {
+          "kind": "PersistentVolumeClaim",
+          "name": "converter-root-runtime-9a40fb31-scratch",
+          "namespace": "bootc-volume-upload",
+          "uid": "0d270dfe-7a51-4982-87ff-b0d4bb543784"
+        },
+        {
+          "kind": "PersistentVolumeClaim",
+          "name": "converter-root-runtime-9a40fb31-output",
+          "namespace": "bootc-volume-upload",
+          "uid": "dc94fcd3-616a-4e32-a5a3-48b56a2f0908"
+        },
+        {
+          "kind": "Pod",
+          "name": "converter-root-runtime-9a40fb31",
+          "namespace": "bootc-volume-upload",
+          "uid": "ecbc5856-874d-40c2-9977-86d26158aa1d"
+        }
+      ],
+      "reusedInfrastructure": [
+        {
+          "kind": "SecurityContextConstraints",
+          "name": "converter-root-ad7a2cf6",
+          "namespace": null,
+          "uid": "5abd1f25-a858-43ea-af57-391bccab382b"
+        },
+        {
+          "kind": "ServiceAccount",
+          "name": "converter-root-ad7a2cf6",
+          "namespace": "bootc-volume-upload",
+          "uid": "14a69b59-44f6-40ce-9da6-9f286c3b0690"
+        },
+        {
+          "kind": "ClusterRole",
+          "name": "converter-root-ad7a2cf6",
+          "namespace": null,
+          "uid": "42a1b5d2-b2cd-4d30-ad0f-5c30b3748094"
+        },
+        {
+          "kind": "RoleBinding",
+          "name": "converter-root-ad7a2cf6",
+          "namespace": "bootc-volume-upload",
+          "uid": "e481bf37-8a23-41db-a953-b9a1f5a06ee0"
+        }
+      ],
+      "admitted": {
+        "scc": "converter-root-ad7a2cf6",
+        "podSecurityContext": {
+          "fsGroup": 1001350000,
+          "runAsNonRoot": false,
+          "runAsUser": 0,
+          "seLinuxOptions": {
+            "level": "s0:c37,c9"
+          },
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "containerSecurityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          },
+          "privileged": false,
+          "readOnlyRootFilesystem": true,
+          "runAsUser": 0
+        },
+        "automountServiceAccountToken": false,
+        "volumes": [
+          {
+            "name": "scratch",
+            "persistentVolumeClaim": {
+              "claimName": "converter-root-runtime-9a40fb31-scratch"
+            }
+          },
+          {
+            "name": "output",
+            "persistentVolumeClaim": {
+              "claimName": "converter-root-runtime-9a40fb31-output"
+            }
+          }
+        ],
+        "volumeMounts": [
+          {
+            "mountPath": "/scratch",
+            "name": "scratch"
+          },
+          {
+            "mountPath": "/tmp",
+            "name": "scratch"
+          },
+          {
+            "mountPath": "/output",
+            "name": "output"
+          }
+        ]
+      },
+      "outcome": {
+        "phase": "Failed",
+        "containerExitCode": 125,
+        "startedAt": "2026-11-07T15:54:15Z",
+        "finishedAt": "2026-11-07T15:54:15Z",
+        "terminationMessage": {
+          "schemaVersion": 1,
+          "outcome": "failed",
+          "stage": "pulling",
+          "category": "ConversionFailed"
+        },
+        "log": "image-builder:\n  version: 87.0.0\n  commit: 0dae1c434328181a4383c0830c9b77fb92f40e88\n  dependencies:\n    osbuild: \"194\"\ncannot clone: Operation not permitted\nError: cannot re-exec process\n",
+        "sourceStagingReached": false,
+        "conversionReached": false,
+        "rawOutputVerified": false,
+        "resourcesRetained": true
+      },
+      "interpretation": "UID0 with the approved restrictions is insufficient for this worker: Podman clone/re-exec is still denied after scratch runtime-path configuration. Exact denied syscall/required permission is not established.",
+      "externalDiagnosticsDirectory": "/tmp/bootc-converter-root-runtime-evidence-20261107T155336Z"
+    }
+  ],
+  "runtimePathRemediation": {
+    "files": [
+      "hack/prototype/containers.conf",
+      "hack/prototype/converter-entrypoint.sh",
+      "hack/prototype/Containerfile",
+      "test/prototype/test_harness.py"
+    ],
+    "configuration": {
+      "CONTAINERS_CONF": "/usr/local/etc/bootc-prototype/containers.conf",
+      "engine.tmp_dir": "/scratch/run/libpod",
+      "engine.image_copy_tmp_dir": "/tmp"
+    },
+    "scope": "Temporary paths remain on existing scratch mounts; no security profile changes. Fresh PVCs prevent reuse of persisted libpod temporary state.",
+    "workerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e5620a2a9d4388b9391119acc0c8a7c4fe81288ae705dd40f68fca024c147444",
+    "buildAndPushCommands": [
+      {
+        "command": [
+          "podman",
+          "build",
+          "--platform",
+          "linux/amd64",
+          "-f",
+          "hack/prototype/Containerfile",
+          "-t",
+          "quay.io/raffaelespazzoli/bootc-volume-upload-worker:story-1.2-scratch-runtime",
+          "hack/prototype"
+        ],
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "start": "2026-11-07T15:52:07.165430+00:00",
+        "exitCode": 0,
+        "end": "2026-11-07T15:52:08.789116+00:00"
+      },
+      {
+        "command": [
+          "podman",
+          "push",
+          "--digestfile",
+          "/tmp/bootc-worker-scratch-runtime.digest",
+          "quay.io/raffaelespazzoli/bootc-volume-upload-worker:story-1.2-scratch-runtime"
+        ],
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "start": "2026-11-07T15:52:08.789349+00:00",
+        "exitCode": 0,
+        "end": "2026-11-07T15:52:16.690422+00:00"
+      }
+    ],
+    "anonymousChecks": [
+      {
+        "command": [
+          "skopeo",
+          "inspect",
+          "--no-creds",
+          "--format",
+          "{{.Digest}} {{.Architecture}}",
+          "docker://quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e5620a2a9d4388b9391119acc0c8a7c4fe81288ae705dd40f68fca024c147444"
+        ],
+        "exitCode": 0
+      },
+      {
+        "command": [
+          "podman",
+          "pull",
+          "--authfile",
+          "/tmp/bootc-prototype-anonymous.json",
+          "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e5620a2a9d4388b9391119acc0c8a7c4fe81288ae705dd40f68fca024c147444"
+        ],
+        "exitCode": 0,
+        "limitation": "Existing local layer cache reused; no full uncached transfer claimed"
+      }
+    ],
+    "targetedTests": [
+      {
+        "command": "./test/prototype/converter-harness.sh",
+        "exitCode": 0,
+        "testsPassed": 12
+      },
+      {
+        "command": "bash -n hack/prototype/converter-entrypoint.sh",
+        "exitCode": 0
+      }
+    ]
+  }
+}

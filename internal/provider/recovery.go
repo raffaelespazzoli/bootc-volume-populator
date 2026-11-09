@@ -87,12 +87,12 @@ func (p *Provider) recoverResources(ctx context.Context, cm *corev1.ConfigMap, r
 	return cm, r, nil
 }
 
-func (p *Provider) diagnoseRecord(ctx context.Context, cm *corev1.ConfigMap) {
+func (p *Provider) diagnoseRecord(ctx context.Context, cm *corev1.ConfigMap) error {
 	request, err := p.Store.DiagnosticRequest(cm)
 	if err != nil {
-		return
+		return nil
 	}
 	// project re-fetches the original and checks its immutable UID; this synthetic
 	// projection never enters Store.Save and cannot authorize any resource operation.
-	_ = p.project(ctx, state.Record{Request: request, Phase: "failed", Stage: "preflight", Reason: "StateRecoveryRequired", Cleanup: state.Cleanup{Prime: "retained", Finalizer: "retained"}})
+	return p.project(ctx, state.Record{Request: request, Phase: "failed", Stage: "preflight", Reason: "StateRecoveryRequired", Cleanup: state.Cleanup{Prime: "retained", Finalizer: "retained"}})
 }

@@ -1,0 +1,687 @@
+{
+  "recordedAt": "2026-11-08T12:13:20.980521+00:00",
+  "context": "etl7",
+  "namespace": "bootc-volume-upload-test",
+  "scope": "Approved rootless nested Podman smoke tests; same-profile scratch-path repair of Unconfined attempt; no bootc conversion",
+  "attempts": [
+    {
+      "name": "bootc-rootless-nested-probe",
+      "uid": "5d40cce3-39b1-4c9f-b298-3c1fa1b4462a",
+      "node": "dl380g9-8.etl7.ocp.rht-labs.com",
+      "scc": "bootc-rootless-nested-probe",
+      "hostUsers": false,
+      "podSecurityContext": {
+        "fsGroup": 1000,
+        "runAsGroup": 1000,
+        "runAsNonRoot": true,
+        "runAsUser": 1000,
+        "seLinuxOptions": {
+          "level": "s0:c37,c14",
+          "type": "container_engine_t"
+        },
+        "seccompProfile": {
+          "type": "RuntimeDefault"
+        },
+        "supplementalGroups": [
+          0
+        ]
+      },
+      "containerSecurityContext": {
+        "allowPrivilegeEscalation": true,
+        "capabilities": {
+          "add": [
+            "SETUID",
+            "SETGID"
+          ],
+          "drop": [
+            "ALL"
+          ]
+        },
+        "privileged": false,
+        "procMount": "Unmasked",
+        "readOnlyRootFilesystem": true
+      },
+      "automountServiceAccountToken": false,
+      "phase": "Failed",
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "100m",
+            "memory": "256Mi"
+          },
+          "containerID": "cri-o://c37cdad28241e43f2c43dc281e35c09817037637a1c3993f1fe289733f8c1b69",
+          "image": "quay.io/podman/stable@sha256:f7a17ef911a2b9b866ada8a9426a07e29a6e4f8109ef8c0e0b7010c2541b4e49",
+          "imageID": "quay.io/podman/stable@sha256:279c8084b5007f642a2dba6a073fa1b0b3f1f7f7139e5c32cf85ef1dc15df375",
+          "lastState": {},
+          "name": "podman",
+          "ready": false,
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "memory": "1Gi"
+            },
+            "requests": {
+              "cpu": "100m",
+              "memory": "256Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "cri-o://c37cdad28241e43f2c43dc281e35c09817037637a1c3993f1fe289733f8c1b69",
+              "exitCode": 125,
+              "finishedAt": "2026-11-08T12:11:55Z",
+              "reason": "Error",
+              "startedAt": "2026-11-08T12:11:55Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 1000,
+              "supplementalGroups": [
+                1000,
+                0
+              ],
+              "uid": 1000
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/scratch",
+              "name": "scratch"
+            },
+            {
+              "mountPath": "/tmp",
+              "name": "scratch"
+            }
+          ]
+        }
+      ],
+      "log": "uid=1000(podman) gid=1000(podman) groups=1000(podman),0(root)\n         0  585695232      65536\n         0  585695232      65536\ncannot clone: Operation not permitted\nError: cannot re-exec process\n",
+      "submittedManifest": {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "metadata": {
+          "name": "bootc-rootless-nested-probe",
+          "namespace": "bootc-volume-upload-test",
+          "annotations": {
+            "openshift.io/required-scc": "bootc-rootless-nested-probe"
+          }
+        },
+        "spec": {
+          "hostUsers": false,
+          "restartPolicy": "Never",
+          "activeDeadlineSeconds": 180,
+          "automountServiceAccountToken": false,
+          "securityContext": {
+            "runAsNonRoot": true,
+            "runAsUser": 1000,
+            "runAsGroup": 1000,
+            "fsGroup": 1000,
+            "seccompProfile": {
+              "type": "RuntimeDefault"
+            },
+            "seLinuxOptions": {
+              "type": "container_engine_t",
+              "level": "s0:c37,c14"
+            }
+          },
+          "containers": [
+            {
+              "name": "podman",
+              "image": "quay.io/podman/stable@sha256:f7a17ef911a2b9b866ada8a9426a07e29a6e4f8109ef8c0e0b7010c2541b4e49",
+              "command": [
+                "/bin/bash",
+                "-ceu",
+                "id\ncat /proc/self/uid_map /proc/self/gid_map\nmkdir -p /scratch/run /scratch/home\nexport HOME=/scratch/home XDG_RUNTIME_DIR=/scratch/run\nexport CONTAINERS_CONF=/scratch/containers.conf\nprintf '[engine]\ncgroup_manager=\"cgroupfs\"\nevents_logger=\"file\"\ntmp_dir=\"/scratch/run/libpod\"\n' > \"$CONTAINERS_CONF\"\np=(podman --storage-driver=vfs --root=/scratch/storage --runroot=/scratch/run/storage)\n\"${p[@]}\" version\n\"${p[@]}\" info --format '{{.Host.Security.Rootless}}'\n\"${p[@]}\" run --rm --network=none --cgroups=disabled quay.io/libpod/alpine@sha256:fa93b01658e3a5a1686dc3ae55f170d8de487006fb53a28efcd12ab0710a2e5f /bin/sh -c 'id; echo NESTED_PODMAN_OK'\n"
+              ],
+              "securityContext": {
+                "privileged": false,
+                "allowPrivilegeEscalation": true,
+                "readOnlyRootFilesystem": true,
+                "capabilities": {
+                  "drop": [
+                    "ALL"
+                  ],
+                  "add": [
+                    "SETUID",
+                    "SETGID"
+                  ]
+                },
+                "procMount": "Unmasked"
+              },
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "1",
+                  "memory": "1Gi"
+                }
+              },
+              "volumeMounts": [
+                {
+                  "name": "scratch",
+                  "mountPath": "/scratch"
+                },
+                {
+                  "name": "scratch",
+                  "mountPath": "/tmp"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            {
+              "name": "scratch",
+              "emptyDir": {
+                "sizeLimit": "1Gi"
+              }
+            }
+          ],
+          "serviceAccountName": "bootc-rootless-nested-probe"
+        }
+      }
+    },
+    {
+      "name": "bootc-rootless-nested-probe-seccomp",
+      "uid": "5d4e4e3c-0b42-448d-97d8-9a5595162edb",
+      "node": "dl380g9-8.etl7.ocp.rht-labs.com",
+      "scc": "bootc-rootless-nested-probe",
+      "hostUsers": false,
+      "podSecurityContext": {
+        "fsGroup": 1000,
+        "runAsGroup": 1000,
+        "runAsNonRoot": true,
+        "runAsUser": 1000,
+        "seLinuxOptions": {
+          "level": "s0:c37,c14",
+          "type": "container_engine_t"
+        },
+        "seccompProfile": {
+          "type": "Unconfined"
+        },
+        "supplementalGroups": [
+          0
+        ]
+      },
+      "containerSecurityContext": {
+        "allowPrivilegeEscalation": true,
+        "capabilities": {
+          "add": [
+            "SETUID",
+            "SETGID"
+          ],
+          "drop": [
+            "ALL"
+          ]
+        },
+        "privileged": false,
+        "procMount": "Unmasked",
+        "readOnlyRootFilesystem": true
+      },
+      "automountServiceAccountToken": false,
+      "phase": "Failed",
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "100m",
+            "memory": "256Mi"
+          },
+          "containerID": "cri-o://929d4874f0fb8b9a195ee1e872cc656b7e939547fd79fdfed00b8ba39f8f5942",
+          "image": "quay.io/podman/stable@sha256:f7a17ef911a2b9b866ada8a9426a07e29a6e4f8109ef8c0e0b7010c2541b4e49",
+          "imageID": "quay.io/podman/stable@sha256:279c8084b5007f642a2dba6a073fa1b0b3f1f7f7139e5c32cf85ef1dc15df375",
+          "lastState": {},
+          "name": "podman",
+          "ready": false,
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "memory": "1Gi"
+            },
+            "requests": {
+              "cpu": "100m",
+              "memory": "256Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "cri-o://929d4874f0fb8b9a195ee1e872cc656b7e939547fd79fdfed00b8ba39f8f5942",
+              "exitCode": 125,
+              "finishedAt": "2026-11-08T12:12:13Z",
+              "reason": "Error",
+              "startedAt": "2026-11-08T12:12:12Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 1000,
+              "supplementalGroups": [
+                1000,
+                0
+              ],
+              "uid": 1000
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/scratch",
+              "name": "scratch"
+            },
+            {
+              "mountPath": "/tmp",
+              "name": "scratch"
+            }
+          ]
+        }
+      ],
+      "log": "uid=1000(podman) gid=1000(podman) groups=1000(podman),0(root)\n         0 1344798720      65536\n         0 1344798720      65536\nClient:        Podman Engine\nVersion:       5.8.9\nAPI Version:   5.8.9\nGo Version:    go1.26.9-X:nodwarf5\nGit Commit:    40030f4073bd4e1bf4f2fd9df2f6952b4d9d350a\nBuilt:         Mon Oct 12 00:00:00 2026\nBuild Origin:  Fedora Project\nOS/Arch:       linux/amd64\ntrue\nTrying to pull quay.io/libpod/alpine@sha256:fa93b01658e3a5a1686dc3ae55f170d8de487006fb53a28efcd12ab0710a2e5f...\nError: unable to copy from source docker://quay.io/libpod/alpine@sha256:fa93b01658e3a5a1686dc3ae55f170d8de487006fb53a28efcd12ab0710a2e5f: initializing destination containers-storage:[vfs@/scratch/storage+/scratch/run/storage]quay.io/libpod/alpine@sha256:fa93b01658e3a5a1686dc3ae55f170d8de487006fb53a28efcd12ab0710a2e5f: creating a temporary directory: mkdir /var/tmp/container_images_storage4050391101: read-only file system\n",
+      "submittedManifest": {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "metadata": {
+          "name": "bootc-rootless-nested-probe-seccomp",
+          "namespace": "bootc-volume-upload-test",
+          "annotations": {
+            "openshift.io/required-scc": "bootc-rootless-nested-probe"
+          }
+        },
+        "spec": {
+          "hostUsers": false,
+          "restartPolicy": "Never",
+          "activeDeadlineSeconds": 180,
+          "automountServiceAccountToken": false,
+          "securityContext": {
+            "runAsNonRoot": true,
+            "runAsUser": 1000,
+            "runAsGroup": 1000,
+            "fsGroup": 1000,
+            "seccompProfile": {
+              "type": "Unconfined"
+            },
+            "seLinuxOptions": {
+              "type": "container_engine_t",
+              "level": "s0:c37,c14"
+            }
+          },
+          "containers": [
+            {
+              "name": "podman",
+              "image": "quay.io/podman/stable@sha256:f7a17ef911a2b9b866ada8a9426a07e29a6e4f8109ef8c0e0b7010c2541b4e49",
+              "command": [
+                "/bin/bash",
+                "-ceu",
+                "id\ncat /proc/self/uid_map /proc/self/gid_map\nmkdir -p /scratch/run /scratch/home\nexport HOME=/scratch/home XDG_RUNTIME_DIR=/scratch/run\nexport CONTAINERS_CONF=/scratch/containers.conf\nprintf '[engine]\ncgroup_manager=\"cgroupfs\"\nevents_logger=\"file\"\ntmp_dir=\"/scratch/run/libpod\"\n' > \"$CONTAINERS_CONF\"\np=(podman --storage-driver=vfs --root=/scratch/storage --runroot=/scratch/run/storage)\n\"${p[@]}\" version\n\"${p[@]}\" info --format '{{.Host.Security.Rootless}}'\n\"${p[@]}\" run --rm --network=none --cgroups=disabled quay.io/libpod/alpine@sha256:fa93b01658e3a5a1686dc3ae55f170d8de487006fb53a28efcd12ab0710a2e5f /bin/sh -c 'id; echo NESTED_PODMAN_OK'\n"
+              ],
+              "securityContext": {
+                "privileged": false,
+                "allowPrivilegeEscalation": true,
+                "readOnlyRootFilesystem": true,
+                "capabilities": {
+                  "drop": [
+                    "ALL"
+                  ],
+                  "add": [
+                    "SETUID",
+                    "SETGID"
+                  ]
+                },
+                "procMount": "Unmasked"
+              },
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "1",
+                  "memory": "1Gi"
+                }
+              },
+              "volumeMounts": [
+                {
+                  "name": "scratch",
+                  "mountPath": "/scratch"
+                },
+                {
+                  "name": "scratch",
+                  "mountPath": "/tmp"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            {
+              "name": "scratch",
+              "emptyDir": {
+                "sizeLimit": "1Gi"
+              }
+            }
+          ],
+          "serviceAccountName": "bootc-rootless-nested-probe"
+        }
+      }
+    },
+    {
+      "name": "bootc-rootless-nested-probe-scratch",
+      "uid": "7310fbf3-76e7-44ef-8968-166c5e6e58a6",
+      "node": "dl380g9-8.etl7.ocp.rht-labs.com",
+      "scc": "bootc-rootless-nested-probe",
+      "hostUsers": false,
+      "podSecurityContext": {
+        "fsGroup": 1000,
+        "runAsGroup": 1000,
+        "runAsNonRoot": true,
+        "runAsUser": 1000,
+        "seLinuxOptions": {
+          "level": "s0:c37,c14",
+          "type": "container_engine_t"
+        },
+        "seccompProfile": {
+          "type": "Unconfined"
+        },
+        "supplementalGroups": [
+          0
+        ]
+      },
+      "containerSecurityContext": {
+        "allowPrivilegeEscalation": true,
+        "capabilities": {
+          "add": [
+            "SETUID",
+            "SETGID"
+          ],
+          "drop": [
+            "ALL"
+          ]
+        },
+        "privileged": false,
+        "procMount": "Unmasked",
+        "readOnlyRootFilesystem": true
+      },
+      "automountServiceAccountToken": false,
+      "phase": "Succeeded",
+      "containerStatuses": [
+        {
+          "allocatedResources": {
+            "cpu": "100m",
+            "memory": "256Mi"
+          },
+          "containerID": "cri-o://97b3f3b33453ac1dcfb976ad268fe98ec54e3b146d015e0c3ee2441a8dad1158",
+          "image": "quay.io/podman/stable@sha256:f7a17ef911a2b9b866ada8a9426a07e29a6e4f8109ef8c0e0b7010c2541b4e49",
+          "imageID": "quay.io/podman/stable@sha256:279c8084b5007f642a2dba6a073fa1b0b3f1f7f7139e5c32cf85ef1dc15df375",
+          "lastState": {},
+          "name": "podman",
+          "ready": false,
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "memory": "1Gi"
+            },
+            "requests": {
+              "cpu": "100m",
+              "memory": "256Mi"
+            }
+          },
+          "restartCount": 0,
+          "started": false,
+          "state": {
+            "terminated": {
+              "containerID": "cri-o://97b3f3b33453ac1dcfb976ad268fe98ec54e3b146d015e0c3ee2441a8dad1158",
+              "exitCode": 0,
+              "finishedAt": "2026-11-08T12:12:38Z",
+              "reason": "Completed",
+              "startedAt": "2026-11-08T12:12:36Z"
+            }
+          },
+          "user": {
+            "linux": {
+              "gid": 1000,
+              "supplementalGroups": [
+                1000,
+                0
+              ],
+              "uid": 1000
+            }
+          },
+          "volumeMounts": [
+            {
+              "mountPath": "/scratch",
+              "name": "scratch"
+            },
+            {
+              "mountPath": "/tmp",
+              "name": "scratch"
+            },
+            {
+              "mountPath": "/var/tmp",
+              "name": "scratch"
+            }
+          ]
+        }
+      ],
+      "log": "uid=1000(podman) gid=1000(podman) groups=1000(podman),0(root)\n         0  272171008      65536\n         0  272171008      65536\nClient:        Podman Engine\nVersion:       5.8.9\nAPI Version:   5.8.9\nGo Version:    go1.26.9-X:nodwarf5\nGit Commit:    40030f4073bd4e1bf4f2fd9df2f6952b4d9d350a\nBuilt:         Mon Oct 12 00:00:00 2026\nBuild Origin:  Fedora Project\nOS/Arch:       linux/amd64\ntrue\nTrying to pull quay.io/libpod/alpine@sha256:fa93b01658e3a5a1686dc3ae55f170d8de487006fb53a28efcd12ab0710a2e5f...\nGetting image source signatures\nCopying blob sha256:9d16cba9fb961d1aafec9542f2bf7cb64acfc55245f9e4eb5abecd4cdc38d749\nCopying config sha256:961769676411f082461f9ef46626dd7a2d1e2b2a38e6a44364bcbecf51e66dd4\nWriting manifest to image destination\nuid=0(root) gid=0(root) groups=1(bin),2(daemon),3(sys),4(adm),6(disk),10(wheel),11(floppy),20(dialout),26(tape),27(video),0(root)\nNESTED_PODMAN_OK\n",
+      "submittedManifest": {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "metadata": {
+          "name": "bootc-rootless-nested-probe-scratch",
+          "namespace": "bootc-volume-upload-test",
+          "annotations": {
+            "openshift.io/required-scc": "bootc-rootless-nested-probe"
+          }
+        },
+        "spec": {
+          "hostUsers": false,
+          "restartPolicy": "Never",
+          "activeDeadlineSeconds": 180,
+          "automountServiceAccountToken": false,
+          "securityContext": {
+            "runAsNonRoot": true,
+            "runAsUser": 1000,
+            "runAsGroup": 1000,
+            "fsGroup": 1000,
+            "seccompProfile": {
+              "type": "Unconfined"
+            },
+            "seLinuxOptions": {
+              "type": "container_engine_t",
+              "level": "s0:c37,c14"
+            }
+          },
+          "containers": [
+            {
+              "name": "podman",
+              "image": "quay.io/podman/stable@sha256:f7a17ef911a2b9b866ada8a9426a07e29a6e4f8109ef8c0e0b7010c2541b4e49",
+              "command": [
+                "/bin/bash",
+                "-ceu",
+                "id\ncat /proc/self/uid_map /proc/self/gid_map\nmkdir -p /scratch/run /scratch/home\nexport HOME=/scratch/home XDG_RUNTIME_DIR=/scratch/run\nexport CONTAINERS_CONF=/scratch/containers.conf\nprintf '[engine]\ncgroup_manager=\"cgroupfs\"\nevents_logger=\"file\"\ntmp_dir=\"/scratch/run/libpod\"\n' > \"$CONTAINERS_CONF\"\np=(podman --storage-driver=vfs --root=/scratch/storage --runroot=/scratch/run/storage)\n\"${p[@]}\" version\n\"${p[@]}\" info --format '{{.Host.Security.Rootless}}'\n\"${p[@]}\" run --rm --network=none --cgroups=disabled quay.io/libpod/alpine@sha256:fa93b01658e3a5a1686dc3ae55f170d8de487006fb53a28efcd12ab0710a2e5f /bin/sh -c 'id; echo NESTED_PODMAN_OK'\n"
+              ],
+              "securityContext": {
+                "privileged": false,
+                "allowPrivilegeEscalation": true,
+                "readOnlyRootFilesystem": true,
+                "capabilities": {
+                  "drop": [
+                    "ALL"
+                  ],
+                  "add": [
+                    "SETUID",
+                    "SETGID"
+                  ]
+                },
+                "procMount": "Unmasked"
+              },
+              "resources": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi"
+                },
+                "limits": {
+                  "cpu": "1",
+                  "memory": "1Gi"
+                }
+              },
+              "volumeMounts": [
+                {
+                  "name": "scratch",
+                  "mountPath": "/scratch"
+                },
+                {
+                  "name": "scratch",
+                  "mountPath": "/tmp"
+                },
+                {
+                  "name": "scratch",
+                  "mountPath": "/var/tmp"
+                }
+              ],
+              "env": [
+                {
+                  "name": "TMPDIR",
+                  "value": "/tmp"
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            {
+              "name": "scratch",
+              "emptyDir": {
+                "sizeLimit": "1Gi"
+              }
+            }
+          ],
+          "serviceAccountName": "bootc-rootless-nested-probe"
+        }
+      }
+    }
+  ],
+  "scc": {
+    "allowHostDirVolumePlugin": false,
+    "allowHostIPC": false,
+    "allowHostNetwork": false,
+    "allowHostPID": false,
+    "allowHostPorts": false,
+    "allowPrivilegeEscalation": true,
+    "allowPrivilegedContainer": false,
+    "allowedCapabilities": [
+      "SETUID",
+      "SETGID"
+    ],
+    "apiVersion": "security.openshift.io/v1",
+    "defaultAddCapabilities": null,
+    "fsGroup": {
+      "ranges": [
+        {
+          "max": 65534
+        }
+      ],
+      "type": "MustRunAs"
+    },
+    "groups": [],
+    "kind": "SecurityContextConstraints",
+    "metadata": {
+      "name": "bootc-rootless-nested-probe"
+    },
+    "priority": null,
+    "readOnlyRootFilesystem": true,
+    "requiredDropCapabilities": [
+      "ALL"
+    ],
+    "runAsUser": {
+      "type": "MustRunAs",
+      "uid": 1000
+    },
+    "seLinuxContext": {
+      "seLinuxOptions": {
+        "type": "container_engine_t"
+      },
+      "type": "MustRunAs"
+    },
+    "seccompProfiles": [
+      "runtime/default",
+      "unconfined"
+    ],
+    "supplementalGroups": {
+      "ranges": [
+        {
+          "max": 65534
+        }
+      ],
+      "type": "MustRunAs"
+    },
+    "userNamespaceLevel": "RequirePodLevel",
+    "users": [],
+    "volumes": [
+      "emptyDir"
+    ]
+  },
+  "rbac": {
+    "apiVersion": "v1",
+    "kind": "List",
+    "items": [
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "metadata": {
+          "name": "bootc-rootless-nested-probe",
+          "namespace": "bootc-volume-upload-test"
+        },
+        "automountServiceAccountToken": false
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "Role",
+        "metadata": {
+          "name": "bootc-rootless-nested-probe",
+          "namespace": "bootc-volume-upload-test"
+        },
+        "rules": [
+          {
+            "apiGroups": [
+              "security.openshift.io"
+            ],
+            "resources": [
+              "securitycontextconstraints"
+            ],
+            "resourceNames": [
+              "bootc-rootless-nested-probe"
+            ],
+            "verbs": [
+              "use"
+            ]
+          }
+        ]
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "RoleBinding",
+        "metadata": {
+          "name": "bootc-rootless-nested-probe",
+          "namespace": "bootc-volume-upload-test"
+        },
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "Role",
+          "name": "bootc-rootless-nested-probe"
+        },
+        "subjects": [
+          {
+            "kind": "ServiceAccount",
+            "name": "bootc-rootless-nested-probe",
+            "namespace": "bootc-volume-upload-test"
+          }
+        ]
+      }
+    ]
+  },
+  "limits": "One tested node; Podman5.8.9 upstream image; VFS and emptyDir; nested networking disabled and cgroups disabled. Does not establish Image Builder, worker image, bootc conversion, PVC or every-node compatibility.",
+  "retention": "Test pods and dedicated SCC/service account/Role/RoleBinding retained; no new PVC or built image.",
+  "localEvidence": "/tmp/bootc-rootless-probe"
+}

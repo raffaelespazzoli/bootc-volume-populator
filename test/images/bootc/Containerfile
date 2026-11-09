@@ -1,0 +1,5 @@
+# Public Fedora 44 bootc index digest resolved 2026-11-08; build selects amd64.
+FROM quay.io/fedora/fedora-bootc@sha256:06f956b9fe717679760a9fbcd669fc0f9b3f7731244a5734db7970fafa3f681d
+LABEL org.opencontainers.image.title="Bootc Volume Populator public feasibility source"
+LABEL bootc-volume-populator.redhat-cop.com.purpose="story-1.2-prototype"
+# No secrets, users, passwords or mutable package installation.

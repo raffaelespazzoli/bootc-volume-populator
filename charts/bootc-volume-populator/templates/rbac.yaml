@@ -49,7 +49,7 @@ rules:
     verbs: [create, delete]
   - apiGroups: [""]
     resources: [configmaps]
-    verbs: [get, list, create, update]
+    verbs: [get, list, watch, create, update]
   - apiGroups: [coordination.k8s.io]
     resources: [leases]
     verbs: [get, create, update]

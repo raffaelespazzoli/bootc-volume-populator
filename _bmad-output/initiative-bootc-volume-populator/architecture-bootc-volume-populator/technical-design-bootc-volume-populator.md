@@ -9,13 +9,17 @@ purpose: define the V1 component boundary and prototype gates before implementat
 
 # Bootc Volume Populator — Technical Design
 
+## Adopted VM-worker revision — 2026-11-08
+
+AD-18 and [vm-worker-architecture.md](vm-worker-architecture.md) select a Fedora bootc worker image converted at build time to a bootable disk and distributed as a pinned Quay containerDisk. Disposable worker VMs boot that OS disk and receive the existing conversion code through cloud-init. This supersedes pod-only worker deployment and blanket VM-lifecycle exclusion in the earlier design below. Consumer VM lifecycle remains excluded. Runtime dependencies belong in the worker appliance; per-request cloud-init retains conversion, serial logging and bounded shutdown. Pod-UID/termination-message transport, RBAC, credentials, cleanup/adoption and output-mode contracts require explicit migration before production integration. Do not interpret the successful VM prototype as implementation of those contracts or validation of the not-yet-built bootc worker appliance.
+
 ## Purpose
 
 This design gives implementers a shared component and request-flow model and identifies the evidence required by platform/security reviewers. It records provider-populator integration, request-scoped Image Builder workers, the BootcImage v1alpha1 API identity and controller-namespace placement. Schema validation, runtime security and target-cluster feasibility remain gated.
 
 ## System boundary
 
-The product accepts a bootc image source and a PVC request, populates persistent storage with a verified raw disk, and reports whether the PVC is ready. The user then consumes that PVC through the existing OpenShift Virtualization VM workflow. The product does not create or manage VMs.
+The product accepts a bootc image source and a PVC request, populates persistent storage with a verified raw disk, and reports whether the PVC is ready. The user then consumes that PVC through the existing OpenShift Virtualization VM workflow. The product does not create or manage consumer VMs; it manages disposable conversion worker VMs under AD-18.
 
 ## Datasource API identity (AD-10)
 
@@ -155,7 +159,7 @@ The target-cluster prototype must verify prime provisioning and selected-node be
 | Identity | Required access | Explicitly excluded |
 | --- | --- | --- |
 | Controller service account | Read the supported source and claim references; perform library reconciliation; create/observe/clean up request workers and temporary resources; patch only owned request-status annotations on original PVCs and emit events; authorize/read explicitly referenced user Secrets and selected default credentials for registry authentication/digest resolution; create/manage scratch PVCs; create/delete owned request-scoped copies in the controller namespace; manage default Secret selection there | Read unrelated Secret contents; write arbitrary PVCs; host access |
-| Conversion worker | Read only the authorized image credential and image; write only the request's scratch and output storage; report its completion to the provider callback | Other Secrets or PVCs; VM lifecycle; host namespaces, host paths, or host block devices |
+| Conversion worker | Read only the authorized image credential and image; write only the request's scratch and output storage; report its completion to the provider callback | Other Secrets or PVCs; consumer VM lifecycle; host namespaces, host paths, or host block devices |
 | User | Create authorized source and PVC resources; inspect permitted status/events | Any implicit cross-namespace privilege |
 
 AD-7 selects namespaced user Secret references and accepted Docker config types. The authorized controller copies explicit credentials inward to its namespace; workers never mount across namespaces. This approved handoff requires narrow source-read authorization, protected destination workloads and tested cleanup; it does not permit arbitrary cross-namespace references. The actual RBAC, SCC/security context, capabilities, mounts, and enforcement of the worker no-controller-identity/no-token rule are prototype outputs. Enumerate every permission and access with its reason. Include negative checks proving a worker cannot read unrelated Secrets or write unrelated PVCs. No secret value may be included in status, events, logs, or disk output. Any added capability, root execution, or broader permission requires individual justification and approval under the initiative's release gate.

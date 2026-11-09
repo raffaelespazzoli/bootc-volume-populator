@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-08T15:38:30.945321+00:00",
+  "baselineRevision": "7d8125be669e2b793423ff7acfc0de880114673b",
+  "controllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:85b6f126d4b2cc87c400512e7849fd4c24d632f586632498e6dbc3390e03f79c",
+  "context": "kind-bootc-fixture-tracer",
+  "storageClass": "bootc-fixture-csi",
+  "simulatedConversion": true,
+  "retainedBaselineRecords": 22,
+  "retainedBaselineUIDsPreserved": true,
+  "totalRecords": 26,
+  "unchangedPopulationWaitSeconds": 240,
+  "checks": [
+    {
+      "command": "GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-observer-gocache timeout 600 make fmt-check vet lint generate-check build test helm-check",
+      "exitCode": 0
+    },
+    {
+      "command": "timeout 120 make test-api",
+      "exitCode": 0
+    },
+    {
+      "command": "timeout 900 make test-integration helm-test",
+      "exitCode": 0
+    }
+  ],
+  "cases": [
+    {
+      "name": "fixture-dc5f8c3f3b45-output",
+      "uid": "eed4cd53-87fd-4b00-a2e7-13db968d3509",
+      "created": "2026-11-08T15:34:02Z",
+      "attemptStarted": "2026-11-08T15:35:18Z",
+      "verifiedAt": "2026-11-08T15:35:34Z",
+      "secondsToAttempt": 76.0,
+      "secondsToVerified": 92.0,
+      "phase": "succeeded",
+      "attemptsStarted": 1,
+      "pv": "pvc-57b78eb6-7b76-4611-a1c7-83e45c58d84d",
+      "cleanup": {
+        "worker": "complete",
+        "credentials": "not-created",
+        "scratch": "complete",
+        "prime": "complete",
+        "finalizer": "complete"
+      }
+    },
+    {
+      "name": "fixture-5ade523fa9cb-output",
+      "uid": "23c359cb-5bc7-4b6f-8eaf-d774ec450854",
+      "created": "2026-11-08T15:36:18Z",
+      "attemptStarted": "2026-11-08T15:36:34Z",
+      "verifiedAt": "2026-11-08T15:36:50Z",
+      "secondsToAttempt": 16.0,
+      "secondsToVerified": 32.0,
+      "phase": "succeeded",
+      "attemptsStarted": 1,
+      "pv": "pvc-fb92b88e-ad61-4e90-a912-ab9d4bb4d237",
+      "cleanup": {
+        "worker": "complete",
+        "credentials": "not-created",
+        "scratch": "complete",
+        "prime": "complete",
+        "finalizer": "complete"
+      }
+    }
+  ]
+}

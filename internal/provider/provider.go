@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"strconv"
-	"sync"
 	"time"
 
 	machinery "github.com/kubernetes-csi/lib-volume-populator/v3/populator-machinery"
@@ -23,14 +22,14 @@ import (
 	"k8s.io/client-go/kubernetes"
 )
 
-// Provider serializes callbacks and its independent final-binding/cleanup observer.
+// Provider serializes callbacks and final-binding/cleanup observations per request.
 // A cluster Lease serializes controller instances; CAS protects persisted transitions.
 type Provider struct {
 	Client                                          kubernetes.Interface
 	Store                                           state.Store
 	WorkerImage, WorkerServiceAccount, StorageClass string
 	Resolver                                        source.Resolver
-	mu                                              sync.Mutex
+	locks                                           requestLocks
 }
 
 func identity(o metav1.Object) state.Identity {
@@ -50,8 +49,10 @@ func (p *Provider) Callbacks() *machinery.ProviderFunctionConfig {
 
 // Populate admits one charged fixture attempt and idempotently creates its writer.
 func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParams) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
+	if params.Pvc == nil {
+		return state.ErrRecovery
+	}
+	defer p.lockRequest(identity(params.Pvc))()
 	claim, prime, err := p.current(ctx, params)
 	if err != nil {
 		return safe(err)
@@ -231,11 +232,10 @@ func (p *Provider) current(ctx context.Context, params machinery.PopulatorParams
 
 // Complete accepts only the recorded UID and invocation, then durably saves success evidence.
 func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParams) (bool, error) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
 	if params.Pvc == nil {
 		return false, state.ErrRecovery
 	}
+	defer p.lockRequest(identity(params.Pvc))()
 	cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
 	if err != nil {
 		return false, safe(err)
@@ -391,11 +391,10 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 
 // Cleanup deletes only identity-checked provider resources and reports pending deletion.
 func (p *Provider) Cleanup(ctx context.Context, params machinery.PopulatorParams) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
 	if params.Pvc == nil {
 		return state.ErrRecovery
 	}
+	defer p.lockRequest(identity(params.Pvc))()
 	cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
 	if err != nil {
 		return safe(err)
@@ -457,4 +456,8 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 		return errors.New("CleanupPending")
 	}
 	return nil
+}
+
+func (p *Provider) lockRequest(request state.Identity) func() {
+	return p.locks.lock(state.Name("request", p.Store.InstallationID, request.Namespace, request.UID, 0))
 }

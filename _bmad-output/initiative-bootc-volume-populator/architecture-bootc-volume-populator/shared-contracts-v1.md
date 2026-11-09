@@ -2,6 +2,10 @@
 
 Status: adopted planning contract, 2026-11-02. This document specifies the shared interfaces implementing AD-1–AD-16. It is not proof that the converter works or that any platform/storage combination is supported. API types, generated manifests and protocol fixtures must implement this contract together; changes affecting another component require updating it and the compatibility tests before independent implementation.
 
+## AD-18 migration notice — 2026-11-08
+
+The adopted worker is now a Fedora bootc-derived VM appliance distributed as a Quay containerDisk, with cloud-init conversion code; see [vm-worker-architecture.md](vm-worker-architecture.md). This document's Pod-specific attempt UID and termination-message transport remain the existing implementation contract, not the new VM contract. Version their VM/VMI/launcher and result-delivery replacements before independent controller/worker implementation. Preserve request identity, ownership, trusted persistence, credential isolation and one-writer guarantees. Diagnostic serial markers from the experiment are not automatically a production outcome protocol.
+
 ## API and validation
 
 The only V1 spec fields of namespaced `bootc-volume-populator.redhat-cop.com/v1alpha1` `BootcImage` are required string `image` and optional object `pullSecretRef` containing required string `name`. Neither string may be empty. An omitted reference selects the configured default, otherwise anonymous access; an empty object or empty name is invalid, not omission. Secret names follow Kubernetes Secret object-name rules. There is no worker-image authentication field, request-status field or namespace in this reference.

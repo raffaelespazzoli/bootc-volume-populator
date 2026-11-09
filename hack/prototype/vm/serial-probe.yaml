@@ -1,0 +1,48 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: bootc-vm-serial-probe
+  namespace: bootc-volume-upload-test
+  labels:
+    bootc-volume-populator.redhat-cop.com/experiment: vm-serial
+spec:
+  runStrategy: Once
+  template:
+    metadata:
+      labels:
+        bootc-volume-populator.redhat-cop.com/experiment: vm-serial
+    spec:
+      terminationGracePeriodSeconds: 60
+      domain:
+        cpu:
+          cores: 1
+        resources:
+          requests:
+            memory: 1Gi
+          limits:
+            memory: 2Gi
+        devices:
+          logSerialConsole: true
+          autoattachSerialConsole: true
+          autoattachPodInterface: false
+          disks:
+          - name: root
+            disk:
+              bus: virtio
+          - name: cloudinit
+            disk:
+              bus: virtio
+      volumes:
+      - name: root
+        containerDisk:
+          image: quay.io/containerdisks/fedora@sha256:1217dcc8c58dbc3ca08e0323929b86f609506121adb01d0fd892232f2c0544f6
+      - name: cloudinit
+        cloudInitNoCloud:
+          userData: "#cloud-config\nssh_pwauth: false\ndisable_root: true\nwrite_files:\n\
+            - path: /usr/local/bin/serial-probe.sh\n  permissions: '0755'\n  content:\
+            \ '#!/bin/bash\n\n    set -euo pipefail\n\n    exec >/dev/ttyS0 2>&1\n\
+            \n    printf \"BOOTC_VM_PROBE_START %s\\n\" \"$(date -u +%FT%TZ)\"\n\n\
+            \    cat /etc/os-release\n\n    echo BOOTC_VM_STDOUT_OK\n\n    echo BOOTC_VM_STDERR_OK\
+            \ >&2\n\n    sleep 5\n\n    echo BOOTC_VM_PROBE_SUCCESS\n\n    '\nruncmd:\n\
+            - - /usr/local/bin/serial-probe.sh\npower_state:\n  mode: poweroff\n \
+            \ delay: now\n  timeout: 60\n  condition: true\n"
