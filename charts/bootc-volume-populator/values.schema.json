@@ -21,7 +21,9 @@
       "minLength": 1
     },
     "sourcePullSecretName": {
-      "type": "string"
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^$|^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
     },
     "retryLimit": {
       "type": "integer",

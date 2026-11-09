@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/credentials"
+
 	api "github.com/redhat-cop/bootc-volume-populator/api/v1alpha1"
 )
 
@@ -68,5 +70,41 @@ func TestDigestQualifiedManifestMismatch(t *testing.T) {
 	mismatch := prefix + strings.Repeat("0", 64)
 	if _, err := (Resolver{AllowedImage: mismatch, Insecure: true}).Resolve(context.Background(), api.BootcImageSpec{Image: mismatch}); err != ErrInvalidSource {
 		t.Fatalf("manifest mismatch accepted: %v", err)
+	}
+}
+
+func TestSelectedAuthAndRedirectIsolation(t *testing.T) {
+	leaked := false
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { leaked = true }))
+	defer target.Close()
+	redirect := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u, p, ok := r.BasicAuth()
+		if !ok || u != "user" || p != "canary-password" {
+			w.WriteHeader(401)
+			return
+		}
+		if redirect {
+			http.Redirect(w, r, target.URL, 302)
+			return
+		}
+		fmt.Fprint(w, `{"schemaVersion":2}`)
+	}))
+	defer server.Close()
+	image := strings.TrimPrefix(server.URL, "http://") + "/fixture:v1"
+	resolver := Resolver{AllowedImage: image, Insecure: true}
+	auth := &credentials.Auth{Username: "user", Password: "canary-password"}
+	if _, e := resolver.ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: image}, auth); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := resolver.Resolve(context.Background(), api.BootcImageSpec{Image: image}); e == nil || e.Error() != "CredentialRejected" {
+		t.Fatal("anonymous fallback")
+	}
+	redirect = true
+	if _, e := resolver.ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: image}, auth); e == nil || strings.Contains(e.Error(), auth.Password) {
+		t.Fatal("redirect accepted or leaked")
+	}
+	if leaked {
+		t.Fatal("followed credential redirect")
 	}
 }

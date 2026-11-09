@@ -94,7 +94,10 @@ func (s Store) Save(ctx context.Context, cm *corev1.ConfigMap, r Record) (*corev
 	if old.Input != nil && !reflect.DeepEqual(old.Input, r.Input) || old.Result != nil && !reflect.DeepEqual(old.Result, r.Result) {
 		return nil, ErrRecovery
 	}
-	if old.Attempt != nil && (r.Attempt == nil || old.Attempt.Sequence != r.Attempt.Sequence || old.Attempt.Ordinal != r.Attempt.Ordinal || old.Attempt.StartedAt != r.Attempt.StartedAt || old.Attempt.Worker != nil && !reflect.DeepEqual(old.Attempt.Worker, r.Attempt.Worker) || old.Attempt.Scratch != nil && !reflect.DeepEqual(old.Attempt.Scratch, r.Attempt.Scratch)) {
+	if old.Attempt != nil && (r.Attempt == nil || old.Attempt.Sequence != r.Attempt.Sequence || old.Attempt.Ordinal != r.Attempt.Ordinal || old.Attempt.StartedAt != r.Attempt.StartedAt || old.Attempt.Worker != nil && !reflect.DeepEqual(old.Attempt.Worker, r.Attempt.Worker) || old.Attempt.Scratch != nil && !reflect.DeepEqual(old.Attempt.Scratch, r.Attempt.Scratch) || old.Attempt.CredentialCopy != nil && !reflect.DeepEqual(old.Attempt.CredentialCopy, r.Attempt.CredentialCopy)) {
+		return nil, ErrRecovery
+	}
+	if old.InputObservation != nil && !reflect.DeepEqual(old.InputObservation, r.InputObservation) {
 		return nil, ErrRecovery
 	}
 	if old.Attempt != nil && old.Attempt.Invocation != nil && !reflect.DeepEqual(old.Attempt.Invocation, r.Attempt.Invocation) {

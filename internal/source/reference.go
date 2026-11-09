@@ -1,4 +1,4 @@
-// Package source validates and resolves the explicitly allowed anonymous fixture source.
+// Package source validates and resolves the explicitly allowed fixture source.
 package source
 
 import (
@@ -14,6 +14,7 @@ import (
 
 	"github.com/distribution/reference"
 	api "github.com/redhat-cop/bootc-volume-populator/api/v1alpha1"
+	"github.com/redhat-cop/bootc-volume-populator/internal/credentials"
 	"k8s.io/apimachinery/pkg/util/validation"
 )
 
@@ -49,7 +50,7 @@ func Validate(spec api.BootcImageSpec) (reference.Named, error) {
 	return named, nil
 }
 
-// Resolver permits only the administrator's fixed anonymous fixture registry/repository.
+// Resolver permits only the administrator's fixed fixture registry/repository.
 // Its transport does not follow redirects, use ambient credentials or forward authorization.
 type Resolver struct {
 	AllowedImage string
@@ -58,11 +59,16 @@ type Resolver struct {
 
 // Resolve verifies a registry manifest and freezes its sha256 content digest.
 func (r Resolver) Resolve(ctx context.Context, spec api.BootcImageSpec) (string, error) {
+	return r.ResolveWithAuth(ctx, spec, nil)
+}
+
+// ResolveWithAuth uses only the selected credential, with redirects disabled.
+func (r Resolver) ResolveWithAuth(ctx context.Context, spec api.BootcImageSpec, auth *credentials.Auth) (string, error) {
 	named, err := Validate(spec)
 	if err != nil {
 		return "", err
 	}
-	if spec.PullSecretRef != nil {
+	if spec.PullSecretRef != nil && auth == nil {
 		return "", errors.New("UnsupportedConfiguration")
 	}
 	allowed, err := Validate(api.BootcImageSpec{Image: r.AllowedImage})
@@ -88,6 +94,9 @@ func (r Resolver) Resolve(ctx context.Context, spec api.BootcImageSpec) (string,
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s://%s/v2/%s/manifests/%s", scheme, reference.Domain(named), reference.Path(named), identifier), nil)
 	if err != nil {
 		return "", ErrInvalidSource
+	}
+	if auth != nil {
+		req.SetBasicAuth(auth.Username, auth.Password)
 	}
 	req.Header.Set("Accept", "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json")
 	client := &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}

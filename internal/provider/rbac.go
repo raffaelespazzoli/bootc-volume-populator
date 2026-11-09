@@ -10,3 +10,4 @@ package provider
 // +kubebuilder:rbac:groups="",resources=pods;persistentvolumeclaims,verbs=create;delete,namespace=controller-namespace
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch;create;update,namespace=controller-namespace
 // +kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;create;update,namespace=controller-namespace
+// +kubebuilder:rbac:groups="",resources=secrets,verbs=get;create;delete,namespace=controller-namespace

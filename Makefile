@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 export GOTOOLCHAIN := go1.27.3
 GO_FILES := $(shell find api cmd internal -name '*.go' -type f)
-.PHONY: fmt fmt-check vet lint generate generate-check build test test-prototype test-api test-integration helm-check helm-test
+.PHONY: fmt fmt-check vet lint generate generate-check build test test-prototype test-api test-integration helm-check helm-test test-credentials
 fmt:
 	gofmt -w $(GO_FILES)
 	./hack/tools.sh goimports -w $(GO_FILES)
@@ -33,3 +33,6 @@ helm-check:
 	./test/helm/render.sh
 helm-test:
 	./test/helm/lifecycle.sh
+
+test-credentials:
+	./test/integration/credentials.sh

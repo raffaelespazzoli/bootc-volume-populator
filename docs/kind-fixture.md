@@ -76,9 +76,9 @@ Setup creates a random stable installation UUID and an immutable Secret with a
 this Secret. The controller alone mounts it read-only; the worker never receives
 it. Keep its namespace and installation ID across reinstall; don't reuse an
 installation ID for another controller namespace. Protect the system namespace
-from all tenant workloads and metadata mutation. Anonymous-only operation does
-not consume credential fingerprints; future private-credential support must
-implement the full shared comparison/migration contract.
+from all tenant workloads and metadata mutation. Anonymous operation does not consume credential fingerprints. Selected
+credentials use the keyed observations described below; key migration and
+corrective-input reopening remain deferred.
 
 The chart deliberately has incomplete default values: stable installation ID,
 existing key, digest-pinned controller/worker images and fixture/storage settings
@@ -106,8 +106,9 @@ The generated inventory is not an installation manifest.
 The controller needs cluster PVC/PV reads and patch/update for the library's
 handoff, cluster pod/source/storage reads for its unmodified informers, and event
 writes. It creates/deletes pods/PVCs and creates/updates request ConfigMaps only
-inside its protected namespace, plus a leadership Lease. It has no source Secret
-read permission. The worker service account has no RoleBinding. The controller
+inside its protected namespace, plus a leadership Lease. Explicit source Secret
+reads require administrator-managed named grants; local Secret access supports
+owned copies, the selected default and immutable-key validation. The worker service account has no RoleBinding. The controller
 validates UID, namespace, installation, invocation and volume relationships
 before trusting or deleting provider resources. A Lease, process mutex and
 resourceVersion CAS protect serialized transitions.
@@ -166,12 +167,17 @@ No target-platform, real converter or VM boot evidence exists.
 Only the isolated HTTP fixture registry is tested. The scratch-based controller
 image has no CA certificate bundle; this tracer does not claim public HTTPS
 registry support. Pod imagePullSecrets authenticate worker/controller image pulls
-independently of the rejected application-level source credentials.
+independently of application-level source credentials. Both authenticated fixture
+resolution and worker verification are tested against the isolated Basic-auth
+fixture endpoint; public token-service registries remain unsupported.
 
 ### Internal record compatibility extension
 
 New reservations freeze optional `attempt.invocation = {image, serviceAccount,
-storageClass}` before creating resources. This v1 internal extension changes no
+storageClass, insecureRegistry?}` before creating resources. The optional transport
+flag freezes the administrator-approved fixture HTTP setting. Credential-enabled
+records also retain `input.credential.type`, selecting the expected mounted Docker
+data key without storing credential bytes. This v1 internal extension changes no
 BootcImage fields, budgets, UIDs or completion rules. Adoption and cleanup use
 these accepted values even if controller configuration changes. Older verified
 records remain valid completion evidence; an existing recorded worker may supply
@@ -187,3 +193,105 @@ Reinstall testing also exposed temporary API/authentication reads being mistaken
 for invalid protected state. The observer now waits on transient read errors and
 reports recovery-required only for validated state errors; regression tests and
 the unchanged strict reinstall assertion passed with the final image above.
+
+### Selected registry credentials (Story 1.3)
+
+The fixture now authenticates both controller manifest resolution and worker
+verification of the frozen manifest. Output remains simulated; this does not
+prove private bootc conversion or target-platform support. The bounded fixture
+adapter supports exact registry-authority Docker config entries with Basic auth
+(`auth` or matching `username`/`password`) in either Kubernetes Docker Secret
+format. Registry aliases, credential helpers, identity tokens and token-service
+challenge flows are unsupported and fail safely. No ambient auth files or
+credential redirects are used. HTTP is limited to explicitly configured fixture
+registries; use TLS for any real credentials.
+
+Administrators grant `get` on individually named explicit Secrets in the user
+namespace. No user-namespace Secret list/watch access is required. For example,
+adapt the namespace, name and controller service account to the installation:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: bootc-selected-credentials
+  namespace: tenant
+rules:
+- apiGroups: [""]
+  resources: [secrets]
+  resourceNames: [registry-auth]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bootc-selected-credentials
+  namespace: tenant
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: bootc-selected-credentials
+subjects:
+- kind: ServiceAccount
+  name: fixture-bootc
+  namespace: bootc-fixture-system
+```
+
+All authorized datasource/PVC creators in that namespace may select the granted
+Secrets. This is namespace authorization, not individual-creator authorization.
+Tenant identities must have no workload or Secret mutation access in the
+controller namespace. The chart's local Secret get/create/delete permissions
+support selected defaults, key validation and request copies; no Secret
+list/watch/update/patch permission or cluster-wide Secret permission is added.
+
+`sourcePullSecretName` selects an optional mutable local default. Explicit
+selection takes precedence and invalid selections never fall back. Every new
+PVC reads the selected Secret afresh. Explicit credentials become an immutable,
+request/attempt-owned copy of supported keys; later source rotation does not
+change that copy. The default stays directly mounted read-only and is never
+copied or deleted. Default rotation before startup or during use does not require
+matching preflight content, replace the writer or reset the attempt budget.
+Kubelet projection updates are asynchronous; actual authentication failures
+still fail safely. Worker mounts contain no controller API token or fingerprint
+key. Copy ownership is tied to the worker through the trusted record's attempt,
+copy UID and worker UID; markers alone never authorize deletion.
+
+Retain the administrator's immutable `credentialRevisionKeySecretName` Secret
+across reinstall, including its UUID `keyId` and at least 32 random key bytes.
+Startup verifies immutability and the mounted key against that named Secret.
+Never put key bytes in chart values or command-line arguments. Keyed observations
+use the shared v1 length-prefixed HMAC encoding, including absent versus empty
+supported fields and Secret type, while excluding metadata. The key check detects
+replacement even if the UUID is reused. Changed/missing key material requires
+administrative restoration of the original key; do not delete records, remove
+prime witnesses or reset budgets to recover. Running and verified evidence is
+preserved. Controller startup still requires the retained key; an already-running
+controller preserves accepted completion evidence even when a key mismatch is
+detected. This does not permit keyless startup. Copy deletion may remain pending
+until the original key is restored. Automated key migration and general
+corrective-input reopening remain deferred; this fixture still requires
+`retryLimit=0`.
+
+Rebuild fixture images before testing changed binaries, then run:
+
+```sh
+make test-credentials
+```
+
+The isolated matrix uses generated test credentials and a bounded fixture
+registry, rotates the actual registry password after observing its projected update,
+and exercises both formats, explicit/default/anonymous selection, denied,
+missing and invalid references, source rotation, controller restart, PV handoff,
+owned-copy cleanup and canary checks. It restores the ordinary fixture controller
+configuration on exit and retains isolated resources for inspection. Required
+unit tests cover exact HMAC vectors, metadata exclusion, key replacement, copy
+recovery/ownership and reading rotated mounted defaults. Failure diagnostics must
+never include Secret JSON or raw registry errors.
+
+If the controller stops after accepting explicit input but before creating its
+credential copy, and the source Secret then rotates, recovery cannot reconstruct
+the accepted bytes. Restore the accepted contents on the same source Secret UID
+(or restore the original retained identity); recreating a same-named Secret with
+a new UID does not recover that identity. Otherwise abandon the request under
+the existing retained-storage rules. Do not reset its budget or delete trusted
+records or retained prime/PV evidence to force a retry.

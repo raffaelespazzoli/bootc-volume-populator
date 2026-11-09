@@ -28,7 +28,7 @@ func Pod(r state.Record, image, serviceAccount string) *corev1.Pod {
 		serviceAccount = r.Attempt.Invocation.ServiceAccount
 	}
 	name := state.Name("worker", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
-	return &corev1.Pod{ObjectMeta: Metadata(r, r.Prime.Namespace, name, "worker"), Spec: corev1.PodSpec{
+	pod := &corev1.Pod{ObjectMeta: Metadata(r, r.Prime.Namespace, name, "worker"), Spec: corev1.PodSpec{
 		RestartPolicy: corev1.RestartPolicyNever, ServiceAccountName: serviceAccount, AutomountServiceAccountToken: ptr(false),
 		SecurityContext: &corev1.PodSecurityContext{RunAsNonRoot: ptr(true), RunAsUser: ptr(int64(65532)), RunAsGroup: ptr(int64(65532)), FSGroup: ptr(int64(65532)), SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault}},
 		Containers: []corev1.Container{{Name: ContainerName, Image: image, ImagePullPolicy: corev1.PullIfNotPresent, Args: []string{"--source", r.Input.ResolvedDigest, "--output", "/output/disk.raw", "--scratch", "/scratch", "--result", "/dev/termination-log"},
@@ -37,12 +37,29 @@ func Pod(r state.Record, image, serviceAccount string) *corev1.Pod {
 			VolumeMounts:    []corev1.VolumeMount{{Name: "output", MountPath: "/output"}, {Name: "scratch", MountPath: "/scratch"}}, TerminationMessagePath: "/dev/termination-log", TerminationMessagePolicy: corev1.TerminationMessageReadFile}},
 		Volumes: []corev1.Volume{{Name: "output", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: r.Prime.Name}}}, {Name: "scratch", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: r.Attempt.Scratch.Name}}}},
 	}}
+	if r.Attempt.Invocation != nil && r.Attempt.Invocation.InsecureRegistry {
+		pod.Spec.Containers[0].Args = append(pod.Spec.Containers[0].Args, "--insecure-registry")
+	}
+	if r.Input.Credential.Mode != "anonymous" {
+		name := r.Input.Credential.Name
+		if r.Input.Credential.Mode == "explicit" {
+			name = state.Name("credentials", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
+		}
+		key := corev1.DockerConfigJsonKey
+		if r.Input.Credential.Type == string(corev1.SecretTypeDockercfg) {
+			key = corev1.DockerConfigKey
+		}
+		pod.Spec.Volumes = append(pod.Spec.Volumes, corev1.Volume{Name: "credentials", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: name, Items: []corev1.KeyToPath{{Key: key, Path: key}}, DefaultMode: ptr(int32(0440))}}})
+		pod.Spec.Containers[0].VolumeMounts = append(pod.Spec.Containers[0].VolumeMounts, corev1.VolumeMount{Name: "credentials", MountPath: "/var/run/bootc-credentials", ReadOnly: true})
+		pod.Spec.Containers[0].Args = append(pod.Spec.Containers[0].Args, "--credentials-directory", "/var/run/bootc-credentials", "--credential-type", r.Input.Credential.Type)
+	}
+	return pod
 }
 
 // Matches verifies immutable invocation and mounts before adoption or completion.
 func Matches(actual, expected *corev1.Pod) bool {
 	a, b := actual.Spec, expected.Spec
-	if actual.Namespace != expected.Namespace || actual.Name != expected.Name || len(actual.OwnerReferences) != 0 || a.ServiceAccountName != b.ServiceAccountName || a.RestartPolicy != b.RestartPolicy || a.AutomountServiceAccountToken == nil || *a.AutomountServiceAccountToken || a.HostNetwork || a.HostPID || a.HostIPC || len(a.InitContainers) != 0 || len(a.EphemeralContainers) != 0 || len(a.Containers) != 1 || len(a.Volumes) != 2 {
+	if actual.Namespace != expected.Namespace || actual.Name != expected.Name || len(actual.OwnerReferences) != 0 || a.ServiceAccountName != b.ServiceAccountName || a.RestartPolicy != b.RestartPolicy || a.AutomountServiceAccountToken == nil || *a.AutomountServiceAccountToken || a.HostNetwork || a.HostPID || a.HostIPC || len(a.InitContainers) != 0 || len(a.EphemeralContainers) != 0 || len(a.Containers) != 1 || len(a.Volumes) != len(b.Volumes) {
 		return false
 	}
 	for k, v := range expected.Labels {

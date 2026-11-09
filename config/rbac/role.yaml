@@ -73,6 +73,14 @@ rules:
   - create
   - delete
 - apiGroups:
+  - ""
+  resources:
+  - secrets
+  verbs:
+  - create
+  - delete
+  - get
+- apiGroups:
   - coordination.k8s.io
   resources:
   - leases

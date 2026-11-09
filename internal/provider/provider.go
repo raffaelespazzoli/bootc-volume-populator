@@ -9,6 +9,7 @@ import (
 
 	machinery "github.com/kubernetes-csi/lib-volume-populator/v3/populator-machinery"
 	api "github.com/redhat-cop/bootc-volume-populator/api/v1alpha1"
+	"github.com/redhat-cop/bootc-volume-populator/internal/credentials"
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
 	"github.com/redhat-cop/bootc-volume-populator/internal/source"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
@@ -29,6 +30,8 @@ type Provider struct {
 	Store                                           state.Store
 	WorkerImage, WorkerServiceAccount, StorageClass string
 	Resolver                                        source.Resolver
+	SourcePullSecretName                            string
+	CredentialKey                                   credentials.Key
 	locks                                           requestLocks
 }
 
@@ -64,6 +67,9 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 	if err != nil {
 		return safe(err)
 	}
+	if r.Result == nil && r.InputObservation != nil && r.InputObservation.Credential.State != "anonymous" && r.InputObservation.CheckKey(p.CredentialKey) != nil {
+		return state.ErrRecovery
+	}
 	if r.Phase == "failed" {
 		_ = p.project(ctx, r)
 		return errors.New(r.Reason)
@@ -75,7 +81,7 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		if err := r.Reserve(); err != nil {
 			return err
 		}
-		r.Attempt.Invocation = &state.Invocation{Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass}
+		r.Attempt.Invocation = &state.Invocation{Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass, InsecureRegistry: p.Resolver.Insecure}
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return safe(err)
 		}
@@ -87,6 +93,7 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 	if r.Attempt.Invocation == nil {
 		return state.ErrRecovery
 	}
+	var selected *corev1.Secret
 	if r.Input == nil {
 		var input api.BootcImage
 		reason := ""
@@ -96,9 +103,11 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		if reason == "" && !p.storageAllowed(claim, prime, params) {
 			reason = "UnsupportedConfiguration"
 		}
-		digest := ""
 		if reason == "" {
-			digest, err = p.Resolver.Resolve(ctx, input.Spec)
+			selected, err = p.preflight(ctx, &r, input)
+			if errors.Is(err, errCredentialRead) {
+				return safe(err)
+			}
 			if err != nil {
 				reason = err.Error()
 			}
@@ -111,7 +120,18 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 			_ = p.project(ctx, r)
 			return errors.New(reason)
 		}
-		r.Input = &state.Input{Source: identity(&input), Image: input.Spec.Image, ResolvedDigest: digest, Credential: state.Credential{Mode: "anonymous"}}
+		if _, err = p.Store.Save(ctx, cm, r); err != nil {
+			return safe(err)
+		}
+		cm, r, err = p.Store.Load(ctx, r.Request)
+		if err != nil {
+			return safe(err)
+		}
+	}
+	if r.Input.Credential.Mode == "explicit" {
+		if err = p.ensureCopy(ctx, &r, selected); err != nil {
+			return err
+		}
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return safe(err)
 		}
@@ -344,7 +364,7 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 		copy.Annotations = map[string]string{}
 	}
 	fields := map[string]string{"phase": r.Phase, "stage": r.Stage, "reason": r.Reason, "retryable": "false", "cleanup": "pending"}
-	if r.Cleanup.Worker == "complete" && r.Cleanup.Scratch == "complete" && r.Cleanup.Prime == "complete" && r.Cleanup.Finalizer == "complete" {
+	if r.Cleanup.Worker == "complete" && r.Cleanup.Scratch == "complete" && (r.Cleanup.Credentials == "complete" || r.Cleanup.Credentials == "not-created") && r.Cleanup.Prime == "complete" && r.Cleanup.Finalizer == "complete" {
 		fields["cleanup"] = "complete"
 	}
 	if r.Cleanup.Prime == "retained" || r.Cleanup.Finalizer == "retained" {
@@ -402,7 +422,7 @@ func (p *Provider) Cleanup(ctx context.Context, params machinery.PopulatorParams
 	return p.cleanup(ctx, cm, r)
 }
 func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Record) error {
-	if r.Attempt == nil || (r.Cleanup.Worker == "complete" && r.Cleanup.Scratch == "complete") {
+	if r.Attempt == nil || (r.Cleanup.Worker == "complete" && r.Cleanup.Scratch == "complete" && (r.Cleanup.Credentials == "complete" || r.Cleanup.Credentials == "not-created")) {
 		return nil
 	}
 	var err error
@@ -426,6 +446,25 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 			rv := pod.ResourceVersion
 			if err := p.Client.CoreV1().Pods(id.Namespace).Delete(ctx, id.Name, metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid, ResourceVersion: &rv}}); err != nil && !apierrors.IsNotFound(err) {
 				return safe(err)
+			}
+			pending = true
+		}
+	}
+	if !pending && r.Attempt.CredentialCopy != nil && r.Cleanup.Credentials != "complete" {
+		id := r.Attempt.CredentialCopy
+		secret, e := p.Client.CoreV1().Secrets(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
+		if apierrors.IsNotFound(e) {
+			r.Cleanup.Credentials = "complete"
+		} else if e != nil {
+			return safe(e)
+		} else {
+			if identity(secret) != *id || !p.copyMatches(secret, r) {
+				return state.ErrRecovery
+			}
+			uid := types.UID(id.UID)
+			rv := secret.ResourceVersion
+			if e = p.Client.CoreV1().Secrets(id.Namespace).Delete(ctx, id.Name, metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid, ResourceVersion: &rv}}); e != nil && !apierrors.IsNotFound(e) {
+				return safe(e)
 			}
 			pending = true
 		}

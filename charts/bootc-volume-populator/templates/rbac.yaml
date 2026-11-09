@@ -50,6 +50,10 @@ rules:
   - apiGroups: [""]
     resources: [configmaps]
     verbs: [get, list, watch, create, update]
+  # Request-owned copies and the selected local default; no Secret list/watch or writes to existing Secrets.
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, create, delete]
   - apiGroups: [coordination.k8s.io]
     resources: [leases]
     verbs: [get, create, update]

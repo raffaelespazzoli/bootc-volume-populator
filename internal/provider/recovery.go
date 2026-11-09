@@ -28,6 +28,21 @@ func (p *Provider) recoverResources(ctx context.Context, cm *corev1.ConfigMap, r
 	if err != nil {
 		return cm, r, err
 	}
+	if r.Input != nil && r.Input.Credential.Mode == "explicit" && r.Attempt.CredentialCopy == nil && r.Cleanup.Credentials != "complete" {
+		secret, e := p.Client.CoreV1().Secrets(p.Store.Namespace).Get(ctx, p.copyName(r), metav1.GetOptions{})
+		if apierrors.IsNotFound(e) {
+			r.Cleanup.Credentials = "complete"
+		} else if e != nil {
+			return cm, r, e
+		} else {
+			if !p.copyMatches(secret, r) {
+				return cm, r, state.ErrRecovery
+			}
+			id := identity(secret)
+			r.Attempt.CredentialCopy = &id
+			r.Cleanup.Credentials = "pending"
+		}
+	}
 	workerName := state.Name("worker", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
 	pod, err := p.Client.CoreV1().Pods(p.Store.Namespace).Get(ctx, workerName, metav1.GetOptions{})
 	if err != nil && !apierrors.IsNotFound(err) {

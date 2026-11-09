@@ -48,9 +48,14 @@ type Cycle struct {
 	NextRetryAt     string `json:"nextRetryAt,omitempty"`
 }
 
-// Credential records selection without material. The tracer permits anonymous only.
+// Credential records selection without material. Material is never stored in this record.
 type Credential struct {
-	Mode string `json:"mode"`
+	Mode            string `json:"mode"`
+	Namespace       string `json:"namespace,omitempty"`
+	Name            string `json:"name,omitempty"`
+	UID             string `json:"uid,omitempty"`
+	ResourceVersion string `json:"resourceVersion,omitempty"`
+	Type            string `json:"type,omitempty"`
 }
 
 // Input is frozen after preflight.
@@ -64,19 +69,21 @@ type Input struct {
 // Attempt binds a single durable reservation and its actual provider resources.
 // Invocation is an optional internal v1 extension frozen before resource creation.
 type Invocation struct {
-	Image          string `json:"image"`
-	ServiceAccount string `json:"serviceAccount"`
-	StorageClass   string `json:"storageClass"`
+	Image            string `json:"image"`
+	ServiceAccount   string `json:"serviceAccount"`
+	StorageClass     string `json:"storageClass"`
+	InsecureRegistry bool   `json:"insecureRegistry,omitempty"`
 }
 
 type Attempt struct {
-	Invocation *Invocation `json:"invocation,omitempty"`
-	Sequence   int         `json:"sequence"`
-	Ordinal    int         `json:"ordinal"`
-	State      string      `json:"state"`
-	StartedAt  string      `json:"startedAt"`
-	Worker     *Identity   `json:"worker,omitempty"`
-	Scratch    *Identity   `json:"scratch,omitempty"`
+	Invocation     *Invocation `json:"invocation,omitempty"`
+	Sequence       int         `json:"sequence"`
+	Ordinal        int         `json:"ordinal"`
+	State          string      `json:"state"`
+	StartedAt      string      `json:"startedAt"`
+	Worker         *Identity   `json:"worker,omitempty"`
+	Scratch        *Identity   `json:"scratch,omitempty"`
+	CredentialCopy *Identity   `json:"credentialCopy,omitempty"`
 }
 
 // Result is persisted before handoff or successful-worker deletion.
@@ -114,21 +121,22 @@ type Cleanup struct {
 
 // Record is the supported single-attempt subset of shared request record v1.
 type Record struct {
-	SchemaVersion       int      `json:"schemaVersion"`
-	InstallationID      string   `json:"installationId"`
-	Request             Identity `json:"request"`
-	Prime               Prime    `json:"prime"`
-	Revision            int      `json:"revision"`
-	Phase               string   `json:"phase"`
-	Stage               string   `json:"stage"`
-	Reason              string   `json:"reason"`
-	Cycle               Cycle    `json:"cycle"`
-	NextAttemptSequence int      `json:"nextAttemptSequence"`
-	Input               *Input   `json:"input,omitempty"`
-	Attempt             *Attempt `json:"attempt,omitempty"`
-	Result              *Result  `json:"result,omitempty"`
-	Failure             *Failure `json:"failure,omitempty"`
-	Cleanup             Cleanup  `json:"cleanup"`
+	SchemaVersion       int               `json:"schemaVersion"`
+	InstallationID      string            `json:"installationId"`
+	Request             Identity          `json:"request"`
+	Prime               Prime             `json:"prime"`
+	Revision            int               `json:"revision"`
+	Phase               string            `json:"phase"`
+	Stage               string            `json:"stage"`
+	Reason              string            `json:"reason"`
+	Cycle               Cycle             `json:"cycle"`
+	NextAttemptSequence int               `json:"nextAttemptSequence"`
+	Input               *Input            `json:"input,omitempty"`
+	Attempt             *Attempt          `json:"attempt,omitempty"`
+	Result              *Result           `json:"result,omitempty"`
+	Failure             *Failure          `json:"failure,omitempty"`
+	Cleanup             Cleanup           `json:"cleanup"`
+	InputObservation    *InputObservation `json:"inputObservation,omitempty"`
 }
 
 // Name is the contract's deterministic role-prefixed object name.
@@ -214,8 +222,36 @@ func (r Record) Validate() error {
 			return ErrRecovery
 		}
 	}
-	if r.Input != nil && (!validID(r.Input.Source) || r.Input.Credential.Mode != "anonymous" || !strings.Contains(r.Input.ResolvedDigest, "@sha256:")) {
+	if r.Input != nil && (!validID(r.Input.Source) || !validCredential(r.Input.Credential) || !strings.Contains(r.Input.ResolvedDigest, "@sha256:")) {
 		return ErrRecovery
+	}
+	if r.InputObservation != nil && !r.InputObservation.Valid() {
+		return ErrRecovery
+	}
+	if r.Attempt != nil && r.Attempt.CredentialCopy != nil && (!validID(*r.Attempt.CredentialCopy) || r.Attempt.CredentialCopy.Namespace != r.Prime.Namespace || r.Input == nil || r.Input.Credential.Mode != "explicit") {
+		return ErrRecovery
+	}
+	if r.Input != nil && r.Input.Credential.Mode == "explicit" && r.Input.Credential.Namespace != r.Input.Source.Namespace {
+		return ErrRecovery
+	}
+	if r.Input != nil && r.Input.Credential.Mode == "default" && r.Input.Credential.Namespace != r.Prime.Namespace {
+		return ErrRecovery
+	}
+	if r.Input != nil && r.Input.Credential.Mode != "anonymous" && r.InputObservation == nil {
+		return ErrRecovery
+	}
+	if r.Input != nil && r.InputObservation != nil {
+		o := r.InputObservation
+		c := r.Input.Credential
+		if o.Source.State != "present" || o.Source.UID != r.Input.Source.UID || o.Source.Namespace != r.Input.Source.Namespace || o.Source.Name != r.Input.Source.Name || o.Source.Image != r.Input.Image || o.Selection.Mode != c.Mode {
+			return ErrRecovery
+		}
+		if c.Mode != "anonymous" && (o.Credential.State != "present" || o.Credential.Namespace != c.Namespace || o.Credential.Name != c.Name || o.Credential.UID != c.UID || o.Credential.ResourceVersion != c.ResourceVersion) {
+			return ErrRecovery
+		}
+		if c.Mode == "explicit" && r.Attempt != nil && r.Attempt.State == "running" && r.Attempt.CredentialCopy == nil {
+			return ErrRecovery
+		}
 	}
 	if r.Result != nil {
 		v := r.Result
@@ -260,10 +296,22 @@ func Decode(data []byte) (Record, error) {
 			return r, ErrRecovery
 		}
 	}
-	// Retry/input-observation and credential implementations are outside this tracer.
-	for _, key := range []string{"inputObservation"} {
-		if _, ok := fields[key]; ok {
+
+	if raw, ok := fields["inputObservation"]; ok {
+		var observation map[string]json.RawMessage
+		if json.Unmarshal(raw, &observation) != nil || !requiredFields(observation, "source", "selection", "credential", "observedAt") {
 			return r, ErrRecovery
+		}
+		for part, required := range map[string][]string{"source": {"state", "namespace", "name", "pullSecretName"}, "selection": {"mode", "defaultSecretName"}, "credential": {"state"}} {
+			var object map[string]json.RawMessage
+			if json.Unmarshal(observation[part], &object) != nil {
+				return r, ErrRecovery
+			}
+			for _, key := range required {
+				if _, ok := object[key]; !ok {
+					return r, ErrRecovery
+				}
+			}
 		}
 	}
 	var cycle map[string]json.RawMessage
@@ -279,4 +327,14 @@ func Decode(data []byte) (Record, error) {
 		return r, ErrRecovery
 	}
 	return r, r.Validate()
+}
+
+func requiredFields(fields map[string]json.RawMessage, keys ...string) bool {
+	for _, key := range keys {
+		value, ok := fields[key]
+		if !ok || string(value) == "null" {
+			return false
+		}
+	}
+	return true
 }

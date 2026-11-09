@@ -1,6 +1,7 @@
 # Required administrator-provisioned stable identity; reuse on reinstall.
 installationId: ""
 credentialRevisionKeySecretName: ""
+# Optional mutable controller-namespace default, mounted directly and never copied or deleted.
 sourcePullSecretName: ""
 retryLimit: 3
 controller:
