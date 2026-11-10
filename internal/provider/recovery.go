@@ -17,8 +17,18 @@ func (p *Provider) scratch(r state.Record) *corev1.PersistentVolumeClaim {
 	if r.Attempt.Invocation != nil {
 		class = r.Attempt.Invocation.StorageClass
 	}
+	if r.Attempt.VM != nil {
+		class = r.Attempt.VM.Invocation.StorageClass
+	}
 	name := state.Name("scratch", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
-	return &corev1.PersistentVolumeClaim{ObjectMeta: worker.Metadata(r, p.Store.Namespace, name, "scratch"), Spec: corev1.PersistentVolumeClaimSpec{AccessModes: []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce}, StorageClassName: &class, Resources: corev1.VolumeResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceStorage: resource.MustParse("1Gi")}}}}
+	claim := &corev1.PersistentVolumeClaim{ObjectMeta: worker.Metadata(r, p.Store.Namespace, name, "scratch"), Spec: corev1.PersistentVolumeClaimSpec{AccessModes: []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce}, StorageClassName: &class, Resources: corev1.VolumeResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceStorage: resource.MustParse("1Gi")}}}}
+	if r.Attempt.VM != nil {
+		mode := corev1.PersistentVolumeBlock
+		claim.Spec.VolumeMode = &mode
+		claim.Spec.Resources.Requests[corev1.ResourceStorage] = resource.MustParse("40Gi")
+		claim.Annotations[state.Prefix+"invocation-id"] = r.Attempt.VM.InvocationID
+	}
+	return claim
 }
 
 // recoverResources closes create-response/record-write gaps before any deletion.

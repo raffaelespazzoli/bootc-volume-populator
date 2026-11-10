@@ -280,3 +280,7 @@ The architecture spine AD-14–AD-16 governs trusted persistence, worker results
 ## Shared-contract refinement (2026-11-02)
 
 [shared-contracts-v1.md](shared-contracts-v1.md), bound by AD-17, now supplies the shared API validation, annotations/reasons, ownership markers, installation/default-Secret configuration, request record and worker outcome schemas. Earlier statements leaving their spellings/encoding open are superseded. These conventions are ready for story decomposition; their implementation and conformance tests remain work to perform. Target-cluster conversion, output mapping, security, boot and storage measurements are execution/acceptance gates rather than prerequisites for planning experiments.
+
+## Story 1.4 implementation contract — 2026-11-09
+
+The approved [VM contracts v2](vm-contracts-v2.md) define the initial Block/RWO 20Gi output and 40Gi scratch profile, separate bounded scratch result slot, selected Secret virtiofs transport, VM/VMI/launcher/verifier identities, independent restricted read-only verification and retained PV-binding evidence. They supersede Pod-only transport for new v2 requests while preserving v1 fixture records and completed output. Defaults remain directly mounted and may rotate; explicit credentials use authorized filtered copies. Real Filesystem support remains Story 1.5 work. Contract publication and the Block-read probe do not establish appliance, private conversion, handoff or consumer-boot acceptance.

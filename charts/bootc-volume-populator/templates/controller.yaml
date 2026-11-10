@@ -31,6 +31,10 @@ spec:
       app.kubernetes.io/instance: {{ .Release.Name }}
   template:
     metadata:
+      {{- if eq .Values.worker.mode "vm" }}
+      annotations:
+        openshift.io/required-scc: restricted-v2
+      {{- end }}
       labels:
         app.kubernetes.io/name: bootc-volume-populator
         app.kubernetes.io/instance: {{ .Release.Name }}
@@ -41,8 +45,10 @@ spec:
       {{- end }}
       securityContext:
         runAsNonRoot: true
+        {{- if ne .Values.worker.mode "vm" }}
         runAsUser: 65532
         runAsGroup: 65532
+        {{- end }}
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: controller
@@ -50,6 +56,12 @@ spec:
           args:
             - --namespace={{ .Release.Namespace }}
             - --installation-id={{ .Values.installationId }}
+            - --worker-mode={{ .Values.worker.mode }}
+            {{- if eq .Values.worker.mode "vm" }}
+            - --vm-appliance-image={{ .Values.worker.applianceImage }}
+            - --builder-image={{ .Values.worker.builderImage }}
+            - --verifier-image={{ .Values.worker.verifierImage }}
+            {{- end }}
             - --worker-image={{ .Values.worker.image }}
             - --worker-service-account={{ include "bootc.name" . }}-worker
             - --fixture-image={{ .Values.fixture.image }}

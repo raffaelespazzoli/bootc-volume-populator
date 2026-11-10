@@ -1,6 +1,6 @@
 # Generated reporting mirror; ticket board and plans are authoritative.
 initiative: initiative-bootc-volume-populator
-generated_at: '2026-11-09T14:43:34.587163+00:00'
+generated_at: '2026-11-10T12:20:27.397390+00:00'
 authority: tickets.py status and story plans
 stories:
 - ref: '1.1'
@@ -20,8 +20,8 @@ stories:
   blocker: null
 - ref: '1.4'
   title: Integrate verified raw output and external guest boot
-  state: planned
-  plan_status: null
+  state: review
+  plan_status: built
   blocker: null
 - ref: '1.5'
   title: Measure and enforce the candidate storage envelope

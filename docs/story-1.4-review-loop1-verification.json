@@ -1,0 +1,98 @@
+{
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "recordedAt": "2026-11-09T20:26:36.954895+00:00",
+  "baselineRevision": "943224f100edd72899354cbfc97c664ac7a2942e",
+  "scope": "delegated provider review-loop 1 implementation; parent owns complete gates and target evidence",
+  "commands": [
+    {
+      "command": "GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test ./internal/provider",
+      "exit": 1,
+      "result": "Host Go 1.26.10 with GOTOOLCHAIN=local rejected module requiring 1.27.3. Corrected explicit pinned toolchain in subsequent commands."
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test ./internal/provider",
+      "exit": 1,
+      "result": "Initial recovery changes exposed unrealistic test fixture: verifier existed before persisted cessation. Corrected stop-test fixture."
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test ./internal/provider",
+      "exit": 1,
+      "result": "New scratch-gap fixture was invalid running state without scratch identity. Corrected to reserved pre-worker state."
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test ./internal/provider",
+      "exit": 0,
+      "result": "Provider suite passed after realistic recovery fixtures and storage-admission matrix."
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test -race -count=1 ./internal/provider ./internal/state ./internal/worker ./internal/protocol > /tmp/story14-loop1-focused.log 2>&1",
+      "exit": 1,
+      "result": "Failure-safety test retained a shallow before snapshot mutated in memory; corrected to decode an independent persisted snapshot."
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test -race -count=1 ./internal/provider ./internal/state ./internal/worker ./internal/protocol > /tmp/story14-loop1-focused.log 2>&1",
+      "exit": 0
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test -race -count=1 ./internal/provider ./internal/state ./internal/worker ./internal/protocol > /tmp/story14-loop1-focused-final.log 2>&1",
+      "exit": 0,
+      "result": "Final focused run after verifier-save failure case; all four packages pass."
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache ./hack/tools.sh goimports -l internal/provider/vm.go internal/provider/vm_recovery.go internal/provider/vm_recovery_test.go internal/provider/vm_admission_test.go internal/provider/vm_test.go internal/provider/provider.go internal/provider/observer.go",
+      "exit": 0,
+      "result": "No output; formatting/import checks clean."
+    },
+    {
+      "command": "git rev-parse HEAD",
+      "exit": 0,
+      "result": "943224f100edd72899354cbfc97c664ac7a2942e"
+    }
+  ],
+  "incomplete": [
+    "Full applicable local/API/integration/credential/Helm gates pending parent coordination.",
+    "Fresh final-pin target private conversion, verification, handoff and external boot pending parent.",
+    "Thorough review/human walkthrough/final story records remain parent-owned."
+  ],
+  "followup": {
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "scope": "second review follow-up; only provider/state and edited helper coverage",
+    "initialFailures": [],
+    "commands": [
+      {
+        "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test -race -count=1 ./internal/provider ./internal/state > /tmp/story14-loop1-followup-go.log 2>&1",
+        "exit": 0
+      },
+      {
+        "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test -race -count=1 ./internal/provider ./internal/state > /tmp/story14-loop1-followup-go-final.log 2>&1",
+        "exit": 0
+      },
+      {
+        "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test -race -count=1 ./internal/provider ./internal/state > /tmp/story14-loop1-followup-go-final2.log 2>&1",
+        "exit": 0,
+        "result": "Final run includes scheduled/ambiguous Pending verifier retention."
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test/prototype -p test_story14_review_guards.py -v > /tmp/story14-loop1-followup-python-final.log 2>&1",
+        "exit": 0,
+        "result": "8 helper regression tests passed, including real stalled subprocess."
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test/prototype -p test_vm_v2_observe.py -v > /tmp/story14-loop1-followup-observe.log 2>&1",
+        "exit": 0,
+        "result": "4 existing observer regression tests passed."
+      },
+      {
+        "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache ./hack/tools.sh goimports -l internal/provider/vm.go internal/provider/vm_recovery.go internal/provider/vm_test.go internal/provider/vm_recovery_test.go internal/state/vm.go internal/state/vm_test.go",
+        "exit": 0,
+        "result": "No output."
+      },
+      {
+        "command": "git diff --check",
+        "exit": 0
+      }
+    ],
+    "remoteOperations": "none",
+    "completeGates": "parent-owned"
+  }
+}

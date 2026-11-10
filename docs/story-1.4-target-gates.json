@@ -1,0 +1,658 @@
+{
+  "date": "2026-11-09",
+  "scope": "etl7 restricted Block prototype: real explicit/default conversions, original-PVC external boot, adoption, negative rejection and corrected-parser checks recorded separately by exact pins",
+  "context": "etl7",
+  "namespace": "bootc-volume-upload",
+  "outputPVC": {
+    "name": "converter-vm-3567a01d-output",
+    "uid": "aced1509-f1cd-4c65-8716-dd46f3e37c35"
+  },
+  "pod": {
+    "name": "story14-block-access-restricted",
+    "uid": "00ee1bc7-6d46-49c6-8c89-50d9b54f23fc",
+    "scc": "restricted-v2",
+    "phase": "Succeeded",
+    "securityContext": {
+      "fsGroup": 1001350000,
+      "runAsGroup": 1001350000,
+      "runAsNonRoot": true,
+      "runAsUser": 1001350000,
+      "seLinuxOptions": {
+        "level": "s0:c37,c9"
+      },
+      "seccompProfile": {
+        "type": "RuntimeDefault"
+      }
+    },
+    "termination": {
+      "containerID": "cri-o://15715d5415495fd9f3307bc359919b04f5e11cd455696481023f767b766e7198",
+      "exitCode": 0,
+      "finishedAt": "2026-11-09T17:02:23Z",
+      "reason": "Completed",
+      "startedAt": "2026-11-09T17:02:22Z"
+    }
+  },
+  "result": {
+    "uid": 1001350000,
+    "gid": 1001350000,
+    "groups": [
+      1001350000
+    ],
+    "stage": "succeeded",
+    "block": true,
+    "bytesRead": 4096
+  },
+  "diagnostics": "/tmp/story14-block-probe",
+  "initialProbe": {
+    "name": "story14-block-access-probe",
+    "result": "never started: inherited root-capable SCC selected; runAsNonRoot rejected image UID. Corrected with explicit required restricted-v2 SCC and nonroot UID/GID."
+  },
+  "commands": [
+    {
+      "command": "oc --context etl7 create --dry-run=server -f /tmp/story14-block-probe/restricted.json -o json > /tmp/story14-block-probe/restricted-admitted.json",
+      "exit": 0
+    },
+    {
+      "command": "oc --context etl7 create -f /tmp/story14-block-probe/restricted.json -o json > /tmp/story14-block-probe/restricted-created.json",
+      "exit": 0
+    },
+    {
+      "command": "oc --context etl7 -n bootc-volume-upload get pod story14-block-access-restricted -o json > /tmp/story14-block-probe/restricted-observed.json",
+      "exit": 0
+    },
+    {
+      "command": "oc --context etl7 -n bootc-volume-upload logs story14-block-access-restricted > /tmp/story14-block-probe/restricted-result.json",
+      "exit": 0
+    }
+  ],
+  "privateSource": {
+    "image": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+    "authenticatedInspectExit": 0,
+    "anonymousInspectExit": 1,
+    "anonymousReason": "unauthorized",
+    "copyExit": 0
+  },
+  "complete": true,
+  "appliance": {
+    "bootcImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:7a310c7da715c75cccd05df6d607f11cc2c46e332858f336a46fb646998a87f2",
+    "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+    "diskBytes": 10737418240,
+    "diskSHA256": "0ca5c7b360f52e80cb787f86d8ad808e13165eced9fbf957235926d6102f77cf",
+    "containerDisk": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+    "anonymousInspect": true,
+    "anonymousPull": true,
+    "buildExit": 0,
+    "bootstrapExit": 0,
+    "exportExit": 0,
+    "packageExit": 0,
+    "anonymousPullExit": 0
+  },
+  "targetController": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:c408b403f17186aefae0cb052356d98fc710e6c12d4dacda192bdf1982f35fe1",
+  "targetVerifier": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:480a7a9df31fd4d02adfb3975db8e132c1899d08b7ed9f880e96b1b68dbb848e",
+  "targetInstallExit": 0,
+  "restartRetention": {
+    "exit": 0,
+    "evidence": "/tmp/story14-private-explicit-02/restart",
+    "completePopulationAfterRestart": true,
+    "earlierFailedAttemptEvidence": "/tmp/story14-private-explicit-01/adoption"
+  },
+  "reinstallRetention": {
+    "exit": 0,
+    "allAttemptResourceUIDsRetained": true,
+    "evidence": "/tmp/story14-private-explicit-02/reinstall",
+    "completePopulationAfterReinstall": true,
+    "earlierFailedAttemptEvidence": "/tmp/story14-private-explicit-01/adoption"
+  },
+  "explicitPrivate": {
+    "command": "BOOTC_STORY14_VALUES=/tmp/story14-target-values-var.json BOOTC_STORY14_REQUEST=story14-private-explicit-02 BOOTC_STORY14_EVIDENCE=/tmp/story14-private-explicit-02 make test-story14",
+    "exit": 0,
+    "request": {
+      "namespace": "bootc-volume-upload-test",
+      "name": "story14-private-explicit-02",
+      "uid": "976ac6c3-6d5b-493a-a46b-1962c77a5b51"
+    },
+    "credentialMode": "explicit",
+    "trustedResult": {
+      "vm": {
+        "invocationId": "54b6f0fb-53f0-4457-9d76-3fd138f5b195",
+        "payloadSHA256": "301d13c654356020fc15d57c872ca1a79f056e051be5f641a2ba7ec072ebe922",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-0674c545e56ded1ee005a40c77cc207737cd4e61",
+          "uid": "e17e1652-217b-46f9-ade0-9f3d7c28ef4b"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-0674c545e56ded1ee005a40c77cc207737cd4qv2vq",
+            "uid": "a96be0e1-93fd-4760-a2ff-647a9c7234ae"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-0674c545e56ded1ee005a40c77cc207737cd4e61",
+          "uid": "b294f3d2-e36b-44e8-ad06-74f6ba590f0f"
+        },
+        "scratchUid": "3df7d3fc-6c16-4a5a-ad46-7cec448f8e90",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 10737418240,
+        "sha256": "dc43e8e42fac8bfff712710f08c4ac07e73f95e06055b87589bb176e0418df08",
+        "writersStoppedAt": "2026-11-09T18:37:28Z"
+      },
+      "attemptSequence": 1,
+      "workerUid": "0b5a889d-248a-47f1-8015-d673f1458adc",
+      "sourceUid": "15b1645a-3aba-42ce-8bf3-29f25a455900",
+      "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "primeUid": "2612168b-96d4-4756-a4da-ccb088108d5a",
+      "pv": {
+        "name": "pvc-2612168b-96d4-4756-a4da-ccb088108d5a",
+        "uid": "5b062ffb-39f7-44fa-a486-c762d6a2504c"
+      },
+      "verified": true,
+      "outcome": "succeeded",
+      "stage": "verifying",
+      "category": "Success",
+      "observedAt": "2026-11-09T18:38:53Z"
+    },
+    "cleanup": {
+      "worker": "complete",
+      "credentials": "complete",
+      "scratch": "complete",
+      "prime": "complete",
+      "finalizer": "complete"
+    },
+    "verifierSCC": "restricted-v2",
+    "verifierContainerSecurityContext": {
+      "allowPrivilegeEscalation": false,
+      "capabilities": {
+        "drop": [
+          "ALL"
+        ]
+      },
+      "readOnlyRootFilesystem": true,
+      "runAsUser": 1001350000
+    },
+    "externalBoot": {
+      "booted": true,
+      "architecture": "amd64",
+      "firmware": "BIOS",
+      "vmUid": "f00e7622-a9fc-4c27-9fce-6f18455b789b",
+      "vmiUid": "132318ab-1412-4efd-a408-db57db53d241",
+      "pvcUid": "976ac6c3-6d5b-493a-a46b-1962c77a5b51",
+      "pvUid": "5b062ffb-39f7-44fa-a486-c762d6a2504c",
+      "proof": "serial reached Multi-User System"
+    },
+    "consumerFinalState": "Halted/Stopped",
+    "evidenceDirectory": "/tmp/story14-private-explicit-02",
+    "vmInvocation": {
+      "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+      "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+      "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:d8b07d2fd70933252a23879ca7eb9b95493eb4d77d629689da342f8084410c2d",
+      "payloadSHA256": "301d13c654356020fc15d57c872ca1a79f056e051be5f641a2ba7ec072ebe922",
+      "serviceAccount": "story14-bootc-worker",
+      "storageClass": "ontap-san",
+      "scratchBytes": 42949672960,
+      "outputBytes": 21474836480,
+      "artifactBytes": 10737418240,
+      "deadlineSeconds": 3600
+    },
+    "initialControllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:4164a7b1379f1b4b167bab00f3f58c2b433de1c3fc070a04f1f58b8a2bf82c86",
+    "completionControllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:b974cc047adff21d1262991fffd26369cccdd041a693325a8a9353eeaf942d40",
+    "wireDecoderRevision": "before-exact-key-correction"
+  },
+  "compatibleUpgrade": {
+    "exit": 0,
+    "payloadSHA256": "301d13c654356020fc15d57c872ca1a79f056e051be5f641a2ba7ec072ebe922",
+    "frozenInvocationPreserved": true,
+    "subsequentPopulationAndBootPassed": true,
+    "evidenceDirectory": "/tmp/story14-private-explicit-02/compatible-upgrade"
+  },
+  "platformBoundary": "Existing etl7 configuration includes quay.io/akalenyu/virt-launcher:test-symlink-v2; evidence does not establish an untouched stock installation. See docs/story-1.2-code-review.md.",
+  "defaultPrivate": {
+    "complete": true,
+    "initialObservationExit": 1,
+    "initialObservationIssue": "test harness PVC snapshot preceded succeeded record; re-read corrected and regression tested",
+    "revalidationCommand": "python3 test/prototype/story14/observe.py --name story14-private-default-01 --evidence-dir /tmp/story14-private-default-01/revalidated-population",
+    "revalidationExit": 0,
+    "request": {
+      "namespace": "bootc-volume-upload-test",
+      "name": "story14-private-default-01",
+      "uid": "6c8f3a9c-79e3-49a0-8cb1-db366d1b73de"
+    },
+    "selectedCredential": {
+      "mode": "default",
+      "namespace": "bootc-volume-upload",
+      "name": "story14-default-legacy-auth",
+      "uid": "2c41c0eb-0a93-4680-a01f-a54212bf07ab",
+      "resourceVersion": "2512409084",
+      "type": "kubernetes.io/dockercfg"
+    },
+    "directDefaultSecretRetained": true,
+    "attemptCredentialCopyCreated": false,
+    "trustedResult": {
+      "vm": {
+        "invocationId": "d644a4b6-1a08-4b83-b703-3750ac2e6ab2",
+        "payloadSHA256": "301d13c654356020fc15d57c872ca1a79f056e051be5f641a2ba7ec072ebe922",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-10233bf589b362505846affcdb1e2d22dfe8623c",
+          "uid": "86863b1f-3d1c-413e-ad42-e02c0b4a8335"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-10233bf589b362505846affcdb1e2d22dfe86lvclm",
+            "uid": "ebf5afc4-28e7-4620-b884-cab1ad5544af"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-10233bf589b362505846affcdb1e2d22dfe8623c",
+          "uid": "913e5e56-4e17-40f2-af37-23cca4457c98"
+        },
+        "scratchUid": "3e672a50-a47a-44ac-bc91-7c572cd58ef8",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 10737418240,
+        "sha256": "897434f50cf9d240ffca7137da4d23466edef7696715513a05f5674bbebebfd4",
+        "writersStoppedAt": "2026-11-09T18:54:29Z"
+      },
+      "attemptSequence": 1,
+      "workerUid": "9632cf8f-c661-4dc9-87d4-9cb0ac068070",
+      "sourceUid": "6cf64433-d611-453b-8c0a-7081bfbdae25",
+      "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "primeUid": "163aad87-6227-4c9c-99e7-53c62366aae0",
+      "pv": {
+        "name": "pvc-163aad87-6227-4c9c-99e7-53c62366aae0",
+        "uid": "86c98744-805f-46fb-aa27-156df7f836cf"
+      },
+      "verified": true,
+      "outcome": "succeeded",
+      "stage": "verifying",
+      "category": "Success",
+      "observedAt": "2026-11-09T18:55:59Z"
+    },
+    "cleanup": {
+      "worker": "complete",
+      "credentials": "not-created",
+      "scratch": "complete",
+      "prime": "complete",
+      "finalizer": "complete"
+    },
+    "evidenceDirectory": "/tmp/story14-private-default-01",
+    "vmInvocation": {
+      "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+      "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+      "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:d8b07d2fd70933252a23879ca7eb9b95493eb4d77d629689da342f8084410c2d",
+      "payloadSHA256": "301d13c654356020fc15d57c872ca1a79f056e051be5f641a2ba7ec072ebe922",
+      "serviceAccount": "story14-bootc-worker",
+      "storageClass": "ontap-san",
+      "scratchBytes": 42949672960,
+      "outputBytes": 21474836480,
+      "artifactBytes": 10737418240,
+      "deadlineSeconds": 3600
+    },
+    "initialControllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:b974cc047adff21d1262991fffd26369cccdd041a693325a8a9353eeaf942d40",
+    "completionControllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:b974cc047adff21d1262991fffd26369cccdd041a693325a8a9353eeaf942d40",
+    "wireDecoderRevision": "before-exact-key-correction"
+  },
+  "negativeCases": {
+    "complete": true,
+    "cases": {
+      "partial": {
+        "case": "partial",
+        "realConversion": false,
+        "reason": "OutputVerificationFailed",
+        "handoffRejected": true,
+        "temporaryResourcesCleaned": true,
+        "pvcUid": "b110d49e-aac9-4bb0-8351-56771ecba560",
+        "primeUid": "3aea0e78-1209-4b3e-8a0a-7a5158885ea0",
+        "pvUid": "8f46cf3a-cfc5-404b-8445-59f5e6732a72",
+        "verifierUid": "b272834c-c777-4586-9906-ee1944592ec4",
+        "exit": 0,
+        "evidenceDirectory": "/tmp/story14-negative-partial-01",
+        "verifierTermination": {
+          "containerID": "cri-o://5bdf02600e8fe73675c93ecb89ffeece9ba5b2ecf9b5b98bf21cd009681fa268",
+          "exitCode": 1,
+          "finishedAt": "2026-11-09T19:02:12Z",
+          "message": "{\"schemaVersion\":2,\"invocationId\":\"2047f9ef-f61b-4e10-9112-c8683a8a3fc2\",\"requestUid\":\"b110d49e-aac9-4bb0-8351-56771ecba560\",\"attemptSequence\":1,\"sourceDigest\":\"quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606\",\"payloadSHA256\":\"6cdc310662bba265eb7ec798578efee608753c8f74dc4631d262dc9769c26ade\",\"converterExitCode\":0,\"outcome\":\"failed\",\"stage\":\"verifying\",\"category\":\"OutputVerificationFailed\",\"bytes\":10737418240,\"sha256\":\"732377e7f4a2abdc13ddfa1eb4c9c497fd2a2b294674d056cf51581b47dd586d\"}",
+          "reason": "Error",
+          "startedAt": "2026-11-09T19:02:12Z"
+        },
+        "controllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:ce53d995f98faf4b98e92d306d70828bd2a379b0920129f8f0f915dbe54a79ee",
+        "vmInvocation": {
+          "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+          "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+          "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:d8b07d2fd70933252a23879ca7eb9b95493eb4d77d629689da342f8084410c2d",
+          "payloadSHA256": "6cdc310662bba265eb7ec798578efee608753c8f74dc4631d262dc9769c26ade",
+          "serviceAccount": "story14-bootc-worker",
+          "storageClass": "ontap-san",
+          "scratchBytes": 42949672960,
+          "outputBytes": 21474836480,
+          "artifactBytes": 10737418240,
+          "deadlineSeconds": 3600
+        },
+        "wireDecoderRevision": "before-exact-key-correction"
+      },
+      "corrupt": {
+        "case": "corrupt",
+        "realConversion": false,
+        "reason": "OutputVerificationFailed",
+        "handoffRejected": true,
+        "temporaryResourcesCleaned": true,
+        "pvcUid": "cfe7c00c-dbed-4285-ad65-26d5c92d06a9",
+        "primeUid": "94724f80-7c46-4751-814b-d226fde3d3f9",
+        "pvUid": "01b4e5b5-725c-4df1-9c02-7c0ec74c6843",
+        "verifierUid": "7528d4a5-f7fd-4976-a2ed-fc912dabf2ff",
+        "exit": 0,
+        "evidenceDirectory": "/tmp/story14-negative-corrupt-01",
+        "verifierTermination": {
+          "containerID": "cri-o://d6637738e868dc3e653e49186623a6b63efccf0a97f4b4d721204a68764a0ac4",
+          "exitCode": 1,
+          "finishedAt": "2026-11-09T19:07:46Z",
+          "message": "{\"schemaVersion\":2,\"invocationId\":\"7eb1ff23-7764-49a9-9688-37defbee5494\",\"requestUid\":\"cfe7c00c-dbed-4285-ad65-26d5c92d06a9\",\"attemptSequence\":1,\"sourceDigest\":\"quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606\",\"payloadSHA256\":\"22f94712ca29b0fea4cfb4ff8f1c69cd9dcc5558344d2533315156d975e8db87\",\"converterExitCode\":0,\"outcome\":\"failed\",\"stage\":\"verifying\",\"category\":\"OutputVerificationFailed\",\"bytes\":10737418240,\"sha256\":\"a1f41e396a794413e4e36b92eecbe6b984ca6ae713bfda50a0243ddca243fd86\"}",
+          "reason": "Error",
+          "startedAt": "2026-11-09T19:07:46Z"
+        },
+        "controllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:4e18b6d66b518447382775d64bd07aa0256d2ce09b6e0b7a9d780ae04a86a24a",
+        "vmInvocation": {
+          "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+          "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+          "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:d8b07d2fd70933252a23879ca7eb9b95493eb4d77d629689da342f8084410c2d",
+          "payloadSHA256": "22f94712ca29b0fea4cfb4ff8f1c69cd9dcc5558344d2533315156d975e8db87",
+          "serviceAccount": "story14-bootc-worker",
+          "storageClass": "ontap-san",
+          "scratchBytes": 42949672960,
+          "outputBytes": 21474836480,
+          "artifactBytes": 10737418240,
+          "deadlineSeconds": 3600
+        },
+        "wireDecoderRevision": "before-exact-key-correction"
+      },
+      "exit-mismatch": {
+        "case": "exit-mismatch",
+        "realConversion": false,
+        "reason": "ResultInvalid",
+        "handoffRejected": true,
+        "temporaryResourcesCleaned": true,
+        "pvcUid": "a3136e04-e710-49d5-aa1a-60191bce9910",
+        "primeUid": "3481cd07-c184-47e9-94f1-ae2d4f36648d",
+        "pvUid": "ab9f3d39-3898-47c3-87a5-2be81acb29f1",
+        "verifierUid": "64d10b9c-ef6f-4dff-b84c-0539ef78b8bd",
+        "exit": 0,
+        "evidenceDirectory": "/tmp/story14-negative-exit-01",
+        "verifierTermination": {
+          "containerID": "cri-o://1bc7092ec0e3b58e6385dd4022a0d1a253de517216b555684eae173076406054",
+          "exitCode": 1,
+          "finishedAt": "2026-11-09T19:12:56Z",
+          "reason": "Error",
+          "startedAt": "2026-11-09T19:12:56Z"
+        },
+        "controllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:55b759255442833d08c93b228a4b2846c52d1b1f4e68dab6e17ce4f56410748e",
+        "vmInvocation": {
+          "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+          "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+          "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:d8b07d2fd70933252a23879ca7eb9b95493eb4d77d629689da342f8084410c2d",
+          "payloadSHA256": "bcb41af5bbf72479a583f03924cefcfc32e97de1f3014e7a2e2ae9ff581057dd",
+          "serviceAccount": "story14-bootc-worker",
+          "storageClass": "ontap-san",
+          "scratchBytes": 42949672960,
+          "outputBytes": 21474836480,
+          "artifactBytes": 10737418240,
+          "deadlineSeconds": 3600
+        },
+        "wireDecoderRevision": "before-exact-key-correction"
+      }
+    }
+  },
+  "firstIntegratedAttempt": {
+    "request": "story14-private-explicit-01",
+    "exit": 2,
+    "reason": "ConversionFailed",
+    "rootCause": "credential-free probe confirmed /scratch EROFS; /var writable",
+    "positiveWriterCessation": true,
+    "independentVerifierObserved": true,
+    "temporaryCleanupComplete": true,
+    "success": false,
+    "evidence": "/tmp/story14-private-explicit-01"
+  },
+  "platform": {
+    "openShiftVersion": "4.22.8",
+    "virtualizationOperatorCSV": "kubevirt-hyperconverged-operator.v4.22.9",
+    "observedKubeVirtVersion": "sha256:5ed2457a144e6656bb553a63d14e3cb112dbc9d83281ff95f017c6cf418d6582",
+    "launcherImage": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+    "launcherImageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da"
+  },
+  "strictWireParser": {
+    "complete": true,
+    "reason": "fresh corrected-verifier exit-mismatch and alias checks passed; earlier real conversion pins remain separately recorded",
+    "previousVerifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:d8b07d2fd70933252a23879ca7eb9b95493eb4d77d629689da342f8084410c2d",
+    "cases": {
+      "exit-mismatch": {
+        "case": "exit-mismatch",
+        "realConversion": false,
+        "reason": "ResultInvalid",
+        "handoffRejected": true,
+        "temporaryResourcesCleaned": true,
+        "pvcUid": "3a3fc40f-dd53-4e72-8424-a1923d7a6996",
+        "primeUid": "0e45bd97-b027-4b98-ac3d-24fc0dbbbc1f",
+        "pvUid": "942a8322-7daa-472c-8b29-3c29f44fb9e7",
+        "verifierUid": "d8fcdef1-5d83-4b59-95e6-d9e065f07050",
+        "exit": 0,
+        "evidenceDirectory": "/tmp/story14-negative-exit-02-revalidated",
+        "controllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:4bce2ffc523d5d878e7d8cdb88d53c2cef4b477e856ad05708cdba73fe2dddba",
+        "vmInvocation": {
+          "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+          "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+          "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:480a7a9df31fd4d02adfb3975db8e132c1899d08b7ed9f880e96b1b68dbb848e",
+          "payloadSHA256": "b1b207f82a1ed6bc63aac063991c063f5eed60df789e19a1e95f7442a5f9835b",
+          "serviceAccount": "story14-bootc-worker",
+          "storageClass": "ontap-san",
+          "scratchBytes": 42949672960,
+          "outputBytes": 21474836480,
+          "artifactBytes": 10737418240,
+          "deadlineSeconds": 3600
+        },
+        "writersStoppedAt": "2026-11-09T19:19:12Z",
+        "wireDecoderRevision": "exact-closed-key-schema",
+        "initialObservation": {
+          "exit": 1,
+          "log": "/tmp/story14-negative-exit-02.log",
+          "reason": "bounded API GET timeout; not product failure"
+        },
+        "verifierTerminalPodObserved": false
+      },
+      "exit-alias": {
+        "case": "exit-alias",
+        "realConversion": false,
+        "reason": "ResultInvalid",
+        "handoffRejected": true,
+        "temporaryResourcesCleaned": true,
+        "pvcUid": "9113ee72-a17e-4c9e-b44a-6ae7cc6e8483",
+        "primeUid": "7cee8d0c-9b41-488a-a6d7-f15063a56b24",
+        "pvUid": "80c4acc2-759e-43e4-bcba-5697bace5a64",
+        "verifierUid": "36c0417e-abbe-4d28-aec2-c381ea765ccd",
+        "exit": 0,
+        "evidenceDirectory": "/tmp/story14-negative-alias-01",
+        "controllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:94f2a15391bec394c2987a50c61cc0f64ec7f86c47559f25d0a0f991e8349ada",
+        "vmInvocation": {
+          "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+          "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+          "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:480a7a9df31fd4d02adfb3975db8e132c1899d08b7ed9f880e96b1b68dbb848e",
+          "payloadSHA256": "00fb3ddda1bc28c5a78b8b539c83da5f15a0403c06fc56aae4e3ee2018d2eb87",
+          "serviceAccount": "story14-bootc-worker",
+          "storageClass": "ontap-san",
+          "scratchBytes": 42949672960,
+          "outputBytes": 21474836480,
+          "artifactBytes": 10737418240,
+          "deadlineSeconds": 3600
+        },
+        "writersStoppedAt": "2026-11-09T20:02:15Z",
+        "wireDecoderRevision": "exact-closed-key-schema",
+        "verifierTermination": {
+          "containerID": "cri-o://38bc1a7017e85ec7312314fea20f04837d5a744d5cbbbe426a4766f02e29ee37",
+          "exitCode": 1,
+          "finishedAt": "2026-11-09T20:02:24Z",
+          "reason": "Error",
+          "startedAt": "2026-11-09T20:02:24Z"
+        }
+      }
+    },
+    "controllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:c408b403f17186aefae0cb052356d98fc710e6c12d4dacda192bdf1982f35fe1",
+    "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:480a7a9df31fd4d02adfb3975db8e132c1899d08b7ed9f880e96b1b68dbb848e"
+  },
+  "productionRestore": {
+    "exit": 0,
+    "command": "helm --kube-context etl7 upgrade --install story14 charts/bootc-volume-populator --namespace bootc-volume-upload -f /tmp/story14-target-values-wire.json --wait --timeout 180s",
+    "revision": 9,
+    "valuesMatch": true,
+    "availableReplicas": 1,
+    "controllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:c408b403f17186aefae0cb052356d98fc710e6c12d4dacda192bdf1982f35fe1",
+    "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:480a7a9df31fd4d02adfb3975db8e132c1899d08b7ed9f880e96b1b68dbb848e",
+    "evidence": [
+      "/tmp/story14-production-restore.log",
+      "/tmp/story14-production-deployment.json",
+      "/tmp/story14-production-observed-values.json",
+      "/tmp/story14-final-records.json"
+    ],
+    "allEightRequestsTerminalAndTemporaryCleanupSettled": true
+  },
+  "implementationReadiness": true,
+  "remaining": "None for the approved Story 1.4 scope; explicit future-story and platform limitations remain recorded.",
+  "finalAcceptance": {
+    "status": "passed",
+    "controllerPrepared": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:71db7ed79fcb22356e789d4c66dfa5ac6ed365724084e53126842a466fd0d212",
+    "valuesFile": "/tmp/story14-target-values-final.json",
+    "controllerPublishedAndAnonymousInspectPassed": true,
+    "installedOnTarget": true,
+    "reason": "Final-pin end-to-end acceptance passed on 2026-11-10.",
+    "localSuitesPassed": true,
+    "humanWalkthrough": "all eight blocks explicitly accepted",
+    "verificationRecord": "docs/story-1.4-final-verification.json",
+    "previousCheckpoint": {
+      "status": "blocked",
+      "controllerPrepared": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:71db7ed79fcb22356e789d4c66dfa5ac6ed365724084e53126842a466fd0d212",
+      "valuesFile": "/tmp/story14-target-values-final.json",
+      "controllerPublishedAndAnonymousInspectPassed": true,
+      "installedOnTarget": false,
+      "reason": "Target API/DNS timeouts prevent fresh final-pin conversion/handoff/boot.",
+      "localSuitesPassed": true,
+      "humanWalkthrough": "pending",
+      "verificationRecord": "docs/story-1.4-final-verification.json"
+    },
+    "request": {
+      "namespace": "bootc-volume-upload-test",
+      "name": "story14-private-final-01",
+      "uid": "7e9c3678-5870-491e-a762-d425c7d5d31f"
+    },
+    "evidenceDirectory": "/tmp/story14-private-final-01",
+    "deploymentRevision": 10,
+    "command": "BOOTC_STORY14_VALUES=/tmp/story14-target-values-final.json BOOTC_STORY14_REQUEST=story14-private-final-01 BOOTC_STORY14_EVIDENCE=/tmp/story14-private-final-01 timeout 6000 make test-story14",
+    "exit": 0,
+    "vmInvocation": {
+      "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+      "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+      "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:480a7a9df31fd4d02adfb3975db8e132c1899d08b7ed9f880e96b1b68dbb848e",
+      "payloadSHA256": "301d13c654356020fc15d57c872ca1a79f056e051be5f641a2ba7ec072ebe922",
+      "serviceAccount": "story14-bootc-worker",
+      "storageClass": "ontap-san",
+      "scratchBytes": 42949672960,
+      "outputBytes": 21474836480,
+      "artifactBytes": 10737418240,
+      "deadlineSeconds": 3600
+    },
+    "trustedResult": {
+      "vm": {
+        "invocationId": "fda4c85a-a5aa-4ab4-a29d-9d2681bc0e35",
+        "payloadSHA256": "301d13c654356020fc15d57c872ca1a79f056e051be5f641a2ba7ec072ebe922",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-9cc54c309741fb7475de79fa7e7add4464b3e92b",
+          "uid": "bbcd5f51-f2ed-42ed-82b4-d6cc876be183"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-9cc54c309741fb7475de79fa7e7add4464b3enbt9f",
+            "uid": "df6e03b1-615c-428d-842a-d0e34f0e5478"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-9cc54c309741fb7475de79fa7e7add4464b3e92b",
+          "uid": "3734680c-acca-42e5-84f8-26b8f2c056a7"
+        },
+        "scratchUid": "e1a9b41a-2764-4ef8-98c5-bc43a20aa205",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 10737418240,
+        "sha256": "b20639e29984d7a82575c3f6b947698d4d3cbab8408f2e12717dc82c119c9843",
+        "writersStoppedAt": "2026-11-10T11:46:30Z"
+      },
+      "attemptSequence": 1,
+      "workerUid": "9f071b2c-2f10-404a-8ef5-b07e4d43e1c2",
+      "sourceUid": "09b4924a-5f2e-4e6d-9325-a9c17128967f",
+      "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "primeUid": "bcb20013-2fd4-45c7-91f5-b20622c6ed71",
+      "pv": {
+        "name": "pvc-bcb20013-2fd4-45c7-91f5-b20622c6ed71",
+        "uid": "8e205190-0e64-4e9d-9f39-1ba86fb58432"
+      },
+      "verified": true,
+      "outcome": "succeeded",
+      "stage": "verifying",
+      "category": "Success",
+      "observedAt": "2026-11-10T11:48:00Z"
+    },
+    "cleanup": {
+      "worker": "complete",
+      "credentials": "complete",
+      "scratch": "complete",
+      "prime": "complete",
+      "finalizer": "complete"
+    },
+    "verifierSCC": "restricted-v2",
+    "verifierSecurityContext": {
+      "fsGroup": 1001350000,
+      "runAsNonRoot": true,
+      "seLinuxOptions": {
+        "level": "s0:c37,c9"
+      },
+      "seccompProfile": {
+        "type": "RuntimeDefault"
+      }
+    },
+    "verifierContainerSecurityContext": {
+      "allowPrivilegeEscalation": false,
+      "capabilities": {
+        "drop": [
+          "ALL"
+        ]
+      },
+      "readOnlyRootFilesystem": true,
+      "runAsUser": 1001350000
+    },
+    "verifierTokenMounted": false,
+    "verifierVolumesReadOnly": true,
+    "externalBoot": {
+      "booted": true,
+      "architecture": "amd64",
+      "firmware": "BIOS",
+      "vmUid": "479f0d91-57ab-4880-a087-4adad0e76c0b",
+      "vmiUid": "7005ad4c-fba3-4d2b-8597-7154b4967579",
+      "pvcUid": "7e9c3678-5870-491e-a762-d425c7d5d31f",
+      "pvUid": "8e205190-0e64-4e9d-9f39-1ba86fb58432",
+      "proof": "serial reached Multi-User System"
+    },
+    "consumerShutdown": {
+      "vmUid": "479f0d91-57ab-4880-a087-4adad0e76c0b",
+      "status": "Stopped",
+      "observedGeneration": 2,
+      "generation": 2,
+      "vmiRemoved": true,
+      "launcherRemoved": true
+    },
+    "privateSourceAnonymousUnauthorized": true
+  }
+}

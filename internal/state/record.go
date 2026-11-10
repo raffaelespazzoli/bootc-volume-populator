@@ -76,6 +76,7 @@ type Invocation struct {
 }
 
 type Attempt struct {
+	VM             *VMRuntime  `json:"vm,omitempty"`
 	Invocation     *Invocation `json:"invocation,omitempty"`
 	Sequence       int         `json:"sequence"`
 	Ordinal        int         `json:"ordinal"`
@@ -88,17 +89,18 @@ type Attempt struct {
 
 // Result is persisted before handoff or successful-worker deletion.
 type Result struct {
-	AttemptSequence int        `json:"attemptSequence"`
-	WorkerUID       string     `json:"workerUid"`
-	SourceUID       string     `json:"sourceUid"`
-	ResolvedDigest  string     `json:"resolvedDigest"`
-	PrimeUID        string     `json:"primeUid"`
-	PV              PVIdentity `json:"pv"`
-	Verified        bool       `json:"verified"`
-	Outcome         string     `json:"outcome"`
-	Stage           string     `json:"stage"`
-	Category        string     `json:"category"`
-	ObservedAt      string     `json:"observedAt"`
+	VM              *VMVerification `json:"vm,omitempty"`
+	AttemptSequence int             `json:"attemptSequence"`
+	WorkerUID       string          `json:"workerUid"`
+	SourceUID       string          `json:"sourceUid"`
+	ResolvedDigest  string          `json:"resolvedDigest"`
+	PrimeUID        string          `json:"primeUid"`
+	PV              PVIdentity      `json:"pv"`
+	Verified        bool            `json:"verified"`
+	Outcome         string          `json:"outcome"`
+	Stage           string          `json:"stage"`
+	Category        string          `json:"category"`
+	ObservedAt      string          `json:"observedAt"`
 }
 
 // Failure preserves the primary error independently of cleanup.
@@ -119,7 +121,7 @@ type Cleanup struct {
 	Finalizer   string `json:"finalizer"`
 }
 
-// Record is the supported single-attempt subset of shared request record v1.
+// Record supports single-attempt v1 Pod and v2 VM request contracts.
 type Record struct {
 	SchemaVersion       int               `json:"schemaVersion"`
 	InstallationID      string            `json:"installationId"`
@@ -192,7 +194,10 @@ func (r *Record) Fail(reason string) {
 
 // Validate rejects records that this restricted tracer cannot safely interpret.
 func (r Record) Validate() error {
-	if r.SchemaVersion != 1 || !regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(r.InstallationID) || !validID(r.Request) || !validID(r.Prime.Identity) || r.Revision < 0 || r.Cycle.Number != 1 || r.Cycle.RetryLimit != 0 || r.Cycle.NextRetryAt != "" || r.Cycle.AttemptsStarted < 0 || r.Cycle.AttemptsStarted > 1 {
+	if err := r.validateVM(); err != nil {
+		return err
+	}
+	if (r.SchemaVersion != 1 && r.SchemaVersion != 2) || !regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(r.InstallationID) || !validID(r.Request) || !validID(r.Prime.Identity) || r.Revision < 0 || r.Cycle.Number != 1 || r.Cycle.RetryLimit != 0 || r.Cycle.NextRetryAt != "" || r.Cycle.AttemptsStarted < 0 || r.Cycle.AttemptsStarted > 1 {
 		return ErrRecovery
 	}
 	if !oneOf(r.Phase, "pending", "in-progress", "failed", "succeeded") || !oneOf(r.Stage, "preflight", "provisioning", "scheduling", "pulling", "converting", "verifying", "binding", "cleanup", "complete") || !oneOf(r.Reason, "Pending", "Provisioning", "Scheduling", "Pulling", "Converting", "Verifying", "Binding", "Succeeded", "InvalidSource", "CredentialUnavailable", "CredentialRejected", "UnsupportedConfiguration", "InsufficientCapacity", "RegistryUnavailable", "StorageUnavailable", "WorkerInterrupted", "ConversionFailed", "OutputVerificationFailed", "RetryExhausted", "ResultInvalid", "StateRecoveryRequired", "CleanupPending", "CleanupRequired") {
@@ -324,6 +329,9 @@ func Decode(data []byte) (Record, error) {
 		}
 	}
 	if json.Unmarshal(data, &r) != nil {
+		return r, ErrRecovery
+	}
+	if r.SchemaVersion == 2 && !requiredVMFields(fields) {
 		return r, ErrRecovery
 	}
 	return r, r.Validate()

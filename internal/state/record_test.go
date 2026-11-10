@@ -32,7 +32,7 @@ func TestReservationSurvivesSerialization(t *testing.T) {
 }
 func TestFailClosedRecords(t *testing.T) {
 	base := New("11111111-1111-1111-1111-111111111111", Identity{"tenant", "claim", "claim-uid"}, Identity{"controller", "prime", "prime-uid"})
-	for _, mutate := range []func(*Record){func(r *Record) { r.SchemaVersion = 2 }, func(r *Record) { r.Cycle.RetryLimit = 3 }, func(r *Record) { r.Phase = "succeeded" }, func(r *Record) { r.Request.UID = "" }, func(r *Record) { r.Cleanup.Prime = "unknown" }, func(r *Record) { r.NextAttemptSequence = 0 }} {
+	for _, mutate := range []func(*Record){func(r *Record) { r.SchemaVersion = 3 }, func(r *Record) { r.Cycle.RetryLimit = 3 }, func(r *Record) { r.Phase = "succeeded" }, func(r *Record) { r.Request.UID = "" }, func(r *Record) { r.Cleanup.Prime = "unknown" }, func(r *Record) { r.NextAttemptSequence = 0 }} {
 		r := base
 		mutate(&r)
 		data, _ := json.Marshal(r)

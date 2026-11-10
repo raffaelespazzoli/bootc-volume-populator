@@ -64,6 +64,8 @@ func (r Resolver) Resolve(ctx context.Context, spec api.BootcImageSpec) (string,
 
 // ResolveWithAuth uses only the selected credential, with redirects disabled.
 func (r Resolver) ResolveWithAuth(ctx context.Context, spec api.BootcImageSpec, auth *credentials.Auth) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
 	named, err := Validate(spec)
 	if err != nil {
 		return "", err
@@ -103,6 +105,14 @@ func (r Resolver) ResolveWithAuth(ctx context.Context, spec api.BootcImageSpec, 
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", errors.New("RegistryUnavailable")
+	}
+	if resp.StatusCode == http.StatusUnauthorized && strings.HasPrefix(strings.ToLower(resp.Header.Get("WWW-Authenticate")), "bearer ") {
+		challenge := resp.Header.Get("WWW-Authenticate")
+		_ = resp.Body.Close()
+		resp, err = bearerRequest(client, req, challenge, reference.Path(named), auth)
+		if err != nil {
+			return "", err
+		}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == 401 || resp.StatusCode == 403 {

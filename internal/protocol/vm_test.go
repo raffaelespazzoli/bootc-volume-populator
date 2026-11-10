@@ -1,0 +1,101 @@
+package protocol
+
+import (
+	"bytes"
+	"encoding/binary"
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func validVMResult() VMResult {
+	return VMResult{SchemaVersion: 2, InvocationID: "12345678-1234-1234-1234-123456789abc", RequestUID: "request-uid", AttemptSequence: 1, SourceDigest: "quay.io/example/source@sha256:" + strings.Repeat("a", 64), PayloadSHA256: strings.Repeat("b", 64), ConverterExitCode: 0, Outcome: "succeeded", Stage: "verifying", Category: "Success", Bytes: 10 * 1024 * 1024 * 1024, SHA256: strings.Repeat("c", 64)}
+}
+func TestVMSlotRejectsPartialCorruptAndInvalid(t *testing.T) {
+	good, err := EncodeVMSlot(validVMResult())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vmMagic) != 16 {
+		t.Fatal("magic must be 16 bytes")
+	}
+	if got, err := DecodeVMSlot(good); err != nil || got != validVMResult() {
+		t.Fatalf("round trip: %+v %v", got, err)
+	}
+	for name, mutate := range map[string]func([]byte) []byte{
+		"partial":        func(b []byte) []byte { return b[:2048] },
+		"empty":          func(b []byte) []byte { return make([]byte, len(b)) },
+		"magic":          func(b []byte) []byte { b[0] ^= 1; return b },
+		"oversize":       func(b []byte) []byte { binary.LittleEndian.PutUint32(b[16:20], 2049); return b },
+		"padding":        func(b []byte) []byte { b[len(b)-1] = 1; return b },
+		"truncated-json": func(b []byte) []byte { binary.LittleEndian.PutUint32(b[16:20], 1); return b },
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := DecodeVMSlot(mutate(bytes.Clone(good))); err == nil {
+				t.Fatal("accepted corrupt slot")
+			}
+		})
+	}
+}
+func TestVMResultRequiresExitAndIdentity(t *testing.T) {
+	data, _ := json.Marshal(validVMResult())
+	for _, key := range []string{"converterExitCode", "requestUid", "attemptSequence", "sourceDigest", "payloadSHA256", "bytes", "sha256"} {
+		t.Run(key, func(t *testing.T) {
+			var fields map[string]json.RawMessage
+			_ = json.Unmarshal(data, &fields)
+			delete(fields, key)
+			bad, _ := json.Marshal(fields)
+			if _, err := DecodeVMResult(bad); err == nil {
+				t.Fatal("accepted missing required field")
+			}
+		})
+	}
+	for name, mutate := range map[string]func(*VMResult){
+		"nonzero-exit":        func(r *VMResult) { r.ConverterExitCode = 1 },
+		"unsupported-version": func(r *VMResult) { r.SchemaVersion = 1 },
+		"unknown-category":    func(r *VMResult) { r.Category = "Other" },
+		"negative-exit":       func(r *VMResult) { r.ConverterExitCode = -1 },
+		"oversize-output":     func(r *VMResult) { r.Bytes = 21 * 1024 * 1024 * 1024 },
+		"unaligned-output":    func(r *VMResult) { r.Bytes++ },
+		"empty-hash":          func(r *VMResult) { r.SHA256 = "" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := validVMResult()
+			mutate(&r)
+			b, _ := json.Marshal(r)
+			if _, err := DecodeVMResult(b); err == nil {
+				t.Fatal("accepted invalid result")
+			}
+		})
+	}
+	duplicate := append([]byte(`{"converterExitCode":1,`), data[1:]...)
+	if _, err := DecodeVMResult(duplicate); err == nil {
+		t.Fatal("accepted duplicate exit")
+	}
+	r := validVMResult()
+	expected := VMExpectation{InvocationID: r.InvocationID, RequestUID: r.RequestUID, AttemptSequence: r.AttemptSequence, SourceDigest: r.SourceDigest, PayloadSHA256: r.PayloadSHA256, ArtifactBytes: r.Bytes}
+	if !r.Matches(expected) {
+		t.Fatal("valid invocation mismatch")
+	}
+	expected.InvocationID = "other"
+	if r.Matches(expected) {
+		t.Fatal("accepted stale invocation")
+	}
+}
+
+func TestVMResultRejectsCaseAliasesAndUnknownKeys(t *testing.T) {
+	good, _ := json.Marshal(validVMResult())
+	contradictory := strings.Replace(string(good), `"converterExitCode":0`, `"converterExitCode":17`, 1)
+	for name, raw := range map[string]string{
+		"exit-case-override":      strings.TrimSuffix(contradictory, "}") + `,"ConverterExitCode":0}`,
+		"unknown-field":           strings.TrimSuffix(string(good), "}") + `,"unexpected":true}`,
+		"alias-without-exact-key": strings.Replace(string(good), `"converterExitCode"`, `"ConverterExitCode"`, 1),
+		"upper-case-outcome":      strings.TrimSuffix(string(good), "}") + `,"OUTCOME":"succeeded"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := DecodeVMResult([]byte(raw)); err == nil {
+				t.Fatal("accepted non-exact v2 wire key")
+			}
+		})
+	}
+}

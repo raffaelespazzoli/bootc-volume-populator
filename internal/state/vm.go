@@ -1,0 +1,140 @@
+package state
+
+import (
+	"encoding/json"
+	"regexp"
+
+	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
+)
+
+// VMInvocation freezes the appliance/payload pair and measured target profile.
+type VMInvocation struct {
+	ApplianceImage  string `json:"applianceImage"`
+	BuilderImage    string `json:"builderImage"`
+	VerifierImage   string `json:"verifierImage"`
+	PayloadSHA256   string `json:"payloadSHA256"`
+	ServiceAccount  string `json:"serviceAccount"`
+	StorageClass    string `json:"storageClass"`
+	ScratchBytes    int64  `json:"scratchBytes"`
+	OutputBytes     int64  `json:"outputBytes"`
+	ArtifactBytes   int64  `json:"artifactBytes"`
+	DeadlineSeconds int    `json:"deadlineSeconds"`
+}
+
+// VMRuntime binds API identities and positive cessation evidence for one invocation.
+type VMRuntime struct {
+	CreateRequestedAt string       `json:"createRequestedAt,omitempty"`
+	StopRequestedAt   string       `json:"stopRequestedAt,omitempty"`
+	InvocationID      string       `json:"invocationId"`
+	Invocation        VMInvocation `json:"invocation"`
+	PayloadSecret     *Identity    `json:"payloadSecret,omitempty"`
+	VMI               *Identity    `json:"vmi,omitempty"`
+	Launchers         []Identity   `json:"launchers,omitempty"`
+	Verifier          *Identity    `json:"verifier,omitempty"`
+	// WritersStoppedAt is set only after exact VMI and all launchers are observed terminal.
+	// Absence alone cannot establish this evidence.
+	WritersStoppedAt string `json:"writersStoppedAt,omitempty"`
+}
+
+// VMVerification retains the independent verifier and writer chain through handoff.
+type VMVerification struct {
+	InvocationID      string     `json:"invocationId"`
+	PayloadSHA256     string     `json:"payloadSHA256"`
+	VMI               Identity   `json:"vmi"`
+	Launchers         []Identity `json:"launchers"`
+	Verifier          Identity   `json:"verifier"`
+	ScratchUID        string     `json:"scratchUid"`
+	ConverterExitCode int        `json:"converterExitCode"`
+	VerifierExitCode  int        `json:"verifierExitCode"`
+	Bytes             int64      `json:"bytes"`
+	SHA256            string     `json:"sha256"`
+	WritersStoppedAt  string     `json:"writersStoppedAt"`
+}
+
+// VMExpectation returns only the already-accepted identities passed to the verifier.
+func (r Record) VMExpectation() protocol.VMExpectation {
+	if r.Attempt == nil || r.Attempt.VM == nil || r.Input == nil {
+		return protocol.VMExpectation{}
+	}
+	v := r.Attempt.VM
+	return protocol.VMExpectation{InvocationID: v.InvocationID, RequestUID: r.Request.UID, AttemptSequence: r.Attempt.Sequence, SourceDigest: r.Input.ResolvedDigest, PayloadSHA256: v.Invocation.PayloadSHA256, ArtifactBytes: v.Invocation.ArtifactBytes}
+}
+
+func (r Record) validateVM() error {
+	if r.SchemaVersion == 1 {
+		if r.Attempt != nil && r.Attempt.VM != nil || r.Result != nil && r.Result.VM != nil {
+			return ErrRecovery
+		}
+		return nil
+	}
+	if r.Attempt == nil {
+		return nil
+	}
+	v := r.Attempt.VM
+	if v == nil || r.Attempt.Invocation != nil || !regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`).MatchString(v.InvocationID) {
+		return ErrRecovery
+	}
+	i := v.Invocation
+	imagePattern := regexp.MustCompile(`^quay\.io/[^\s@]+@sha256:[a-f0-9]{64}$`)
+	if !imagePattern.MatchString(i.ApplianceImage) || !imagePattern.MatchString(i.BuilderImage) || !imagePattern.MatchString(i.VerifierImage) || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(i.PayloadSHA256) || i.ServiceAccount == "" || i.StorageClass != "ontap-san" || i.ScratchBytes != 40*1024*1024*1024 || i.OutputBytes != 20*1024*1024*1024 || i.ArtifactBytes != 10*1024*1024*1024 || i.DeadlineSeconds < 300 || i.DeadlineSeconds > 7200 {
+		return ErrRecovery
+	}
+	for _, id := range []*Identity{v.PayloadSecret, v.VMI, v.Verifier, r.Attempt.Worker, r.Attempt.Scratch} {
+		if id != nil && (!validID(*id) || id.Namespace != r.Prime.Namespace) {
+			return ErrRecovery
+		}
+	}
+	seen := map[string]bool{}
+	for _, id := range v.Launchers {
+		if !validID(id) || id.Namespace != r.Prime.Namespace || seen[id.UID] {
+			return ErrRecovery
+		}
+		seen[id.UID] = true
+	}
+	if (r.Attempt.Worker != nil || v.VMI != nil || len(v.Launchers) > 0 || v.Verifier != nil || v.WritersStoppedAt != "") && v.CreateRequestedAt == "" {
+		return ErrRecovery
+	}
+	if v.CreateRequestedAt != "" && !validTime(v.CreateRequestedAt) || v.StopRequestedAt != "" && (!validTime(v.StopRequestedAt) || r.Attempt.Worker == nil) {
+		return ErrRecovery
+	}
+	if v.VMI != nil && r.Attempt.Worker == nil || len(v.Launchers) > 0 && v.VMI == nil || r.Attempt.Worker != nil && v.PayloadSecret == nil {
+		return ErrRecovery
+	}
+	if v.WritersStoppedAt != "" && (!validTime(v.WritersStoppedAt) || v.VMI == nil || len(v.Launchers) == 0) {
+		return ErrRecovery
+	}
+	if v.Verifier != nil && v.WritersStoppedAt == "" {
+		return ErrRecovery
+	}
+	if r.Result == nil {
+		return nil
+	}
+	x := r.Result.VM
+	if x == nil || v.Verifier == nil || v.VMI == nil || r.Attempt.Scratch == nil || x.InvocationID != v.InvocationID || x.PayloadSHA256 != i.PayloadSHA256 || x.VMI != *v.VMI || x.Verifier != *v.Verifier || x.ScratchUID != r.Attempt.Scratch.UID || x.ConverterExitCode != 0 || x.VerifierExitCode != 0 || x.Bytes != i.ArtifactBytes || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(x.SHA256) || x.WritersStoppedAt != v.WritersStoppedAt || len(x.Launchers) != len(v.Launchers) {
+		return ErrRecovery
+	}
+	for j, id := range x.Launchers {
+		if id != v.Launchers[j] {
+			return ErrRecovery
+		}
+	}
+	return nil
+}
+
+func requiredVMFields(fields map[string]json.RawMessage) bool {
+	raw, ok := fields["attempt"]
+	if !ok {
+		return true
+	}
+	var attempt, vm, invocation map[string]json.RawMessage
+	if json.Unmarshal(raw, &attempt) != nil || !requiredFields(attempt, "vm") || json.Unmarshal(attempt["vm"], &vm) != nil || !requiredFields(vm, "invocationId", "invocation") || json.Unmarshal(vm["invocation"], &invocation) != nil || !requiredFields(invocation, "applianceImage", "builderImage", "verifierImage", "payloadSHA256", "serviceAccount", "storageClass", "scratchBytes", "outputBytes", "artifactBytes", "deadlineSeconds") {
+		return false
+	}
+	if raw, ok = fields["result"]; ok {
+		var result, evidence map[string]json.RawMessage
+		if json.Unmarshal(raw, &result) != nil || !requiredFields(result, "vm") || json.Unmarshal(result["vm"], &evidence) != nil || !requiredFields(evidence, "invocationId", "payloadSHA256", "vmi", "launchers", "verifier", "scratchUid", "converterExitCode", "verifierExitCode", "bytes", "sha256", "writersStoppedAt") {
+			return false
+		}
+	}
+	return true
+}

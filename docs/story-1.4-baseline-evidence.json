@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-09",
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "baselineRevision": "943224f100edd72899354cbfc97c664ac7a2942e",
+  "cleanStart": true,
+  "commands": [
+    {
+      "command": "PATH=\"/tmp/bootc-prototype-tests/bin:$PATH\" GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache timeout 900 make test",
+      "exit": 0,
+      "result": "78 offline prototype tests, formatting gate tests, Go race tests passed"
+    },
+    {
+      "command": "PATH=\"/tmp/bootc-prototype-tests/bin:$PATH\" GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache timeout 900 make fmt-check vet lint generate-check build helm-check",
+      "exit": 2,
+      "result": "fmt-check, vet, lint, generate-check passed; controller Go linker failed with fatal error: fault / SIGBUS in cmd/link/internal/ld.(*dwctxt).writeframes; helm-check not reached"
+    },
+    {
+      "command": "timeout 1200 make --keep-going test-api test-integration test-credentials helm-test",
+      "exit": 124,
+      "result": "API and kind integration passed. Credential cases explicit-json, explicit-legacy, anonymous-private, default-json, denied, missing, invalid and metadata passed. Registry rotation confirmed; overall 1200-second timeout interrupted remaining credential cases. Helm lifecycle not reached."
+    }
+  ],
+  "implementationStarted": false,
+  "repositoryFilesChanged": false,
+  "repair": {
+    "authorization": "User authorized diagnose and repair baseline on 2026-11-09",
+    "result": "Original cache reproduces SIGBUS; fresh cache build and original cache GODEBUG=gocacheverify=1 rebuild pass. Cause limited to stale/corrupt cached build data; origin not established. No source changes.",
+    "commands": [
+      {
+        "command": "GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache timeout 180 make build",
+        "exit": 2,
+        "log": "/tmp/bootc-story14-build-reproduce.log"
+      },
+      {
+        "command": "GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache timeout 600 make build",
+        "exit": 0,
+        "log": "/tmp/bootc-story14-build-fresh-cache.log"
+      },
+      {
+        "command": "GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache GODEBUG=gocacheverify=1 timeout 600 make build",
+        "exit": 0,
+        "log": "/tmp/bootc-story14-cache-verification.log"
+      },
+      {
+        "command": "PATH=\"/tmp/bootc-prototype-tests/bin:$PATH\" GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache timeout 900 make fmt-check vet lint generate-check build test helm-check",
+        "exit": 0,
+        "log": "/tmp/bootc-story14-baseline-repaired-static.log"
+      },
+      {
+        "command": "timeout 3600 make test-credentials",
+        "exit": 0,
+        "log": "/tmp/bootc-story14-baseline-credentials.log",
+        "result": "Full matrix passed; ordinary configuration restored. Existing per-case deadlines unchanged."
+      },
+      {
+        "command": "timeout 1800 make test-api test-integration helm-test",
+        "exit": 0,
+        "log": "/tmp/bootc-story14-baseline-lifecycle.log",
+        "result": "API, fresh kind handoff/readback/denial/status-forgery checks and Helm upgrade/uninstall retention/reinstall adoption passed."
+      }
+    ],
+    "status": "all baseline gates passed before planning"
+  },
+  "snapshotScope": "Baseline execution only; story/plan/reporting files were created afterward."
+}

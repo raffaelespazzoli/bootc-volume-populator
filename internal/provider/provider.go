@@ -1,4 +1,4 @@
-// Package provider connects the fixture worker to the unmodified volume-populator library.
+// Package provider connects fixture and VM workers to the unmodified volume-populator library.
 package provider
 
 import (
@@ -20,12 +20,16 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/uuid"
+	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 )
 
 // Provider serializes callbacks and final-binding/cleanup observations per request.
 // A cluster Lease serializes controller instances; CAS protects persisted transitions.
 type Provider struct {
+	VMClient                                        dynamic.Interface
+	VMConfig                                        *state.VMInvocation
 	Client                                          kubernetes.Interface
 	Store                                           state.Store
 	WorkerImage, WorkerServiceAccount, StorageClass string
@@ -67,6 +71,10 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 	if err != nil {
 		return safe(err)
 	}
+	// A v2 request requires the VM API adapter, including after controller reinstall.
+	if r.SchemaVersion == 2 && p.VMClient == nil {
+		return state.ErrRecovery
+	}
 	if r.Result == nil && r.InputObservation != nil && r.InputObservation.Credential.State != "anonymous" && r.InputObservation.CheckKey(p.CredentialKey) != nil {
 		return state.ErrRecovery
 	}
@@ -81,7 +89,12 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		if err := r.Reserve(); err != nil {
 			return err
 		}
-		r.Attempt.Invocation = &state.Invocation{Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass, InsecureRegistry: p.Resolver.Insecure}
+		if p.VMConfig != nil {
+			r.SchemaVersion = 2
+			r.Attempt.VM = &state.VMRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.VMConfig}
+		} else {
+			r.Attempt.Invocation = &state.Invocation{Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass, InsecureRegistry: p.Resolver.Insecure}
+		}
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return safe(err)
 		}
@@ -90,7 +103,7 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 			return safe(err)
 		}
 	}
-	if r.Attempt.Invocation == nil {
+	if r.Attempt.Invocation == nil && r.Attempt.VM == nil {
 		return state.ErrRecovery
 	}
 	var selected *corev1.Secret
@@ -100,7 +113,7 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		if params.Unstructured == nil || runtime.DefaultUnstructuredConverter.FromUnstructured(params.Unstructured.Object, &input) != nil || input.Namespace != claim.Namespace || input.UID == "" {
 			reason = "InvalidSource"
 		}
-		if reason == "" && !p.storageAllowed(claim, prime, params) {
+		if reason == "" && !p.storageAllowed(claim, prime, params, r) {
 			reason = "UnsupportedConfiguration"
 		}
 		if reason == "" {
@@ -171,6 +184,9 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 	if identity(liveScratch) != *r.Attempt.Scratch || liveScratch.DeletionTimestamp != nil || !p.scratchMatches(liveScratch, p.scratch(r)) {
 		return state.ErrRecovery
 	}
+	if r.SchemaVersion == 2 {
+		return p.ensureVM(ctx, cm, r)
+	}
 	desired := worker.Pod(r, p.WorkerImage, p.WorkerServiceAccount)
 	pod, e := p.Client.CoreV1().Pods(p.Store.Namespace).Get(ctx, desired.Name, metav1.GetOptions{})
 	if apierrors.IsNotFound(e) {
@@ -202,9 +218,27 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 	return p.project(ctx, r)
 }
 
-func (p *Provider) storageAllowed(claim, prime *corev1.PersistentVolumeClaim, params machinery.PopulatorParams) bool {
-	if params.StorageClass == nil || params.StorageClass.Name != p.StorageClass || claim.Spec.StorageClassName == nil || *claim.Spec.StorageClassName != p.StorageClass || prime.Spec.StorageClassName == nil || *prime.Spec.StorageClassName != p.StorageClass {
+func (p *Provider) storageAllowed(claim, prime *corev1.PersistentVolumeClaim, params machinery.PopulatorParams, records ...state.Record) bool {
+	class, useVM := p.StorageClass, p.VMConfig != nil
+	if len(records) > 0 {
+		r := records[0]
+		useVM = r.SchemaVersion == 2
+		if r.Attempt != nil {
+			if r.Attempt.VM != nil {
+				class = r.Attempt.VM.Invocation.StorageClass
+			} else if r.Attempt.Invocation != nil {
+				class = r.Attempt.Invocation.StorageClass
+			}
+		}
+	}
+
+	if params.StorageClass == nil || params.StorageClass.Name != class || claim.Spec.StorageClassName == nil || *claim.Spec.StorageClassName != class || prime.Spec.StorageClassName == nil || *prime.Spec.StorageClassName != class {
 		return false
+	}
+	if useVM {
+		size := claim.Spec.Resources.Requests[corev1.ResourceStorage]
+		primeSize := prime.Spec.Resources.Requests[corev1.ResourceStorage]
+		return claim.Spec.VolumeMode != nil && *claim.Spec.VolumeMode == corev1.PersistentVolumeBlock && prime.Spec.VolumeMode != nil && *prime.Spec.VolumeMode == corev1.PersistentVolumeBlock && len(claim.Spec.AccessModes) == 1 && claim.Spec.AccessModes[0] == corev1.ReadWriteOnce && len(prime.Spec.AccessModes) == 1 && prime.Spec.AccessModes[0] == corev1.ReadWriteOnce && size.Cmp(resource.MustParse("20Gi")) == 0 && primeSize.Cmp(resource.MustParse("20Gi")) == 0 && params.StorageClass.VolumeBindingMode != nil && string(*params.StorageClass.VolumeBindingMode) == "Immediate"
 	}
 	if claim.Spec.VolumeMode != nil && *claim.Spec.VolumeMode != corev1.PersistentVolumeFilesystem {
 		return false
@@ -216,7 +250,7 @@ func (p *Provider) storageAllowed(claim, prime *corev1.PersistentVolumeClaim, pa
 	return size.Cmp(resource.MustParse("1Gi")) == 0
 }
 func (p *Provider) scratchMatches(actual, desired *corev1.PersistentVolumeClaim) bool {
-	if actual.Name != desired.Name || actual.Namespace != desired.Namespace || len(actual.OwnerReferences) != 0 || actual.Spec.StorageClassName == nil || desired.Spec.StorageClassName == nil || *actual.Spec.StorageClassName != *desired.Spec.StorageClassName || len(actual.Spec.AccessModes) != 1 || actual.Spec.AccessModes[0] != corev1.ReadWriteOnce || actual.Spec.VolumeMode != nil && *actual.Spec.VolumeMode != corev1.PersistentVolumeFilesystem {
+	if actual.Name != desired.Name || actual.Namespace != desired.Namespace || len(actual.OwnerReferences) != 0 || actual.Spec.StorageClassName == nil || desired.Spec.StorageClassName == nil || *actual.Spec.StorageClassName != *desired.Spec.StorageClassName || len(actual.Spec.AccessModes) != 1 || actual.Spec.AccessModes[0] != corev1.ReadWriteOnce || !sameVolumeMode(actual.Spec.VolumeMode, desired.Spec.VolumeMode) {
 		return false
 	}
 	for k, v := range desired.Labels {
@@ -230,7 +264,8 @@ func (p *Provider) scratchMatches(actual, desired *corev1.PersistentVolumeClaim)
 		}
 	}
 	q := actual.Spec.Resources.Requests[corev1.ResourceStorage]
-	return q.Cmp(resource.MustParse("1Gi")) == 0 && actual.Spec.DataSource == nil && actual.Spec.DataSourceRef == nil
+	want := desired.Spec.Resources.Requests[corev1.ResourceStorage]
+	return q.Cmp(want) == 0 && actual.Spec.DataSource == nil && actual.Spec.DataSourceRef == nil
 }
 func (p *Provider) current(ctx context.Context, params machinery.PopulatorParams) (*corev1.PersistentVolumeClaim, *corev1.PersistentVolumeClaim, error) {
 	if params.Pvc == nil || params.PvcPrime == nil || params.Pvc.Namespace == p.Store.Namespace || params.PvcPrime.Namespace != p.Store.Namespace {
@@ -259,6 +294,13 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 	cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
 	if err != nil {
 		return false, safe(err)
+	}
+	if r.SchemaVersion == 2 {
+		if r.Phase == "failed" {
+			return false, errors.New(r.Reason)
+		}
+		done, err := p.completeVM(ctx, cm, r)
+		return done, p.reportVMError(ctx, r, err)
 	}
 	if r.Phase == "failed" {
 		return false, errors.New(r.Reason)
@@ -404,7 +446,7 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 		if r.Phase == "failed" {
 			eventType = corev1.EventTypeWarning
 		}
-		_, err = p.Client.CoreV1().Events(copy.Namespace).Create(ctx, &corev1.Event{ObjectMeta: metav1.ObjectMeta{GenerateName: "bootc-", Namespace: copy.Namespace}, InvolvedObject: corev1.ObjectReference{APIVersion: "v1", Kind: "PersistentVolumeClaim", Namespace: copy.Namespace, Name: copy.Name, UID: copy.UID}, Reason: r.Reason, Message: "Simulated fixture population: " + r.Reason, Type: eventType, Source: corev1.EventSource{Component: "bootc-volume-populator"}, FirstTimestamp: now, LastTimestamp: now, Count: 1}, metav1.CreateOptions{})
+		_, err = p.Client.CoreV1().Events(copy.Namespace).Create(ctx, &corev1.Event{ObjectMeta: metav1.ObjectMeta{GenerateName: "bootc-", Namespace: copy.Namespace}, InvolvedObject: corev1.ObjectReference{APIVersion: "v1", Kind: "PersistentVolumeClaim", Namespace: copy.Namespace, Name: copy.Name, UID: copy.UID}, Reason: r.Reason, Message: populationMessage(r), Type: eventType, Source: corev1.EventSource{Component: "bootc-volume-populator"}, FirstTimestamp: now, LastTimestamp: now, Count: 1}, metav1.CreateOptions{})
 	}
 	return safe(err)
 }
@@ -422,6 +464,10 @@ func (p *Provider) Cleanup(ctx context.Context, params machinery.PopulatorParams
 	return p.cleanup(ctx, cm, r)
 }
 func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Record) error {
+	if r.SchemaVersion == 2 {
+		err := p.cleanupVM(ctx, cm, r)
+		return p.reportVMError(ctx, r, err)
+	}
 	if r.Attempt == nil || (r.Cleanup.Worker == "complete" && r.Cleanup.Scratch == "complete" && (r.Cleanup.Credentials == "complete" || r.Cleanup.Credentials == "not-created")) {
 		return nil
 	}
@@ -499,4 +545,21 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 
 func (p *Provider) lockRequest(request state.Identity) func() {
 	return p.locks.lock(state.Name("request", p.Store.InstallationID, request.Namespace, request.UID, 0))
+}
+
+func sameVolumeMode(a, b *corev1.PersistentVolumeMode) bool {
+	av, bv := corev1.PersistentVolumeFilesystem, corev1.PersistentVolumeFilesystem
+	if a != nil {
+		av = *a
+	}
+	if b != nil {
+		bv = *b
+	}
+	return av == bv
+}
+func populationMessage(r state.Record) string {
+	if r.SchemaVersion == 2 {
+		return "VM population: " + r.Reason
+	}
+	return "Simulated fixture population: " + r.Reason
 }

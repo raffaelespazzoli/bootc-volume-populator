@@ -56,6 +56,25 @@
         "image": {
           "type": "string",
           "pattern": "^.+@sha256:[0-9a-f]{64}$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "fixture",
+            "vm"
+          ]
+        },
+        "applianceImage": {
+          "type": "string",
+          "pattern": "^$|^quay\\.io/[^\\s@]+@sha256:[0-9a-f]{64}$"
+        },
+        "builderImage": {
+          "type": "string",
+          "pattern": "^$|^quay\\.io/[^\\s@]+@sha256:[0-9a-f]{64}$"
+        },
+        "verifierImage": {
+          "type": "string",
+          "pattern": "^$|^quay\\.io/[^\\s@]+@sha256:[0-9a-f]{64}$"
         }
       }
     },
@@ -96,5 +115,55 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "worker": {
+            "properties": {
+              "mode": {
+                "const": "vm"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "worker": {
+            "properties": {
+              "applianceImage": {
+                "minLength": 1
+              },
+              "builderImage": {
+                "minLength": 1
+              },
+              "verifierImage": {
+                "minLength": 1
+              }
+            },
+            "required": [
+              "applianceImage",
+              "builderImage",
+              "verifierImage"
+            ]
+          },
+          "storageClassName": {
+            "const": "ontap-san"
+          },
+          "fixture": {
+            "properties": {
+              "insecureRegistry": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

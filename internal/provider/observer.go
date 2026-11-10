@@ -199,6 +199,11 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 			return e
 		}
 	}
+	if r.SchemaVersion == 2 && r.Phase != "failed" && r.Result == nil {
+		if expired, e := p.expireVM(ctx, cm, r); expired || e != nil {
+			return p.reportVMError(ctx, r, e)
+		}
+	}
 	projectionErr := p.project(ctx, r)
 	if r.Phase == "failed" || r.Phase == "succeeded" {
 		// Tenant status delivery cannot gate cleanup of trusted owned resources.

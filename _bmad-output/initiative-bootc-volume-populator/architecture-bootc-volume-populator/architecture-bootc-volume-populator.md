@@ -254,3 +254,7 @@ flowchart TB
 
 - R2-3/R2-4 user approvals, 2026-11-02: conditional internal ConfigMap, conservative reconstruction, structured outcome, request-lifetime record retention, safe provider cleanup and operator intervention; subsequently selected unmodified-library option 2.
 - Static source verification: [lib-volume-populator v3.2.0 controller](https://github.com/kubernetes-csi/lib-volume-populator/blob/v3.2.0/populator-machinery/controller.go), datasource/storage preconditions at 615–710, population early returns at 809–830, and library cleanup ordering at 979–1008. This is design evidence, not a runtime test result.
+
+## Story 1.4 implementation contract — 2026-11-09
+
+The approved [VM contracts v2](vm-contracts-v2.md) define the initial Block/RWO 20Gi output and 40Gi scratch profile, separate bounded scratch result slot, selected Secret virtiofs transport, VM/VMI/launcher/verifier identities, independent restricted read-only verification and retained PV-binding evidence. They supersede Pod-only transport for new v2 requests while preserving v1 fixture records and completed output. Defaults remain directly mounted and may rotate; explicit credentials use authorized filtered copies. Real Filesystem support remains Story 1.5 work. Contract publication and the Block-read probe do not establish appliance, private conversion, handoff or consumer-boot acceptance.

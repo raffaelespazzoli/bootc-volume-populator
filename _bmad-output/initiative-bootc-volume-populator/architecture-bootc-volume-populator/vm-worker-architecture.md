@@ -48,3 +48,7 @@ Before production integration:
 - Resolve Block versus Filesystem prime mapping and prove lib-volume-populator handoff, interruption/retry safety, consumer boot, and remaining release gates. Keep the prior unrelated Helm lifecycle failure recorded until resolved.
 
 This record changes the selected architecture. It does not claim the worker appliance has already been built or the production controller refactored.
+
+## Story 1.4 implementation contract — 2026-11-09
+
+The approved [VM contracts v2](vm-contracts-v2.md) define the initial Block/RWO 20Gi output and 40Gi scratch profile, separate bounded scratch result slot, selected Secret virtiofs transport, VM/VMI/launcher/verifier identities, independent restricted read-only verification and retained PV-binding evidence. They supersede Pod-only transport for new v2 requests while preserving v1 fixture records and completed output. Defaults remain directly mounted and may rotate; explicit credentials use authorized filtered copies. Real Filesystem support remains Story 1.5 work. Contract publication and the Block-read probe do not establish appliance, private conversion, handoff or consumer-boot acceptance.

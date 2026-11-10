@@ -11,6 +11,10 @@ controller:
     limits: {cpu: 500m, memory: 256Mi}
 worker:
   image: ""
+  mode: fixture
+  applianceImage: ""
+  builderImage: ""
+  verifierImage: ""
 fixture:
   image: ""
   insecureRegistry: false

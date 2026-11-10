@@ -36,3 +36,8 @@ helm-test:
 
 test-credentials:
 	./test/integration/credentials.sh
+
+# Explicit target acceptance; requires pinned values, fresh request/evidence and etl7 access.
+.PHONY: test-story14
+test-story14:
+	./test/prototype/story14/run.sh

@@ -1,4 +1,4 @@
-// The controller runs the real provider machinery with the restricted simulated fixture adapter.
+// The controller runs provider machinery with explicitly selected fixture or VM workers.
 package main
 
 import (
@@ -15,18 +15,26 @@ import (
 	"github.com/redhat-cop/bootc-volume-populator/internal/provider"
 	"github.com/redhat-cop/bootc-volume-populator/internal/source"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
+	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/leaderelection"
 	"k8s.io/client-go/tools/leaderelection/resourcelock"
+	"k8s.io/client-go/util/flowcontrol"
+	"k8s.io/client-go/util/workqueue"
 	"k8s.io/klog/v2"
 	ctrl "sigs.k8s.io/controller-runtime"
 )
 
 func main() {
 	ctrl.SetLogger(klog.NewKlogr())
+	mode := flag.String("worker-mode", "fixture", "fixture or vm")
+	appliance := flag.String("vm-appliance-image", "", "digest-pinned public containerDisk")
+	builderImage := flag.String("builder-image", "", "digest-pinned inner Image Builder")
+	verifierImage := flag.String("verifier-image", "", "digest-pinned independent verifier")
 	namespace := flag.String("namespace", "", "protected controller namespace")
 	installation := flag.String("installation-id", "", "stable administrator UUID")
 	image := flag.String("worker-image", "", "digest-pinned fixture worker")
@@ -63,6 +71,11 @@ func main() {
 	if err != nil {
 		log.Fatal("UnsupportedConfiguration")
 	}
+	// Recovery and population share this bounded budget. The client-go default
+	// of five requests/second lets retained-request startup reads starve new
+	// population callbacks. Sharing one limiter also bounds typed/dynamic clients.
+	cfg.QPS, cfg.Burst = 20, 40
+	cfg.RateLimiter = flowcontrol.NewTokenBucketRateLimiter(cfg.QPS, cfg.Burst)
 	client, err := kubernetes.NewForConfig(cfg)
 	if err != nil {
 		log.Fatal("UnsupportedConfiguration")
@@ -80,6 +93,19 @@ func main() {
 		log.Fatal("UnsupportedConfiguration")
 	}
 	p := &provider.Provider{Client: client, Store: state.Store{Client: client, Namespace: *namespace, InstallationID: *installation}, WorkerImage: *image, WorkerServiceAccount: *workerSA, StorageClass: *storage, SourcePullSecretName: *defaultSecret, CredentialKey: fingerprintKey, Resolver: source.Resolver{AllowedImage: *allowed, Insecure: *insecure}}
+	if *mode == "vm" {
+		if *storage != "ontap-san" || *insecure || !vmImagePinsValid(*appliance, *builderImage, *verifierImage) {
+			log.Fatal("UnsupportedConfiguration")
+		}
+		vmClient, err := dynamic.NewForConfig(cfg)
+		if err != nil {
+			log.Fatal("UnsupportedConfiguration")
+		}
+		p.VMClient = vmClient
+		p.VMConfig = &state.VMInvocation{ApplianceImage: *appliance, BuilderImage: *builderImage, VerifierImage: *verifierImage, PayloadSHA256: worker.PayloadSHA256(), ServiceAccount: *workerSA, StorageClass: *storage, ScratchBytes: 40 * 1024 * 1024 * 1024, OutputBytes: 20 * 1024 * 1024 * 1024, ArtifactBytes: 10 * 1024 * 1024 * 1024, DeadlineSeconds: 3600}
+	} else if *mode != "fixture" {
+		log.Fatal("UnsupportedConfiguration")
+	}
 	lock := &resourcelock.LeaseLock{LeaseMeta: metav1.ObjectMeta{Name: "bootc-populator-" + *installation, Namespace: *namespace}, Client: client.CoordinationV1(), LockConfig: resourcelock.ResourceLockConfig{Identity: hostname}}
 	leaderelection.RunOrDie(context.Background(), leaderelection.LeaderElectionConfig{Lock: lock, LeaseDuration: 30 * time.Second, RenewDeadline: 20 * time.Second, RetryPeriod: 5 * time.Second, ReleaseOnCancel: false, Callbacks: leaderelection.LeaderCallbacks{
 		OnStartedLeading: func(ctx context.Context) {
@@ -92,8 +118,35 @@ func main() {
 					log.Fatal("ObserverStopped")
 				}
 			}()
-			machinery.RunControllerWithConfig(machinery.VolumePopulatorConfig{Namespace: *namespace, Prefix: "bootc-volume-populator.redhat-cop.com", Gk: schema.GroupKind{Group: api.GroupVersion.Group, Kind: "BootcImage"}, Gvr: api.GroupVersion.WithResource("bootcimages"), ProviderFunctionConfig: p.Callbacks()})
+			var queue workqueue.TypedRateLimitingInterface[any]
+			if limiter := populationLimiter(*mode); limiter != nil {
+				queue = workqueue.NewTypedRateLimitingQueue(limiter)
+			}
+			machinery.RunControllerWithConfig(machinery.VolumePopulatorConfig{Namespace: *namespace, Prefix: "bootc-volume-populator.redhat-cop.com", Gk: schema.GroupKind{Group: api.GroupVersion.Group, Kind: "BootcImage"}, Gvr: api.GroupVersion.WithResource("bootcimages"), ProviderFunctionConfig: p.Callbacks(), Workqueue: queue})
 		},
 		OnStoppedLeading: func() { os.Exit(1) },
 	}})
+}
+
+// vmImagePinsValid applies the VM record's accepted registry contract before
+// starting either reconciler, so unsupported pins cannot strand new requests.
+func vmImagePinsValid(images ...string) bool {
+	pattern := regexp.MustCompile(`^quay\.io/[^\s@]+@sha256:[a-f0-9]{64}$`)
+	for _, image := range images {
+		if !pattern.MatchString(image) {
+			return false
+		}
+	}
+	return true
+}
+
+// populationLimiter bounds VM reconciliation polling because lib v3.2.0 also
+// rate-limits an ordinary incomplete callback. It never grants a new conversion
+// attempt; the durable retry policy remains authoritative. Fixture mode retains
+// the library's default queue.
+func populationLimiter(mode string) workqueue.TypedRateLimiter[any] {
+	if mode != "vm" {
+		return nil
+	}
+	return workqueue.NewTypedItemExponentialFailureRateLimiter[any](time.Second, 30*time.Second)
 }

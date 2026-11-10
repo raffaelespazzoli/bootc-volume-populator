@@ -1,0 +1,17 @@
+# Fedora 44 bootc source retained by Story 1.2; amd64 build only.
+# Original upstream index is now unavailable. This project source adds only labels.
+FROM quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606
+# The full installed package closure is fixed to the accepted appliance inventory.
+# Mutable repositories may become unavailable; dependency drift must fail the build.
+COPY build/worker-appliance/packages.lock /usr/share/bootc-populator/packages.lock
+RUN dnf install -y cloud-init-26.1-1.fc44.noarch && \
+    dnf clean all && \
+    mkdir -p /usr/share/bootc-populator && \
+    rpm -qa | LC_ALL=C sort > /usr/share/bootc-populator/packages.txt && \
+    diff -u /usr/share/bootc-populator/packages.lock /usr/share/bootc-populator/packages.txt && \
+    systemctl enable cloud-init-local.service cloud-init-main.service cloud-config.service cloud-final.service && \
+    bootc container lint
+LABEL org.opencontainers.image.title="Bootc Volume Populator Fedora worker appliance"
+LABEL bootc-volume-populator.redhat-cop.com.payload-contract="2"
+# Cloud-init supplies versioned non-secret payloads. Registry credentials are
+# attached at runtime by Secret virtiofs and are never included in this image.

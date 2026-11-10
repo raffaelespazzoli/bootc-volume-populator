@@ -1,0 +1,122 @@
+{
+  "recordedAt": "2026-11-09T21:01:07.960147+00:00",
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "baselineRevision": "943224f100edd72899354cbfc97c664ac7a2942e",
+  "ordering": "All final suites and target acceptance passed after the last automated-review fix; all eight human walkthrough blocks accepted with no further implementation changes; source snapshot revalidated at completion.",
+  "commands": [
+    {
+      "command": "PATH=\"/tmp/bootc-prototype-tests/bin:$PATH\" GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=\"$PWD/bin/.story14-gocache\" GOTMPDIR=\"$PWD/bin/.story14-go-tmp\" timeout 900 make fmt-check vet lint generate-check build test helm-check",
+      "exit": 0,
+      "log": "/tmp/story14-final-static-loop1.log",
+      "result": "Formatting, vet/lint, generated consistency, build, 96 Python tests, Go race suite and Helm lint/render passed."
+    },
+    {
+      "command": "PATH=\"/tmp/bootc-prototype-tests/bin:$PATH\" GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=\"$PWD/bin/.story14-gocache\" GOTMPDIR=\"$PWD/bin/.story14-go-tmp\" timeout 600 hack/kind/build-images.sh",
+      "exit": 0,
+      "log": "/tmp/story14-final-kind-images-loop1.log",
+      "result": "Refreshed pinned controller/fixture images in the existing isolated kind registry."
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=\"$PWD/bin/.story14-gocache\" GOTMPDIR=\"$PWD/bin/.story14-go-tmp\" CGO_ENABLED=0 timeout 180 go build -trimpath -o bin/controller ./cmd/controller",
+      "exit": 0,
+      "log": "/tmp/story14-final-controller-compile.log"
+    },
+    {
+      "command": "timeout 240 podman build --pull=missing -f Dockerfile -t quay.io/raffaelespazzoli/bootc-volume-upload-controller:story14-review-final .",
+      "exit": 0,
+      "log": "/tmp/story14-final-controller-image.log"
+    },
+    {
+      "command": "timeout 300 podman push --digestfile /tmp/story14-final-controller-digest quay.io/raffaelespazzoli/bootc-volume-upload-controller:story14-review-final",
+      "exit": 0,
+      "log": "/tmp/story14-final-controller-push.log"
+    },
+    {
+      "command": "timeout 60 skopeo inspect --no-creds --format '{{.Digest}}' docker://quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:71db7ed79fcb22356e789d4c66dfa5ac6ed365724084e53126842a466fd0d212",
+      "exit": 0,
+      "log": "/tmp/story14-final-controller-anonymous.txt",
+      "result": "Anonymous digest matches the published controller."
+    },
+    {
+      "command": "timeout 40 oc --context etl7 --request-timeout=20s -n bootc-volume-upload get --raw /readyz",
+      "exit": 1,
+      "log": "/tmp/story14-final-target-ready-recheck.log",
+      "result": "Target API timed out; no cluster mutation."
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=\"$PWD/bin/.story14-gocache\" GOTMPDIR=\"$PWD/bin/.story14-go-tmp\" timeout 120 go run ./bin/story14-record-check",
+      "exit": 0,
+      "log": "/tmp/story14-final-record-compatibility.log",
+      "result": "All eight captured target records decode with final state validation; offline compatibility only. Temporary helper removed from workspace after execution; source retained at /tmp/story14-final-record-check.go."
+    },
+    {
+      "command": "PATH=\"/tmp/bootc-prototype-tests/bin:$PATH\" GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=\"$PWD/bin/.story14-gocache\" GOTMPDIR=\"$PWD/bin/.story14-go-tmp\" timeout 2400 make test-api test-integration test-credentials helm-test",
+      "exit": 0,
+      "log": "/tmp/story14-final-integration-loop1.log",
+      "result": "API validation, simulated kind handoff/readback/denial, all 12 credential cases, rotation/restart/cleanup/canary checks, Helm upgrade/uninstall retention/reinstall passed."
+    },
+    {
+      "command": "timeout 40 oc --context etl7 --request-timeout=20s -n bootc-volume-upload get --raw /readyz",
+      "exit": 1,
+      "log": "/tmp/story14-final-target-ready-last.log",
+      "result": "Final readiness retry timed out; no target mutations."
+    },
+    {
+      "command": "BOOTC_STORY14_VALUES=/tmp/story14-target-values-final.json BOOTC_STORY14_REQUEST=story14-private-final-01 BOOTC_STORY14_EVIDENCE=/tmp/story14-private-final-01 timeout 6000 make test-story14",
+      "exit": 0,
+      "log": "/tmp/story14-private-final-01.log",
+      "result": "Final-pin real private conversion, independent restricted verifier, original PVC/PV handoff, temporary cleanup, external amd64 BIOS boot and observed shutdown passed."
+    }
+  ],
+  "complete": true,
+  "pending": [],
+  "preparedTargetController": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:71db7ed79fcb22356e789d4c66dfa5ac6ed365724084e53126842a466fd0d212",
+  "preparedValues": "/tmp/story14-target-values-final.json",
+  "testedSourceSnapshotSHA256": "42f546003e4487bec4fed4ad7b5f86c32be00bcc1be51f49896fc3ba75286db6",
+  "sourceSnapshotDefinition": "Sorted tracked and untracked API/cmd/internal/chart/config/test/hack/build files, Go manifests, Dockerfiles, Makefile and .dockerignore; path NUL content NUL.",
+  "localSuitesPassed": true,
+  "status": "built",
+  "gitHead": "943224f100edd72899354cbfc97c664ac7a2942e",
+  "uncommitted": true,
+  "audit": {
+    "frozenApprovedBlockUnchanged": true,
+    "headUnchanged": true,
+    "gitDiffCheckExit": 0,
+    "storyRecordUpdated": true,
+    "planStatus": "built",
+    "gitCommitOrPushPerformed": false,
+    "testedSourceUnchanged": true,
+    "sprintMirrorValidatedAgainstFreshBoard": true,
+    "humanWalkthroughBlocksAccepted": 8,
+    "changedFileInventoryMatchesGit": true
+  },
+  "resume": {
+    "date": "2026-11-10",
+    "userAuthorizedContinuation": true,
+    "targetReadinessExit": 0,
+    "reviewedSourceUnchanged": true,
+    "priorRequestsTerminalAndClean": 8,
+    "targetRequest": "story14-private-final-01",
+    "evidenceDirectory": "/tmp/story14-private-final-01",
+    "controllerDeploymentRevision": 10,
+    "controllerAvailable": true,
+    "privateSourceAnonymousUnauthorized": true,
+    "acceptanceStatus": "passed",
+    "acceptanceExit": 0,
+    "finalAudit": {
+      "sourceSnapshotMatches": true,
+      "gitHeadUnchanged": true,
+      "diffCheckExit": 0,
+      "sprintMirrorMatchesFreshBoard": true,
+      "humanWalkthrough": "all eight blocks explicitly accepted"
+    }
+  },
+  "completedAt": "2026-11-10T12:20:20.486771+00:00",
+  "commitPreparation": {
+    "userAuthorized": true,
+    "change": "Removed one trailing blank line from hack/worker-appliance/export.py; no behavior change.",
+    "sourceSnapshotSHA256": "ba1e1cca26b4063af8ef8c0d336f8b9e64853c23b270b1715d3c7de2530ba68e",
+    "testsRerun": false,
+    "reason": "Only end-of-file whitespace changed after reviewed and tested snapshot."
+  }
+}

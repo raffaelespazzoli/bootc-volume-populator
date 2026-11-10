@@ -19,6 +19,7 @@ def load(name, filename):
     return module
 h = load('vm_experiment', 'hack/prototype/vm/experiment.py')
 g = load('disk_guard', 'hack/prototype/vm/disk-guard.py')
+production_guard = load('production_disk_guard', 'internal/worker/payload/disk_guard.py')
 
 class Safety(unittest.TestCase):
     def setUp(self):
@@ -29,18 +30,24 @@ class Safety(unittest.TestCase):
                          ro=False, mountpoints=[None], fstype=None)
         self.result = dict(schemaVersion=1, runId=self.args.run_id, source=self.args.source, worker=self.args.worker,
                            exitCode=0, bytes=1048576, sha256='c'*64)
-    def select(self, disks):
-        return g.select(dict(blockdevices=disks), 'scratch-12345678', 42949672960)
+    def select(self, disks, guard=g):
+        return guard.select(dict(blockdevices=disks), 'scratch-12345678', 42949672960)
     def test_fresh_disk(self):
-        self.assertEqual(self.select([self.disk]), '/dev/vdb')
+        for guard in (g, production_guard):
+            with self.subTest(guard=guard.__name__):
+                self.assertEqual(self.select([self.disk], guard), '/dev/vdb')
     def test_disk_refusals(self):
-        for changes in [dict(children=[dict(mountpoints=['/'])]), dict(mountpoints=['/']), dict(fstype='xfs'),
-                        dict(ro=True), dict(type='part'), dict(size=1), dict(path='/dev/sda')]:
-            with self.subTest(changes=changes), self.assertRaises(ValueError):
-                self.select([dict(self.disk, **changes)])
+        for guard in (g, production_guard):
+            for changes in [dict(children=[dict(mountpoints=['/'])]), dict(mountpoints=['/']), dict(fstype='xfs'),
+                            dict(ro=True), dict(type='part'), dict(size=1), dict(path='/dev/sda'),
+                            dict(path='/dev/vdb1'), dict(serial='root'), dict(path='/dev/vd../sda')]:
+                with self.subTest(guard=guard.__name__, changes=changes), self.assertRaises(ValueError):
+                    self.select([dict(self.disk, **changes)], guard)
     def test_missing_and_duplicate(self):
-        for disks in [[], [self.disk, self.disk]]:
-            with self.assertRaises(ValueError): self.select(disks)
+        for guard in (g, production_guard):
+            for disks in [[], [self.disk, self.disk], [self.disk, dict(children=[self.disk])]]:
+                with self.subTest(guard=guard.__name__, disks=disks), self.assertRaises(ValueError):
+                    self.select(disks, guard)
     def test_pins_context_and_bounds(self):
         for attr, value in [('context','other'), ('source','fedora:44'), ('worker','quay.io/other@sha256:'+'a'*64),
                             ('run_id','not-a-uuid'), ('build_seconds',0)]:
