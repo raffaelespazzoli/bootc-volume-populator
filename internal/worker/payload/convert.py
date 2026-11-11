@@ -11,17 +11,41 @@ import sys
 import time
 
 from verify_disk import verify_gpt
+from sizing import check_build
+from measure import Measurement
 
 CFG = {}
+MEASUREMENT = None
 
 
 def run(*args, **kwargs):
+    if CFG.get('storageVersion') in (1, 2) and args[:2] == ('podman', 'run'):
+        try:
+            stage('planning')
+            check_build(args, CFG)
+        except OverflowError:
+            failure_category('InsufficientCapacity')
+            stage('capacity-rejected')
+            raise
+        except Exception:
+            failure_category('UnsupportedConfiguration')
+            raise
+        stage('build-started')
     return subprocess.run(args, check=True, stdin=subprocess.DEVNULL,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kwargs)
 
 
+def failure_category(category):
+    if category not in {'UnsupportedConfiguration', 'InsufficientCapacity'}:
+        raise ValueError('bounded failure category')
+    try:
+        Path('/run/bootc-failure.json').write_text(json.dumps({'category': category}))
+    except OSError:
+        pass
+
+
 def stage(name):
-    if name not in {"devices", "scratch-layout", "scratch-filesystem", "credentials", "source-pull", "builder-pull", "build", "artifact-verify", "output-write"}:
+    if name not in {"planning", "capacity-rejected", "build-started", "devices", "scratch-layout", "scratch-filesystem", "credentials", "source-pull", "builder-pull", "build", "artifact-verify", "output-write"}:
         raise ValueError("unknown diagnostic stage")
     try:
         with open("/dev/console", "w") as console:
@@ -30,26 +54,37 @@ def stage(name):
         pass
 
 
-def validate_scratch_header(header):
+def validate_scratch_header(header, size=42949672960):
     if len(header) != 512 or header[:8] != b'EFI PART':
         raise ValueError('scratch GPT header')
     length, crc = struct.unpack_from('<II', header, 12)
     table_lba, entries, entry_size = struct.unpack_from('<QII', header, 72)
-    if length != 92 or (table_lba, entries, entry_size) != (2, 128, 128) or table_lba*512+entries*entry_size > 65536 or struct.unpack_from('<Q', header, 32)[0] != 42949672960//512-1:
+    if length != 92 or (table_lba, entries, entry_size) != (2, 128, 128) or table_lba*512+entries*entry_size > 65536 or struct.unpack_from('<Q', header, 32)[0] != size//512-1:
         raise ValueError('scratch GPT metadata overlaps result slot')
     checked = bytearray(header[:length]); checked[16:20] = bytes(4)
     if zlib.crc32(checked) != crc:
         raise ValueError('scratch GPT checksum')
 
 def main():
-    global CFG
+    global CFG, MEASUREMENT
     CFG = json.loads(Path('/etc/bootc/config.json').read_text())
+    if CFG.get('storageVersion') in (1, 2):
+        try:
+            MEASUREMENT = Measurement()
+        except Exception:
+            pass  # diagnostics never establish or prevent completion
     stage('devices')
     run('udevadm', 'settle', '--timeout=30')
     def guard(serial, size):
-        return subprocess.check_output(['/usr/bin/python3', '/var/lib/bootc-worker/disk_guard.py', serial, str(size)], stderr=subprocess.DEVNULL).decode().strip()
-    scratch = guard(CFG['scratchSerial'], 42949672960)
-    output = guard(CFG['outputSerial'], 21474836480)
+        return subprocess.check_output(['/usr/bin/python3', '/var/lib/bootc-worker/disk_guard.py', serial, str(size)] + (['minimum'] if CFG.get('storageVersion') == 2 else []), stderr=subprocess.DEVNULL).decode().strip()
+    scratch = guard(CFG['scratchSerial'], CFG.get('scratchBytes', 42949672960))
+    output = guard(CFG['outputSerial'], CFG.get('outputBytes', 21474836480))
+    if CFG.get('storageVersion') == 2:
+        for name, device in (('scratchBytes', scratch), ('outputBytes', output)):
+            value = subprocess.check_output(['blockdev', '--getsize64', device], stderr=subprocess.DEVNULL).strip()
+            if not value.isdigit() or len(value) > 19 or not 0 < int(value) <= 9223372036854775807 or int(value) % 512:
+                raise ValueError('device capacity')
+            CFG[name] = int(value)
     if scratch == output:
         raise ValueError('disk identity')
     # Fixed 128-entry GPT: headers/tables occupy sectors 0..33 and final 33.
@@ -62,7 +97,7 @@ def main():
         raise ValueError('scratch partition geometry')
     with open(scratch, 'rb', buffering=0) as f:
         f.seek(512); header = f.read(512)
-    validate_scratch_header(header)
+    validate_scratch_header(header, CFG.get('scratchBytes', 42949672960))
     part = layout['partitions'][0]['node']
     if part != scratch + '1':
         raise ValueError('scratch partition identity')
@@ -71,6 +106,12 @@ def main():
     with open(scratch, 'r+b', buffering=0) as f:
         f.seek(65536); f.write(bytes(4096)); os.fsync(f.fileno())
     stage('scratch-filesystem')
+    if CFG.get('storageVersion') == 2:
+        try:
+            run('mkfs.xfs', '-N', part)
+        except subprocess.CalledProcessError:
+            failure_category('UnsupportedConfiguration')
+            raise
     run('mkfs.xfs', part)
     Path('/var/lib/bootc-scratch').mkdir(exist_ok=True)
     run('mount', part, '/var/lib/bootc-scratch')
@@ -117,8 +158,10 @@ def main():
         verify_gpt(f, CFG['artifactBytes'])
     with files[0].open("rb") as f:
         source_hash = hashlib.file_digest(f, "sha256").hexdigest()
-    if guard(CFG['outputSerial'], 21474836480) != output:
+    if guard(CFG['outputSerial'], CFG.get('outputBytes', 21474836480)) != output:
         raise ValueError('output changed')
+    if CFG.get('storageVersion') == 2 and int(subprocess.check_output(['blockdev', '--getsize64', output], stderr=subprocess.DEVNULL)) != CFG['outputBytes']:
+        raise ValueError('output capacity changed')
     stage('output-write')
     run('dd', 'if='+str(files[0]), 'of='+output, 'bs=4M', 'conv=fsync', 'status=none')
     h = hashlib.sha256()
@@ -137,6 +180,13 @@ def main():
 if __name__ == '__main__':
     try:
         main()
+    except OSError as error:
+        if error.errno == 28:
+            failure_category('InsufficientCapacity')
+        raise SystemExit(1)
     except Exception:
         # No exception text, command output, credential or registry error escapes.
         raise SystemExit(1)
+    finally:
+        if MEASUREMENT is not None:
+            MEASUREMENT.finish()

@@ -15,6 +15,14 @@ worker:
   applianceImage: ""
   builderImage: ""
   verifierImage: ""
+  # New VM admissions are opt-in; each source is planned inside its isolated guest.
+  candidate:
+    enabled: false
+    filesystemClassName: ontap-nas
+    blockWffcClassName: ""
+    filesystemWffcClassName: ""
+    # Default experiment capacity, not a predicted minimum; runtime exhaustion fails.
+    scratchBytes: 42949672960
 fixture:
   image: ""
   insecureRegistry: false

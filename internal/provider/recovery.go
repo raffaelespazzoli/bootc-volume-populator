@@ -5,6 +5,7 @@ import (
 	"reflect"
 
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
+	"github.com/redhat-cop/bootc-volume-populator/internal/storage"
 	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -19,14 +20,20 @@ func (p *Provider) scratch(r state.Record) *corev1.PersistentVolumeClaim {
 	}
 	if r.Attempt.VM != nil {
 		class = r.Attempt.VM.Invocation.StorageClass
+		if a := r.Attempt.VM.Invocation.Storage; a != nil && a.Profile != nil {
+			class = a.Profile.ScratchClass
+		}
 	}
 	name := state.Name("scratch", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
 	claim := &corev1.PersistentVolumeClaim{ObjectMeta: worker.Metadata(r, p.Store.Namespace, name, "scratch"), Spec: corev1.PersistentVolumeClaimSpec{AccessModes: []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce}, StorageClassName: &class, Resources: corev1.VolumeResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceStorage: resource.MustParse("1Gi")}}}}
 	if r.Attempt.VM != nil {
 		mode := corev1.PersistentVolumeBlock
 		claim.Spec.VolumeMode = &mode
-		claim.Spec.Resources.Requests[corev1.ResourceStorage] = resource.MustParse("40Gi")
+		claim.Spec.Resources.Requests[corev1.ResourceStorage] = *resource.NewQuantity(r.Attempt.VM.Invocation.ScratchBytes, resource.BinarySI)
 		claim.Annotations[state.Prefix+"invocation-id"] = r.Attempt.VM.InvocationID
+		if a := r.Attempt.VM.Invocation.Storage; a != nil && a.Profile != nil && a.Profile.SelectedNode != "" {
+			claim.Annotations[storage.SelectedNode] = a.Profile.SelectedNode
+		}
 	}
 	return claim
 }

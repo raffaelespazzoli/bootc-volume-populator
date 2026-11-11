@@ -19,7 +19,7 @@ var ErrOutput = errors.New("OutputVerificationFailed")
 
 // Disk validates both GPT copies, protective MBR, partition bounds and exact-length SHA256.
 func Disk(r io.ReaderAt, size int64, expectedHash string) error {
-	if size < 1048576 || size > 20*1024*1024*1024 || size%512 != 0 {
+	if size < 1048576 || size%512 != 0 {
 		return ErrOutput
 	}
 	read := func(offset int64, n int) ([]byte, error) {
@@ -41,7 +41,7 @@ func Disk(r io.ReaderAt, size int64, expectedHash string) error {
 			continue
 		}
 		populated++
-		if p[0] != 0 || p[4] != 0xee || binary.LittleEndian.Uint32(p[8:12]) != 1 || uint64(binary.LittleEndian.Uint32(p[12:16])) != uint64(size/512-1) {
+		if p[0] != 0 || p[4] != 0xee || binary.LittleEndian.Uint32(p[8:12]) != 1 || uint64(binary.LittleEndian.Uint32(p[12:16])) != min(uint64(size/512-1), uint64(0xffffffff)) {
 			return ErrOutput
 		}
 	}
@@ -147,7 +147,7 @@ func Output(scratch, output io.ReaderAt, expected protocol.VMExpectation) (proto
 	if r.Outcome != "succeeded" || r.ConverterExitCode != 0 {
 		return r, ErrOutput
 	}
-	if r.Bytes != expected.ArtifactBytes {
+	if !r.SizeMatches(expected) {
 		return r, ErrOutput
 	}
 	if err = Disk(output, r.Bytes, r.SHA256); err != nil {

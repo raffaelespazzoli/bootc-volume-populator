@@ -1,0 +1,859 @@
+{
+  "status": "implementation and initial verification complete; independent review, walkthrough and post-review verification pending",
+  "commands": [
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache make test fmt-check vet lint generate-check build helm-check",
+      "exit": 0,
+      "log": "/tmp/story15-local-gates.log"
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache ./hack/kind/build-images.sh",
+      "exit": 1,
+      "log": "/tmp/story15-kind-images.log",
+      "reason": "sandbox blocks host Podman runtime directory"
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache ./hack/kind/build-images.sh",
+      "exit": 0,
+      "execution": "approved host Podman",
+      "log": "/tmp/story15-kind-images-escalated.log"
+    },
+    {
+      "command": "python3 -m unittest discover -s test/prototype -p test_story15_matrix.py",
+      "exit": 0,
+      "tests": 3
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache make test-prototype",
+      "exit": 0,
+      "log": "/tmp/story15-prototype-final.log"
+    },
+    {
+      "command": "timeout 240 podman build --pull=missing -f Dockerfile -t quay.io/raffaelespazzoli/bootc-volume-upload-controller:story15-candidate-20261110 .",
+      "exit": 0,
+      "log": "/tmp/story15-controller-image.log"
+    },
+    {
+      "command": "timeout 240 podman build --pull=missing -f Dockerfile.verifier -t quay.io/raffaelespazzoli/bootc-volume-upload-worker:story15-verifier-20261110 .",
+      "exit": 0,
+      "log": "/tmp/story15-verifier-image.log"
+    },
+    {
+      "command": "timeout 300 podman push --digestfile /tmp/story15-controller-digest quay.io/raffaelespazzoli/bootc-volume-upload-controller:story15-candidate-20261110",
+      "exit": null,
+      "execution": "not executed: automatic approval review initially rejected",
+      "reason": "reviewer lacked explicit public publication authorization; parent supplied revised-plan user approval before retry"
+    },
+    {
+      "command": "env GOTOOLCHAIN=go1.27.3 GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache CGO_ENABLED=0 go build -trimpath -o bin/controller ./cmd/controller",
+      "exit": 0
+    },
+    {
+      "command": "env GOTOOLCHAIN=go1.27.3 GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache CGO_ENABLED=0 go build -trimpath -o bin/verifier ./cmd/verifier",
+      "exit": 0
+    },
+    {
+      "command": "timeout 300 podman push --digestfile /tmp/story15-controller-digest quay.io/raffaelespazzoli/bootc-volume-upload-controller:story15-candidate-20261110",
+      "exit": 0,
+      "log": "/tmp/story15-controller-push.log",
+      "authorization": "user: proceed with this revised approach; revised scope explicitly Quay-only controller/verifier publication",
+      "digest": "sha256:08075b19b894cc6e0cee66388b641d6c25518f2196fee5468d005d3b90ec12dd"
+    },
+    {
+      "command": "timeout 300 podman push --digestfile /tmp/story15-verifier-digest quay.io/raffaelespazzoli/bootc-volume-upload-worker:story15-verifier-20261110",
+      "exit": 0,
+      "log": "/tmp/story15-verifier-push.log",
+      "authorization": "user: proceed with this revised approach; revised scope explicitly Quay-only controller/verifier publication",
+      "digest": "sha256:1bff14839f79b88734d29b611bd07a9b103d9050a17a4bfc0ed97dd8b24a6153"
+    },
+    {
+      "command": "make helm-check",
+      "exit": 2,
+      "log": "/tmp/story15-candidate-helm.log",
+      "reason": "new VM render test supplied fixture standard StorageClass; corrected test to ontap-san"
+    },
+    {
+      "command": "make helm-check",
+      "exit": 0,
+      "log": "/tmp/story15-candidate-helm-fixed.log"
+    },
+    {
+      "command": "python3 test/prototype/story15/adopt.py --claim story15-c1-20261110-block-immediate --values /tmp/story15-matrix-c1-20261110/candidate-values.json --evidence /tmp/story15-adoption-c1-20261110",
+      "exit": 0,
+      "log": "/tmp/story15-adoption-c1-20261110.log",
+      "result": "/tmp/story15-adoption-c1-20261110/result.json",
+      "scope": "Limited leader-transition observation only: first helper omitted cycle/nextAttemptSequence and did not retain reconciliation witness. Superseded by corrected c2 run."
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache make test fmt-check vet lint generate-check build helm-check",
+      "exit": 0,
+      "log": "/tmp/story15-local-gates-expanded.log",
+      "pythonTests": 111,
+      "goRaceTests": true
+    },
+    {
+      "command": "python3 -m unittest discover -s test/prototype -p test_storage_sizing.py",
+      "exit": 0,
+      "tests": 7,
+      "log": "/tmp/story15-sizing-subprocess-tests.log"
+    },
+    {
+      "command": "python3 test/prototype/story15/legacy.py --baseline-record /tmp/story15-baseline-20261110-123146/population/record.json --evidence /tmp/story15-legacy-c1-20261110",
+      "exit": 0,
+      "log": "/tmp/story15-legacy-c1-20261110.log",
+      "result": "/tmp/story15-legacy-c1-20261110/result.json"
+    },
+    {
+      "command": "timeout 60 skopeo inspect --no-creds --format '{{.Digest}}' docker://quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:08075b19b894cc6e0cee66388b641d6c25518f2196fee5468d005d3b90ec12dd",
+      "exit": 0,
+      "observedDigest": "sha256:08075b19b894cc6e0cee66388b641d6c25518f2196fee5468d005d3b90ec12dd"
+    },
+    {
+      "command": "timeout 60 skopeo inspect --no-creds --format '{{.Digest}}' docker://quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:1bff14839f79b88734d29b611bd07a9b103d9050a17a4bfc0ed97dd8b24a6153",
+      "exit": 0,
+      "observedDigest": "sha256:1bff14839f79b88734d29b611bd07a9b103d9050a17a4bfc0ed97dd8b24a6153"
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache make test-api test-integration test-credentials helm-test",
+      "exit": 0,
+      "log": "/tmp/story15-integration-gates.log",
+      "scope": "current implementation before independent review; isolated kind real-controller simulated conversion plus API/credential/lifecycle gates"
+    },
+    {
+      "command": "python3 test/prototype/story15/adopt.py --claim story15-c1-20261110-filesystem-immediate --values /tmp/story15-matrix-c1-20261110/candidate-values.json --evidence /tmp/story15-adoption-c2-20261110",
+      "exit": 0,
+      "log": "/tmp/story15-adoption-c2-20261110.log",
+      "result": "/tmp/story15-adoption-c2-20261110/result.json",
+      "scope": "cycle/nextAttemptSequence/attempt identities and frozen inputs unchanged; replacement leader repaired guarded projection and emitted exact-request fresh event; original candidate defaults restored"
+    },
+    {
+      "command": "python3 test/prototype/story15/audit.py --evidence /tmp/story15-matrix-c1-20261110/block-wffc",
+      "exit": 0
+    },
+    {
+      "command": "python3 -m unittest discover -s test/prototype -p 'test_story15_matrix.py'",
+      "exit": 1,
+      "log": "/tmp/story15-matrix-harness-final-tests.log",
+      "reason": "new orphan-worker negative audit test had unmatched parenthesis; test syntax corrected"
+    },
+    {
+      "command": "python3 -m unittest discover -s test/prototype -p 'test_story15_matrix.py'",
+      "exit": 0,
+      "log": "/tmp/story15-matrix-harness-fixed-tests.log",
+      "tests": 4
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache make test fmt-check vet lint generate-check build helm-check",
+      "exit": 0,
+      "log": "/tmp/story15-local-gates-handoff.log",
+      "pythonTests": 112
+    },
+    {
+      "command": "python3 test/prototype/story15/audit.py --evidence /tmp/story15-matrix-c1-20261110/block-immediate",
+      "exit": 0,
+      "scope": "post-run audit now includes required bounded measurement completeness"
+    },
+    {
+      "command": "python3 test/prototype/story15/audit.py --evidence /tmp/story15-matrix-c1-20261110/filesystem-immediate",
+      "exit": 0,
+      "scope": "post-run audit now includes required bounded measurement completeness"
+    },
+    {
+      "command": "python3 test/prototype/story15/audit.py --evidence /tmp/story15-matrix-c1-20261110/block-wffc",
+      "exit": 0,
+      "scope": "post-run audit now includes required bounded measurement completeness"
+    },
+    {
+      "command": "python3 test/prototype/story15/audit.py --evidence /tmp/story15-matrix-c1-20261110/filesystem-wffc",
+      "exit": 0
+    },
+    {
+      "command": "python3 test/prototype/story15/audit.py --negative --evidence /tmp/story15-matrix-c1-20261110/small-output",
+      "exit": 0
+    },
+    {
+      "command": "python3 test/prototype/story15/audit.py --negative --evidence /tmp/story15-matrix-c1-20261110/small-scratch",
+      "exit": 0
+    },
+    {
+      "command": "python3 test/prototype/story15/audit.py --negative --evidence /tmp/story15-matrix-c1-20261110/unavailable-sizing",
+      "exit": 0
+    },
+    {
+      "command": "make test-prototype",
+      "exit": 0,
+      "log": "/tmp/story15-prototype-handoff-final.log",
+      "tests": 112
+    },
+    {
+      "command": "python3 -m py_compile test/prototype/story15/*.py",
+      "exit": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0
+    }
+  ],
+  "earlierFocusedChecks": {
+    "goLog": "/tmp/story15-focused-go2.log",
+    "goExit": 0,
+    "pythonLog": "/tmp/story15-prototype-tests.log",
+    "pythonExit": 0,
+    "pythonTests": 104,
+    "formatHelmLog": "/tmp/story15-format-helm.log",
+    "formatHelmExit": 0
+  },
+  "retainedEarlyFailures": [
+    {
+      "command": "GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test ./internal/storage ./internal/state ./internal/worker ./internal/provider ./cmd/verifier ./cmd/controller > /tmp/story15-first-go.log 2>&1",
+      "exit": 1,
+      "reason": "host Go 1.26.10 below required 1.27.3",
+      "provenance": "Exact command recovered from current-session tool transcript; output file was overwritten by the pinned retry"
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.27.3 GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache go test ./internal/storage ./internal/state ./internal/worker ./internal/provider ./cmd/verifier ./cmd/controller > /tmp/story15-first-go.log 2>&1",
+      "exit": 1,
+      "reason": "Prime vs embedded Identity compile mismatch; corrected before passing rerun",
+      "log": "/tmp/story15-first-go.log",
+      "provenance": "Exact command recovered from current-session tool transcript"
+    }
+  ],
+  "deviations": [
+    "Chart template is templates/controller.yaml; plan deployment.yaml does not exist."
+  ],
+  "commitsCreated": false,
+  "targetMatrix": {
+    "command": "python3 test/prototype/story15/matrix.py --values /tmp/story15-target-values.json --prefix story15-c1-20261110 --evidence /tmp/story15-matrix-c1-20261110",
+    "status": "passed",
+    "log": "/tmp/story15-matrix-c1-20261110.log",
+    "evidenceDirectory": "/tmp/story15-matrix-c1-20261110",
+    "firstRequestUID": "782107f6-8521-4de7-b6e8-c48ffbc95fd3",
+    "exit": 0,
+    "result": "/tmp/story15-matrix-c1-20261110/result.json",
+    "finalStateAudit": "/tmp/story15-matrix-c1-20261110/final-state-audit.json",
+    "supplementalAudits": "Current audit.py was run separately against all four positives and three negatives after the initially launched matrix. The final harness now invokes these audits automatically; full post-review rerun remains required."
+  },
+  "prototypeFinal": {
+    "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache make test-prototype",
+    "exit": 0,
+    "tests": 107,
+    "log": "/tmp/story15-prototype-final.log"
+  },
+  "frozenMatrixTraceability": [
+    {
+      "row": "Measured candidate",
+      "unitTests": [
+        "internal/storage.TestCandidateMatrixAndFrozenPlacement",
+        "internal/worker.TestFilesystemWFFCUsesFrozenGeometryAndRestrictedMount",
+        "test_storage_sizing.Sizing.test_real_planner_subprocess_preserves_planning_inputs"
+      ],
+      "target": "All four real cases passed: /tmp/story15-matrix-c1-20261110/{block-immediate,filesystem-immediate,block-wffc,filesystem-wffc}/; each includes verified raw bytes, bounded measurements, original PVC/PV UID handoff, external boot and cessation."
+    },
+    {
+      "row": "Unsupported image/profile, mode, class or capacity",
+      "unitTests": [
+        "internal/storage.TestAdmissionRejectsUnknownAndUndersizedInputs",
+        "internal/provider.TestMeasuredCapacityFailurePersistsWithoutLaunchingResources",
+        "test_storage_sizing.Sizing.test_changed_planned_size_cannot_reach_build",
+        "test_storage_sizing.Sizing.test_real_planner_nonzero_missing_and_malformed_output",
+        "test_storage_sizing.Sizing.test_real_planner_output_cap_and_timeout_kill_child"
+      ],
+      "target": "All three negative cases and live resource/binding audits passed under /tmp/story15-matrix-c1-20261110/{small-output,small-scratch,unavailable-sizing}/."
+    },
+    {
+      "row": "WFFC or incompatible placement",
+      "unitTests": [
+        "internal/storage.TestCandidateMatrixAndFrozenPlacement",
+        "internal/provider.TestMeasuredRecoveryDoesNotWaitForScratchBindingOrReadNewDefaults",
+        "internal/provider.TestMeasuredRecoveryRejectsReplacedScratchClass",
+        "internal/worker.TestFilesystemWFFCUsesFrozenGeometryAndRestrictedMount"
+      ],
+      "target": "Both WFFC cases passed; placement-audit.json proves original/scratch/launcher/verifier selected-node agreement and exact placement consumer removal."
+    },
+    {
+      "row": "Changed invocation, stale identity, unsafe file or partial output",
+      "unitTests": [
+        "internal/state.TestVMRecordPreservesVersionAndFailsClosed",
+        "internal/state.TestVMRecordRequiresCreateIntentForWorker",
+        "internal/worker.TestLegacyPayloadRemainsExactlyRenderable",
+        "cmd/verifier.TestRegularOutputRejectsSymlinkAndWrongCapacity",
+        "cmd/verifier.TestOpenBlockRejectsFilesAndSymlinks",
+        "internal/provider.TestVMHandoffRejectsMissingWriterAndMismatch",
+        "internal/provider.TestVMVerifierMutationsNeverEstablishResult",
+        "internal/verify.TestDiskRejectsCorruptionAndTruncation",
+        "internal/protocol.TestVMSlotRejectsPartialCorruptAndInvalid"
+      ],
+      "target": "Corrected changed-default adoption c2 passed with complete budget and fresh exact-request reconciliation witness; final-state-audit.json confirms all seven accepted/rejected records unchanged after restoration.",
+      "legacyTarget": "Passed unchanged successful legacy v2 input/invocation/budget/identities/result and original PVC/PV binding; /tmp/story15-legacy-c1-20261110/result.json. No new raw read claimed."
+    }
+  ],
+  "initialTargetCases": [
+    {
+      "case": "block-immediate",
+      "status": "passed",
+      "evidenceDirectory": "/tmp/story15-matrix-c1-20261110/block-immediate",
+      "profile": {
+        "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+        "sourceDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "outputMode": "Block",
+        "outputClass": "ontap-san",
+        "outputClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+        "bindingMode": "Immediate",
+        "scratchClass": "ontap-san",
+        "outputBytes": 21474836480,
+        "outputDeviceBytes": 21474836480,
+        "scratchBytes": 42949672960,
+        "rawBytes": 10737418240
+      },
+      "originalPVCUID": "782107f6-8521-4de7-b6e8-c48ffbc95fd3",
+      "pv": {
+        "name": "pvc-980ce9a8-ae71-4750-9896-5f57dffce698",
+        "uid": "49613aba-b478-43c5-ab6a-060612f0598d"
+      },
+      "verification": {
+        "invocationId": "65e175c2-8d26-4509-b2c5-8606dee263c5",
+        "payloadSHA256": "574749faf2c5aa1c4a2ce8d71c7ea6835538b7df435ef9ead8f87d6ffd1c0c49",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-5a9c1d03e81e0890dc2c68745d533d4efd301f3d",
+          "uid": "567a21be-e71d-4032-8eed-74684fa56ce4"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-5a9c1d03e81e0890dc2c68745d533d4efd301z6gzh",
+            "uid": "ad502802-9d59-4de1-b629-bf4ec41e9c8f"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-5a9c1d03e81e0890dc2c68745d533d4efd301f3d",
+          "uid": "462bf1a0-5034-4cd7-864f-e47532cdacaa"
+        },
+        "scratchUid": "e28d9773-98c2-43a8-a020-6c4a9b8ba209",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 10737418240,
+        "sha256": "a9c83a40622d16ff99e76e1f92e60c51926532c734a223128acefa10b76f2cb8",
+        "writersStoppedAt": "2026-11-10T15:21:04Z"
+      },
+      "measurements": [
+        {
+          "schemaVersion": 1,
+          "sampleIntervalSeconds": 1,
+          "samples": 693,
+          "scratchUsedPeakBytes": 9063456768,
+          "memoryUsedPeakBytes": 1359646720,
+          "samplingErrors": false,
+          "guestMemoryBytes": 8312360960,
+          "scratchFilesystemBytes": 42880466944,
+          "elapsedSeconds": 693.268,
+          "guestCPUNonIdleFraction": 0.270023
+        }
+      ],
+      "externalBoot": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "0b6e45e9-4edd-44f7-8f17-9b2db2033278",
+        "vmiUid": "139e055a-dad9-41d4-a9b2-1c143b960776",
+        "pvcUid": "782107f6-8521-4de7-b6e8-c48ffbc95fd3",
+        "pvUid": "49613aba-b478-43c5-ab6a-060612f0598d",
+        "proof": "serial reached Multi-User System"
+      },
+      "consumerShutdown": {
+        "vmiRemoved": true,
+        "launcherRemoved": true
+      },
+      "placementAudit": {
+        "passed": true,
+        "selectedNode": null,
+        "rawBytes": 10737418240,
+        "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+      }
+    },
+    {
+      "case": "filesystem-immediate",
+      "status": "passed",
+      "evidenceDirectory": "/tmp/story15-matrix-c1-20261110/filesystem-immediate",
+      "profile": {
+        "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+        "sourceDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "outputMode": "Filesystem",
+        "outputClass": "ontap-nas",
+        "outputClassUid": "9e92539e-6ac4-484d-bca5-4782bbd0799d",
+        "bindingMode": "Immediate",
+        "scratchClass": "ontap-san",
+        "outputBytes": 21474836480,
+        "outputDeviceBytes": 21474443264,
+        "scratchBytes": 42949672960,
+        "rawBytes": 10737418240
+      },
+      "originalPVCUID": "b887b6c0-950b-4b7f-a947-483766140279",
+      "pv": {
+        "name": "pvc-2f76ccd3-0aa2-424e-881f-30f4580f7c67",
+        "uid": "d03b0813-6838-4128-85b0-1e858d0173ab"
+      },
+      "verification": {
+        "invocationId": "2390e6fd-0019-47eb-9356-3d95a6ad51fb",
+        "payloadSHA256": "574749faf2c5aa1c4a2ce8d71c7ea6835538b7df435ef9ead8f87d6ffd1c0c49",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-478ea3b0b5a0ccf2272e1d78396bbc1bfc647f94",
+          "uid": "9b97cdf2-a484-4713-ac24-b35c41dcfab2"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-478ea3b0b5a0ccf2272e1d78396bbc1bfc6476zjjk",
+            "uid": "84724636-0fb6-4169-9a92-8ea4c6c08503"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-478ea3b0b5a0ccf2272e1d78396bbc1bfc647f94",
+          "uid": "2a4fbc9d-e3b0-429c-b218-23b60b3380b2"
+        },
+        "scratchUid": "cd191b48-527b-42d3-b049-d8d68911ad5d",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 10737418240,
+        "sha256": "073db3e958c99dbcd89bc2c62ccbc16cb01a886a84d28b68abfc7a99a7631deb",
+        "writersStoppedAt": "2026-11-10T15:41:23Z"
+      },
+      "measurements": [
+        {
+          "schemaVersion": 1,
+          "sampleIntervalSeconds": 1,
+          "samples": 875,
+          "scratchUsedPeakBytes": 9066545152,
+          "memoryUsedPeakBytes": 1425031168,
+          "samplingErrors": false,
+          "guestMemoryBytes": 8312352768,
+          "scratchFilesystemBytes": 42880466944,
+          "elapsedSeconds": 882.912,
+          "guestCPUNonIdleFraction": 0.226487
+        }
+      ],
+      "externalBoot": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "adb1a986-a66a-44ac-ae89-156b0f187c84",
+        "vmiUid": "2d3e939c-00ab-4b8c-94bf-41ec8d847277",
+        "pvcUid": "b887b6c0-950b-4b7f-a947-483766140279",
+        "pvUid": "d03b0813-6838-4128-85b0-1e858d0173ab",
+        "proof": "serial reached Multi-User System"
+      },
+      "consumerShutdown": {
+        "vmiRemoved": true,
+        "launcherRemoved": true
+      },
+      "placementAudit": {
+        "passed": true,
+        "selectedNode": null,
+        "rawBytes": 10737418240,
+        "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+      }
+    },
+    {
+      "case": "block-wffc",
+      "status": "passed",
+      "evidenceDirectory": "/tmp/story15-matrix-c1-20261110/block-wffc",
+      "profile": {
+        "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+        "sourceDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "outputMode": "Block",
+        "outputClass": "story15-c1-20261110-ontap-san-wffc",
+        "outputClassUid": "a1216cd9-0e6f-4800-8b02-298d86bb304f",
+        "bindingMode": "WaitForFirstConsumer",
+        "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+        "scratchClass": "ontap-san",
+        "outputBytes": 21474836480,
+        "outputDeviceBytes": 21474836480,
+        "scratchBytes": 42949672960,
+        "rawBytes": 10737418240
+      },
+      "originalPVCUID": "ed54179a-9c34-44c2-8b3f-f00aed96b53e",
+      "pv": {
+        "name": "pvc-2292b8b1-35a3-4e9c-889a-45e18b6a082c",
+        "uid": "fa0a5e9e-d3aa-4cea-adcb-d79f66b3c650"
+      },
+      "verification": {
+        "invocationId": "6c8bc409-5fad-43a9-811e-04d4302a17c9",
+        "payloadSHA256": "574749faf2c5aa1c4a2ce8d71c7ea6835538b7df435ef9ead8f87d6ffd1c0c49",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-35e50def4a9373b054d9be3bfebbb719b068f33a",
+          "uid": "99869747-2455-43b1-953b-c252b3d90211"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-35e50def4a9373b054d9be3bfebbb719b068fwhtp9",
+            "uid": "3ffe9be1-a94f-4657-b9cf-86aee3e0fd81"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-35e50def4a9373b054d9be3bfebbb719b068f33a",
+          "uid": "2443de91-91b9-48c9-b74e-a9244143b83e"
+        },
+        "scratchUid": "67cd372e-cc8a-4068-b4ff-cd14476fbfa8",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 10737418240,
+        "sha256": "33227599bd49c7e95d5a5c3a1e08421c4d59074e3a50e3619a1898bde2667b60",
+        "writersStoppedAt": "2026-11-10T15:59:50Z"
+      },
+      "measurements": [
+        {
+          "schemaVersion": 1,
+          "sampleIntervalSeconds": 1,
+          "samples": 690,
+          "scratchUsedPeakBytes": 9062981632,
+          "memoryUsedPeakBytes": 1475284992,
+          "samplingErrors": false,
+          "guestMemoryBytes": 8312360960,
+          "scratchFilesystemBytes": 42880466944,
+          "elapsedSeconds": 689.916,
+          "guestCPUNonIdleFraction": 0.268019
+        }
+      ],
+      "externalBoot": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "cf688da7-d626-4706-972a-ab4342442e67",
+        "vmiUid": "2a3aa347-5cf3-43da-8b2e-c84e22e680ce",
+        "pvcUid": "ed54179a-9c34-44c2-8b3f-f00aed96b53e",
+        "pvUid": "fa0a5e9e-d3aa-4cea-adcb-d79f66b3c650",
+        "proof": "serial reached Multi-User System"
+      },
+      "consumerShutdown": {
+        "vmiRemoved": true,
+        "launcherRemoved": true
+      },
+      "placementAudit": {
+        "passed": true,
+        "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+        "rawBytes": 10737418240,
+        "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+      }
+    },
+    {
+      "case": "filesystem-wffc",
+      "status": "passed",
+      "evidenceDirectory": "/tmp/story15-matrix-c1-20261110/filesystem-wffc",
+      "profile": {
+        "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+        "sourceDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "outputMode": "Filesystem",
+        "outputClass": "story15-c1-20261110-ontap-nas-wffc",
+        "outputClassUid": "d7f308e9-6584-42a8-b3cc-f6edd94fdca2",
+        "bindingMode": "WaitForFirstConsumer",
+        "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+        "scratchClass": "ontap-san",
+        "outputBytes": 21474836480,
+        "outputDeviceBytes": 21474443264,
+        "scratchBytes": 42949672960,
+        "rawBytes": 10737418240
+      },
+      "originalPVCUID": "0dc39dac-0923-45e5-9a57-0afaf0a4f420",
+      "pv": {
+        "name": "pvc-9d170a32-88e0-4a25-9c58-c46baada55ab",
+        "uid": "21da3880-8475-4daa-b1a6-9321afd8cff1"
+      },
+      "verification": {
+        "invocationId": "2242435d-df76-444c-bf5d-74f4d5fe1147",
+        "payloadSHA256": "574749faf2c5aa1c4a2ce8d71c7ea6835538b7df435ef9ead8f87d6ffd1c0c49",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-7f8a2cb007632d2a74abc5518d99faf011314833",
+          "uid": "abfe64ba-1bac-4141-8c12-2561a0d8b26b"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-7f8a2cb007632d2a74abc5518d99faf011314mgqqd",
+            "uid": "70a658b4-a0bb-4d66-8a60-e4747343d789"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-7f8a2cb007632d2a74abc5518d99faf011314833",
+          "uid": "de16b77c-91f3-427d-9f61-c6f5d57d17dd"
+        },
+        "scratchUid": "43404b11-5889-45c0-b8f7-05ba9f9209c4",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 10737418240,
+        "sha256": "8099206a74198fe97f7fd4ad2ed0a4a77e40ec3b5632e842f765fdcd015e6c84",
+        "writersStoppedAt": "2026-11-10T16:20:13Z"
+      },
+      "measurements": [
+        {
+          "schemaVersion": 1,
+          "sampleIntervalSeconds": 1,
+          "samples": 880,
+          "scratchUsedPeakBytes": 9062981632,
+          "memoryUsedPeakBytes": 1399279616,
+          "samplingErrors": false,
+          "guestMemoryBytes": 8312352768,
+          "scratchFilesystemBytes": 42880466944,
+          "elapsedSeconds": 895.857,
+          "guestCPUNonIdleFraction": 0.2266
+        }
+      ],
+      "externalBoot": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "c47c2e5a-046d-49f1-abfc-4b534f7879a9",
+        "vmiUid": "6db5be64-8ca7-4f25-990f-674d0f08a7eb",
+        "pvcUid": "0dc39dac-0923-45e5-9a57-0afaf0a4f420",
+        "pvUid": "21da3880-8475-4daa-b1a6-9321afd8cff1",
+        "proof": "serial reached Multi-User System"
+      },
+      "consumerShutdown": {
+        "vmiRemoved": true,
+        "launcherRemoved": true
+      },
+      "placementAudit": {
+        "passed": true,
+        "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+        "rawBytes": 10737418240,
+        "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+      }
+    }
+  ],
+  "initialNegativeCases": [
+    {
+      "passed": true,
+      "originalPVCUID": "5dca5b7e-1fd7-4caa-958f-c07e6ddbf37e",
+      "reason": "InsufficientCapacity",
+      "admission": {
+        "version": 1,
+        "failure": {
+          "reason": "InsufficientCapacity",
+          "volume": "output",
+          "requiredBytes": 21474836480,
+          "availableBytes": 8589934592
+        }
+      },
+      "cycle": {
+        "number": 1,
+        "attemptsStarted": 1,
+        "retryLimit": 0,
+        "terminal": true
+      },
+      "scopedResources": [
+        {
+          "kind": "PersistentVolumeClaim",
+          "name": "prime-5dca5b7e-1fd7-4caa-958f-c07e6ddbf37e",
+          "uid": "ba8b2a36-a215-4fb8-a4e6-4b6b7e84c239",
+          "component": "prime"
+        }
+      ],
+      "proof": "one charged admission, no completion/binding, no scoped VM/Pod/scratch PVC; no Secret values read"
+    },
+    {
+      "passed": true,
+      "originalPVCUID": "a0396656-36c6-41e5-b401-a3d87cd30268",
+      "reason": "InsufficientCapacity",
+      "admission": {
+        "version": 1,
+        "failure": {
+          "reason": "InsufficientCapacity",
+          "volume": "scratch",
+          "requiredBytes": 42949672960,
+          "availableBytes": 8589934592
+        }
+      },
+      "cycle": {
+        "number": 1,
+        "attemptsStarted": 1,
+        "retryLimit": 0,
+        "terminal": true
+      },
+      "scopedResources": [
+        {
+          "kind": "PersistentVolumeClaim",
+          "name": "prime-a0396656-36c6-41e5-b401-a3d87cd30268",
+          "uid": "99c3ef98-2856-4478-b1bc-3c8ef4b2a50b",
+          "component": "prime"
+        }
+      ],
+      "proof": "one charged admission, no completion/binding, no scoped VM/Pod/scratch PVC; no Secret values read"
+    },
+    {
+      "passed": true,
+      "originalPVCUID": "0c673ff3-8284-4041-a1b1-ac785992f82c",
+      "reason": "UnsupportedConfiguration",
+      "admission": {
+        "version": 1,
+        "failure": {
+          "reason": "UnsupportedConfiguration"
+        }
+      },
+      "cycle": {
+        "number": 1,
+        "attemptsStarted": 1,
+        "retryLimit": 0,
+        "terminal": true
+      },
+      "scopedResources": [
+        {
+          "kind": "PersistentVolumeClaim",
+          "name": "prime-0c673ff3-8284-4041-a1b1-ac785992f82c",
+          "uid": "de6ad7fa-413b-43d9-85ec-b057cc4a14be",
+          "component": "prime"
+        }
+      ],
+      "proof": "one charged admission, no completion/binding, no scoped VM/Pod/scratch PVC; no Secret values read"
+    }
+  ],
+  "finalStateAudit": {
+    "passed": true,
+    "records": [
+      {
+        "case": "block-immediate",
+        "phase": "succeeded",
+        "cycle": {
+          "number": 1,
+          "attemptsStarted": 1,
+          "retryLimit": 0,
+          "terminal": true
+        },
+        "nextAttemptSequence": 2,
+        "cleanup": {
+          "worker": "complete",
+          "credentials": "complete",
+          "scratch": "complete",
+          "prime": "complete",
+          "finalizer": "complete"
+        }
+      },
+      {
+        "case": "filesystem-immediate",
+        "phase": "succeeded",
+        "cycle": {
+          "number": 1,
+          "attemptsStarted": 1,
+          "retryLimit": 0,
+          "terminal": true
+        },
+        "nextAttemptSequence": 2,
+        "cleanup": {
+          "worker": "complete",
+          "credentials": "complete",
+          "scratch": "complete",
+          "prime": "complete",
+          "finalizer": "complete"
+        }
+      },
+      {
+        "case": "block-wffc",
+        "phase": "succeeded",
+        "cycle": {
+          "number": 1,
+          "attemptsStarted": 1,
+          "retryLimit": 0,
+          "terminal": true
+        },
+        "nextAttemptSequence": 2,
+        "cleanup": {
+          "worker": "complete",
+          "credentials": "complete",
+          "scratch": "complete",
+          "prime": "complete",
+          "finalizer": "complete"
+        }
+      },
+      {
+        "case": "filesystem-wffc",
+        "phase": "succeeded",
+        "cycle": {
+          "number": 1,
+          "attemptsStarted": 1,
+          "retryLimit": 0,
+          "terminal": true
+        },
+        "nextAttemptSequence": 2,
+        "cleanup": {
+          "worker": "complete",
+          "credentials": "complete",
+          "scratch": "complete",
+          "prime": "complete",
+          "finalizer": "complete"
+        }
+      },
+      {
+        "case": "small-output",
+        "phase": "failed",
+        "cycle": {
+          "number": 1,
+          "attemptsStarted": 1,
+          "retryLimit": 0,
+          "terminal": true
+        },
+        "nextAttemptSequence": 2,
+        "cleanup": {
+          "worker": "complete",
+          "credentials": "not-created",
+          "scratch": "not-created",
+          "prime": "retained",
+          "finalizer": "retained"
+        }
+      },
+      {
+        "case": "small-scratch",
+        "phase": "failed",
+        "cycle": {
+          "number": 1,
+          "attemptsStarted": 1,
+          "retryLimit": 0,
+          "terminal": true
+        },
+        "nextAttemptSequence": 2,
+        "cleanup": {
+          "worker": "complete",
+          "credentials": "not-created",
+          "scratch": "not-created",
+          "prime": "retained",
+          "finalizer": "retained"
+        }
+      },
+      {
+        "case": "unavailable-sizing",
+        "phase": "failed",
+        "cycle": {
+          "number": 1,
+          "attemptsStarted": 1,
+          "retryLimit": 0,
+          "terminal": true
+        },
+        "nextAttemptSequence": 2,
+        "cleanup": {
+          "worker": "complete",
+          "credentials": "not-created",
+          "scratch": "not-created",
+          "prime": "retained",
+          "finalizer": "retained"
+        }
+      }
+    ],
+    "restoredLeader": "story14-bootc-77cf4b48c7-v8lt6",
+    "candidateSourceRestored": true
+  },
+  "remainingGates": [
+    "independent review and disposition",
+    "human-paced walkthrough",
+    "complete post-review verification against final code/pins",
+    "parent-owned final story/plan/status synchronization"
+  ]
+}

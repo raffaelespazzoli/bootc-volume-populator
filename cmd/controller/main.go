@@ -15,7 +15,9 @@ import (
 	"github.com/redhat-cop/bootc-volume-populator/internal/provider"
 	"github.com/redhat-cop/bootc-volume-populator/internal/source"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
+	storagepolicy "github.com/redhat-cop/bootc-volume-populator/internal/storage"
 	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
+	storagev1 "k8s.io/api/storage/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/dynamic"
@@ -46,13 +48,18 @@ func main() {
 	retry := flag.Int("retry-limit", 3, "tracer requires explicit zero; full policy default remains three")
 	insecure := flag.Bool("insecure-fixture-registry", false, "allow HTTP to the exact fixture registry")
 	defaultSecret := flag.String("source-pull-secret-name", "", "selected controller-namespace registry Secret")
+	candidateEnabled := flag.Bool("candidate-enabled", false, "enable new VM requests with guest manifest sizing for authenticated bootc sources")
+	filesystemClass := flag.String("candidate-filesystem-class", "ontap-nas", "measured Filesystem output class")
+	blockWFFC := flag.String("candidate-block-wffc-class", "", "isolated Block WFFC derivative; empty disables")
+	filesystemWFFC := flag.String("candidate-filesystem-wffc-class", "", "isolated Filesystem WFFC derivative; empty disables")
+	scratchBytes := flag.Int64("candidate-scratch-bytes", storagepolicy.ScratchBytes, "scratch request bytes; exhaustion is checked at runtime, not predicted")
 	flag.Parse()
 	uuid := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	digest := regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`)
 	if !uuid.MatchString(*installation) || !digest.MatchString(*image) || *namespace == "" || *workerSA == "" || *storage == "" || *keyName == "" || *retry != 0 {
 		log.Fatal("UnsupportedConfiguration")
 	}
-	if _, err := source.Validate(api.BootcImageSpec{Image: *allowed}); err != nil {
+	if _, err := source.Validate(api.BootcImageSpec{Image: *allowed}); *mode == "fixture" && err != nil {
 		log.Fatal("UnsupportedConfiguration")
 	}
 	key, err := os.ReadFile(*keyDir + "/key")
@@ -101,6 +108,17 @@ func main() {
 		if err != nil {
 			log.Fatal("UnsupportedConfiguration")
 		}
+		candidate := &storagepolicy.Options{Enabled: *candidateEnabled, FilesystemClass: *filesystemClass, BlockWFFCClass: *blockWFFC, FilesystemWFFCClass: *filesystemWFFC, ScratchBytes: *scratchBytes}
+		if *candidateEnabled {
+			lookup, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			sc, err := client.StorageV1().StorageClasses().Get(lookup, "ontap-san", metav1.GetOptions{})
+			cancel()
+			if diagnostic := configureCandidateScratch(candidate, sc, err); diagnostic != "" {
+				log.Print(diagnostic)
+			}
+		}
+		p.Resolver = source.Resolver{ArbitrarySource: true}
+		p.Candidate = candidate
 		p.VMClient = vmClient
 		p.VMConfig = &state.VMInvocation{ApplianceImage: *appliance, BuilderImage: *builderImage, VerifierImage: *verifierImage, PayloadSHA256: worker.PayloadSHA256(), ServiceAccount: *workerSA, StorageClass: *storage, ScratchBytes: 40 * 1024 * 1024 * 1024, OutputBytes: 20 * 1024 * 1024 * 1024, ArtifactBytes: 10 * 1024 * 1024 * 1024, DeadlineSeconds: 3600}
 	} else if *mode != "fixture" {
@@ -149,4 +167,21 @@ func populationLimiter(mode string) workqueue.TypedRateLimiter[any] {
 		return nil
 	}
 	return workqueue.NewTypedItemExponentialFailureRateLimiter[any](time.Second, 30*time.Second)
+}
+
+// configureCandidateScratch disables only new admission on an optional lookup
+// failure. Frozen and legacy attempts do not consume these mutable defaults.
+// Diagnostics are fixed categories: never log API errors or object contents.
+func configureCandidateScratch(candidate *storagepolicy.Options, sc *storagev1.StorageClass, err error) string {
+	candidate.ScratchClassUID = ""
+	if err != nil {
+		candidate.Enabled = false
+		return "CandidateAdmissionDisabled: StorageUnavailable"
+	}
+	if sc == nil || !storagepolicy.ScratchClassMatches(sc) || sc.UID == "" {
+		candidate.Enabled = false
+		return "CandidateAdmissionDisabled: UnsupportedConfiguration"
+	}
+	candidate.ScratchClassUID = string(sc.UID)
+	return ""
 }

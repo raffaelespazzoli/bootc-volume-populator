@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"hash/crc32"
+	"io"
 	"strings"
 	"testing"
 
@@ -160,5 +161,90 @@ func TestDiskStructuralRejectionWithMatchingHash(t *testing.T) {
 				t.Fatal("accepted malformed GPT with self-consistent hash")
 			}
 		})
+	}
+}
+
+func TestDynamicOutputVerifiesPlanAndRejectsStaleOrForgedSize(t *testing.T) {
+	disk := diskFixture()
+	n := int64(len(disk))
+	e := protocol.VMExpectation{StorageVersion: 2, RequestedBytes: n + 512, InvocationID: "12345678-1234-1234-1234-123456789abc", RequestUID: "request", AttemptSequence: 1, SourceDigest: "quay.io/example/source@sha256:" + hash(disk), PayloadSHA256: hash(disk)}
+	r := protocol.VMResult{SchemaVersion: 3, InvocationID: e.InvocationID, RequestUID: e.RequestUID, AttemptSequence: 1, SourceDigest: e.SourceDigest, PayloadSHA256: e.PayloadSHA256, Outcome: "succeeded", Stage: "verifying", Category: "Success", Bytes: n, PlannedBytes: n, OutputBytes: n + 512, SHA256: hash(disk)}
+	for _, kind := range []string{"valid", "stale", "requested-too-small", "forged-bytes", "hash"} {
+		testResult, testExpected := r, e
+		switch kind {
+		case "stale":
+			testExpected.InvocationID = "12345678-1234-1234-1234-123456789abd"
+		case "requested-too-small":
+			testExpected.RequestedBytes = n - 512
+		case "forged-bytes":
+			testResult.Bytes = n + 512
+			testResult.PlannedBytes = n + 512
+		case "hash":
+			testResult.SHA256 = strings.Repeat("a", 64)
+		}
+		slot, err := protocol.EncodeVMSlot(testResult)
+		if err != nil {
+			t.Fatal(err)
+		}
+		scratch := make([]byte, protocol.VMResultOffset+protocol.VMResultSlotBytes)
+		copy(scratch[protocol.VMResultOffset:], slot)
+		_, err = Output(bytes.NewReader(scratch), bytes.NewReader(disk), testExpected)
+		if (err == nil) != (kind == "valid") {
+			t.Fatalf("%s: %v", kind, err)
+		}
+	}
+}
+
+// sparseMetadata serves only GPT metadata and stops at the first hash read.
+// This checks full-width LBA addressing without allocating or hashing terabytes.
+type sparseMetadata struct {
+	chunks      map[int64][]byte
+	hashReached bool
+	reads       int
+}
+
+func (s *sparseMetadata) ReadAt(p []byte, off int64) (int, error) {
+	s.reads++
+	if len(p) > 16384 {
+		s.hashReached = true
+		return 0, io.EOF
+	}
+	b, ok := s.chunks[off]
+	if !ok || len(b) < len(p) {
+		return 0, io.EOF
+	}
+	copy(p, b)
+	return len(p), nil
+}
+func TestGPTBackupBeyondProtectiveMBRWidth(t *testing.T) {
+	for _, size := range []int64{(1 << 41) - 512, 1 << 41, (1 << 41) + 512} {
+		for _, clamped := range []bool{false, true} {
+			disk := diskFixture()
+			last := uint64(size/512 - 1)
+			primary := bytes.Clone(disk[512:1024])
+			secondary := bytes.Clone(disk[len(disk)-512:])
+			table := bytes.Clone(disk[1024 : 1024+16384])
+			mbr := bytes.Clone(disk[:512])
+			binary.LittleEndian.PutUint32(mbr[458:], uint32(min(last, uint64(0xffffffff))))
+			backup := last
+			if clamped {
+				backup = min(last, uint64(0xffffffff))
+			}
+			binary.LittleEndian.PutUint64(primary[32:], backup)
+			binary.LittleEndian.PutUint64(secondary[24:], last)
+			binary.LittleEndian.PutUint64(secondary[72:], last-32)
+			for _, h := range [][]byte{primary, secondary} {
+				clear(h[16:20])
+				binary.LittleEndian.PutUint32(h[16:], crc32.ChecksumIEEE(h[:92]))
+			}
+			reader := &sparseMetadata{chunks: map[int64][]byte{0: mbr, 512: primary, 1024: table, int64(last) * 512: secondary, int64(last-32) * 512: table}}
+			if err := Disk(reader, size, strings.Repeat("a", 64)); err != ErrOutput {
+				t.Fatal(err)
+			}
+			wantHash := !clamped || last <= 0xffffffff
+			if reader.hashReached != wantHash || reader.reads > 8 {
+				t.Fatalf("size%d clamped%v reads%d hash%v", size, clamped, reader.reads, reader.hashReached)
+			}
+		}
 	}
 }

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Read-only guest block verifier; never mounts or writes the output disk."""
+"""Historical standalone 20Gi probe. Production dynamic conversion calls verify_gpt
+directly; this standalone entrypoint does not support dynamic output geometry.
+Never mounts or writes the output disk.
+"""
 import hashlib
 import json
 import os
@@ -13,7 +16,7 @@ import zlib
 
 def validate_expected(expected):
     size = expected.get('bytes')
-    if type(size) is not int or not 1048576 <= size <= 21474836480 or size % 512:
+    if type(size) is not int or not 1048576 <= size <= 9223372036854775807 or size % 512:
         raise ValueError('invalid expected artifact byte count')
     if not re.fullmatch('[a-f0-9]{64}', expected.get('sha256') or ''):
         raise ValueError('invalid expected hash')

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/redhat-cop/bootc-volume-populator/internal/storage"
 )
 
 func vmRecord(t *testing.T) Record {
@@ -68,5 +70,24 @@ func TestVMRecordRequiresCreateIntentForWorker(t *testing.T) {
 	data, _ = json.Marshal(wire)
 	if _, err := Decode(data); err == nil {
 		t.Fatal("worker accepted without durable deadline origin")
+	}
+}
+
+func TestRejectedStorageAdmissionSurvivesDecodeWithoutWorkerAuthority(t *testing.T) {
+	r := vmRecord(t)
+	r.Attempt.VM.Invocation.Storage = &storage.Admission{Version: 1, Failure: &storage.Failure{Reason: "InsufficientCapacity", Volume: "scratch", RequiredBytes: storage.ScratchBytes, AvailableBytes: 1}}
+	r.Fail("InsufficientCapacity")
+	data, _ := json.Marshal(r)
+	got, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Attempt.VM.Invocation.Storage.Failure.AvailableBytes != 1 || got.Cycle.AttemptsStarted != 1 {
+		t.Fatal("rejection or budget lost")
+	}
+	r.Input = &Input{Source: Identity{"tenant", "source", "uid"}, Image: storage.MeasuredSource, ResolvedDigest: storage.MeasuredSource, Credential: Credential{Mode: "anonymous"}}
+	data, _ = json.Marshal(r)
+	if _, err := Decode(data); err == nil {
+		t.Fatal("rejected admission accepted input")
 	}
 }

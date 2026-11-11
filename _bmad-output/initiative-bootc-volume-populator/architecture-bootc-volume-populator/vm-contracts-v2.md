@@ -53,3 +53,166 @@ Cleanup stops and verifies cessation of owned VM/VMI/launchers and verifier befo
 Retain unit/golden rejection cases for partial/corrupt slot and output, identity/exit mismatch, malformed/oversized messages and v1 compatibility. Target evidence must separately establish: bootc appliance provenance and anonymous digest pull; private-source explicit/default authentication without leakage; full restricted verifier readback; provider handoff; external consumer boot; restart/reinstall adoption and one-writer exclusion. No one check substitutes for another.
 
 The v2 result wire key set is closed and case-sensitive: reject any unknown or case-aliased key before struct decoding. A differently cased exit field cannot override the required `converterExitCode`; additions require a new negotiated schema version.
+
+## Story 1.5 storage admission contract — 2026-11-10
+
+Historical storage-version-1 contract. The correction below governs new attempts.
+
+The standalone etl7 prerequisites in `docs/story-1.5-evidence.md` establish one
+candidate at the existing appliance/builder/source pins: 20Gi Block/RWO output
+on ontap-san or 20Gi Filesystem/RWO output on ontap-nas, with 40Gi ontap-san
+Block scratch. The Filesystem PVC exposes `/disk.img` as a
+21,474,443,264-byte guest disk/file; its measured overhead is 393,216 bytes.
+The pinned manifest planner produces a 10,737,418,240-byte raw artifact, and
+actual conversion, independent restricted full readback and external boot
+matched. Separately, the initial integrated matrix passed Block and Filesystem
+with Immediate and WFFC binding, provider handoff, external boot/cessation and
+three admission negatives. Final verification after review fixes also passed the complete matrix at fresh
+final pins; human walkthrough remains pending.
+
+Request schemaVersion and the closed result wire remain v2. A new optional
+`invocation.storage` admission object has explicit `version: 1` and exactly
+one of `profile` or `failure`. Absence means the legacy Story 1.4 invocation;
+legacy records and payload rendering retain their old semantics. Unknown
+admission versions fail closed. Persist the admission before resource creation
+and freeze it with the existing invocation. Never reselect it from current
+administrator defaults during adoption.
+
+A profile records the measured source and builder digests, output mode/class
+and StorageClass UID, binding mode, selected node, separate scratch class,
+requested output/scratch bytes, actual expected guest output bytes and planned
+raw bytes. Only the measured source/tooling/configuration is admitted. Class
+aliases must preserve the measured Trident backend parameters; independent
+WFFC derivatives are administrator-created and do not modify shared classes.
+Admission defaults disabled until the administrator selects the measured source.
+The initial policy retains exact 20Gi output/40Gi scratch, rather than inferring
+smaller supported requests from sparse scratch allocation. A rejected admission
+retains only bounded reason and, for capacity failures, volume/required/available
+byte integers. It cannot carry an accepted input or authorize a worker.
+
+For WFFC, freeze the original consumer-selected node and require the prime's
+selected-node annotation to agree. Propagate that constraint to owned scratch
+and worker/verifier scheduling using node-name affinity, without setting Pod
+nodeName or replacing the scheduler/library. Do not wait for scratch Bound
+before creating the worker. Reject changed selected-node identities and
+unmeasured PV topology instead of silently weakening placement.
+
+Before build, the isolated guest reruns the pinned `image-builder manifest`
+with the same source and build customization, omitting execution-only build
+cache/output-directory flags. Accept one raw truncate stage with the validated
+filename/decimal-size schema. Require its logical size to equal the frozen raw
+size and fit the guarded output capacity; unknown or changed sizing stops
+before conversion. Never use compressed registry bytes. Runtime ENOSPC or
+artifact-size mismatch remains failure and cannot authorize handoff.
+
+Filesystem remains a raw guest block disk to the converter; KubeVirt supplies
+its disk.img mapping. After writer cessation, the restricted verifier mounts
+that output PVC read-only and opens the fixed disk.img path O_RDONLY/O_NOFOLLOW/O_NONBLOCK,
+checks a regular file and exact frozen file capacity, and performs the existing
+GPT/CRC/protective-MBR/SHA-256 checks over the raw artifact boundary. Block
+verification keeps read-only device access. No mount repair or GPT resizing is
+permitted. Measurements remain bounded diagnostic metadata outside the closed
+outcome JSON and never establish completion. Credentials, one-writer checks,
+trusted result persistence, library handoff and final expected-PV/claim-UID
+binding gates remain unchanged.
+
+Scratch StorageClass UID is also frozen in the profile, along with its separate
+class name. Startup reads the explicitly enabled candidate's scratch class;
+lookup failure or an unsupported class disables new candidate admission without
+stopping legacy/frozen recovery or cleanup. It logs only the fixed diagnostic
+CandidateAdmissionDisabled: StorageUnavailable or UnsupportedConfiguration, never
+the API error or object contents. A later restart can refresh this optional
+startup identity after the configuration/read issue is corrected;
+each new admission freezes that identity, and resource creation/adoption checks
+the live UID plus measured backend/binding parameters. Output derivatives retain
+their own distinct frozen class UID. Existing records never consume the refreshed
+startup identity. Nonempty PV node-affinity/mount-option profiles remain outside
+this measured candidate and fail closed; scheduler placement is not generalized
+to arbitrary topology.
+
+Capacity rejection projects `capacity-volume`, `capacity-required-bytes` and
+`capacity-available-bytes` under the existing annotation prefix. These bounded
+integers describe the conservative candidate policy, not compressed-size or
+minimum-possible-disk estimates. They remain projections only; the frozen
+admission failure is the trusted source.
+
+## Dynamic sizing correction — 2026-11-10
+
+New requests persist `invocation.storage.version: 2` and profile
+`sizingVersion: 2`. Freeze output/scratch requested bytes, storage class identities,
+mode and selected node as before. `rawBytes`, `outputDeviceBytes` and invocation
+`artifactBytes` are zero while unknown; these zeros cannot authorize success.
+The profile's legacy `sourceDigest` is empty in this version; the existing
+immutable `input.resolvedDigest` binds the authenticated source authoritatively.
+The builder/appliance remain pinned. Admission requires exact positive int64,
+sector-aligned requested output bytes; scratch must leave the 1MiB prefix and
+34 trailing GPT sectors. This is a layout check, not an XFS/workspace sufficiency
+promise. Larger backing Block PVs are valid. Storage backend/topology constraints
+and the two-field source API are unchanged.
+
+The guest guards unique serial, whole-disk identity, writable/unmounted state,
+sector alignment and bounded int64 capacity. Scratch capacity must cover its
+request. Output capacity is discovered independently of the request; no fixed
+filesystem overhead is subtracted. After authenticated source/builder pulls,
+run the pinned manifest planner with the same build inputs/configuration.
+Accept one bounded decimal raw truncate size, at least the structural 1MiB
+minimum and at most int64, aligned to 512 bytes. Require planned bytes <= requested
+output bytes and <= discovered output bytes. Write an exclusive, fsynced tmpfs
+plan before build; never overwrite it. Build output must equal that plan exactly,
+pass GPT/hash checks, and read back identically from the unchanged output device.
+No controller execution or pre-VM raw-capacity claim is introduced.
+
+Storage-v2 requires result JSON `schemaVersion: 3`; v2 downgrade is rejected.
+The existing bounded slot framing remains unchanged. The closed v3 key set adds
+required integer `plannedBytes` and `outputBytes` to the v2 key set. Pre-planning
+failures carry zero planning/byte fields and never authorize handoff. Success
+requires positive planned bytes equal produced `bytes`, fitting requested and
+usable capacity. Supervisor reads bounded plan/artifact files only after the
+converter exits zero. The restricted independent verifier checks invocation,
+request/attempt/source/payload identity, exact wire version, requested bound,
+actual read-only device/file capacity equal the reported usable capacity,
+GPT/MBR/CRC and SHA-256 over exactly planned bytes. GPT backup remains at the
+artifact boundary even on a larger volume; protective MBR uses saturated
+32-bit coverage for large GPT disks. No disk repair or resizing is performed.
+
+Persist `result.vm.plannedBytes` and `result.vm.outputBytes` with verified bytes,
+checksum and the existing writer/verifier/PV identity chain before handoff.
+Recovery rechecks these bounds without consulting mutable defaults. Legacy
+storage-v1 records use the byte-preserved `payload-storage-v1` directory and
+closed v2 result; pre-storage legacy records retain `payload-legacy`. Their
+record/rendering checks and successful output are not migrated or reinterpreted.
+
+Administrator `worker.candidate.enabled` (CLI `--candidate-enabled`) replaces
+`sourceDigest`; the old chart property is rejected rather than silently filtering
+sources. Disabled admission and unavailable scratch-class lookup block only new
+requests; frozen/legacy recovery continues. Fixture image allowlisting remains
+fixture-only; VM source resolution uses HTTPS and selected credentials for the
+requested registry. Existing authentication, no-redirect and digest checks remain.
+
+20Gi output and 40Gi scratch are defaults/test examples, not required equalities
+or measured minima. Planning or runtime ENOSPC never allows handoff. Subprocess
+failures whose cause is unavailable remain `ConversionFailed`; no credential-
+sensitive stderr parser is introduced. Final corrected target acceptance remains
+outstanding until explicitly recorded by the parent run.
+
+### Sizing rejection evidence and formatter feasibility
+
+For storage-v2, the guest writes the bounded exclusive plan before its capacity
+comparison, including when output is too small. A failed schema3 result can carry
+positive `plannedBytes` and actual `outputBytes` with produced `bytes: 0`.
+The verifier independently checks the backing capacity for this failure as well;
+a mismatch changes the category to `OutputVerificationFailed`. Only an identified
+`InsufficientCapacity` result whose planned bytes exceed the minimum of requested
+and actual bytes becomes immutable `attempt.vm.capacityResult`. Recovery validates
+its wire/attempt/source identity and failure-only state. It cannot coexist with a
+completion result. PVC annotations/events project required planned bytes and
+available `min(requested, actual)` bytes; the retained result also preserves actual
+capacity. Unknown planning and unrelated runtime scratch exhaustion do not invent
+required byte counts.
+
+The guest runs pinned `mkfs.xfs -N` on the guarded scratch partition before source
+pull. Formatter incompatibility becomes `UnsupportedConfiguration`; this does not
+establish image-dependent scratch sufficiency or a controller-known XFS minimum.
+Bounded `planning`, `capacity-rejected` and `build-started` stage markers distinguish
+a positive pre-build rejection from mere missing output. The target negative audit
+requires planning/rejection markers and excludes build-started/output stages.

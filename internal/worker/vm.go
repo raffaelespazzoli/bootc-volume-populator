@@ -17,7 +17,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
-//go:embed payload/*.py
+//go:embed payload/*.py payload-legacy/*.py payload-storage-v1/*.py
 var vmPayload embed.FS
 
 // VMResource and VMIResource are the pinned KubeVirt v1 API resources.
@@ -25,8 +25,10 @@ var VMResource = schema.GroupVersionResource{Group: "kubevirt.io", Version: "v1"
 var VMIResource = schema.GroupVersionResource{Group: "kubevirt.io", Version: "v1", Resource: "virtualmachineinstances"}
 
 // PayloadSHA256 identifies the exact embedded guest conversion implementation.
-func PayloadSHA256() string {
-	entries, _ := vmPayload.ReadDir("payload")
+func PayloadSHA256() string { return payloadHash("payload") }
+
+func payloadHash(directory string) string {
+	entries, _ := vmPayload.ReadDir(directory)
 	names := make([]string, 0, len(entries))
 	for _, e := range entries {
 		names = append(names, e.Name())
@@ -34,7 +36,7 @@ func PayloadSHA256() string {
 	sort.Strings(names)
 	h := sha256.New()
 	for _, name := range names {
-		b, _ := vmPayload.ReadFile("payload/" + name)
+		b, _ := vmPayload.ReadFile(directory + "/" + name)
 		_, _ = h.Write([]byte(name + "\x00"))
 		_, _ = h.Write(b)
 		_, _ = h.Write([]byte{0})
@@ -50,18 +52,40 @@ func vmMetadata(r state.Record, name, component string) metav1.ObjectMeta {
 // VMPayload creates immutable cloud-init without any registry credential material.
 func VMPayload(r state.Record) (*corev1.Secret, error) {
 	v := r.Attempt.VM
-	if v == nil || v.Invocation.PayloadSHA256 != PayloadSHA256() || r.Input == nil {
+	if v == nil || r.Input == nil {
+		return nil, state.ErrRecovery
+	}
+	directory := "payload"
+	if v.Invocation.Storage == nil && v.Invocation.PayloadSHA256 == payloadHash("payload-legacy") {
+		directory = "payload-legacy"
+	}
+	if v.Invocation.Storage != nil && v.Invocation.Storage.Version == 1 {
+		directory = "payload-storage-v1"
+	}
+	if v.Invocation.PayloadSHA256 != payloadHash(directory) || v.Invocation.Storage != nil && v.Invocation.Storage.Profile == nil {
+		return nil, state.ErrRecovery
+	}
+	if v.Invocation.Storage != nil && (!v.Invocation.Storage.Valid() || v.Invocation.Storage.Version == 1 && r.Input.ResolvedDigest != v.Invocation.Storage.Profile.SourceDigest) {
 		return nil, state.ErrRecovery
 	}
 	config := map[string]any{"invocationId": v.InvocationID, "requestUid": r.Request.UID, "attemptSequence": r.Attempt.Sequence, "sourceDigest": r.Input.ResolvedDigest, "payloadSHA256": v.Invocation.PayloadSHA256, "artifactBytes": v.Invocation.ArtifactBytes, "deadlineSeconds": v.Invocation.DeadlineSeconds, "builderImage": v.Invocation.BuilderImage, "scratchSerial": "scratch-" + v.InvocationID[:8], "outputSerial": "output-" + v.InvocationID[:8], "credentialMode": r.Input.Credential.Mode, "credentialType": r.Input.Credential.Type}
+	if v.Invocation.Storage != nil {
+		p := v.Invocation.Storage.Profile
+		config["storageVersion"] = v.Invocation.Storage.Version
+		if v.Invocation.Storage.Version == 2 {
+			config["requestedBytes"] = p.OutputBytes
+		}
+		config["outputBytes"] = p.OutputDeviceBytes
+		config["scratchBytes"] = p.ScratchBytes
+	}
 	cfg, err := json.Marshal(config)
 	if err != nil {
 		return nil, state.ErrRecovery
 	}
 	files := []any{map[string]any{"path": "/etc/bootc/config.json", "permissions": "0600", "content": string(cfg)}}
-	entries, _ := vmPayload.ReadDir("payload")
+	entries, _ := vmPayload.ReadDir(directory)
 	for _, e := range entries {
-		data, _ := vmPayload.ReadFile("payload/" + e.Name())
+		data, _ := vmPayload.ReadFile(directory + "/" + e.Name())
 		files = append(files, map[string]any{"path": "/var/lib/bootc-worker/" + e.Name(), "permissions": "0644", "content": string(data)})
 	}
 	unit := "[Unit]\nAfter=network-online.target\nWants=network-online.target\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 /var/lib/bootc-worker/supervisor.py\nTimeoutStartSec=" + strconv.Itoa(v.Invocation.DeadlineSeconds+90) + "\nTimeoutStopSec=30\nKillMode=control-group\nStandardOutput=null\nStandardError=null\nExecStopPost=/usr/bin/systemctl poweroff\n[Install]\nWantedBy=multi-user.target\n"
@@ -104,7 +128,12 @@ func VM(r state.Record) (*unstructured.Unstructured, error) {
 	if v.StopRequestedAt != "" {
 		strategy = "Halted"
 	}
-	return &unstructured.Unstructured{Object: map[string]any{"apiVersion": "kubevirt.io/v1", "kind": "VirtualMachine", "metadata": metadata, "spec": map[string]any{"runStrategy": strategy, "template": map[string]any{"metadata": map[string]any{"labels": metadata["labels"]}, "spec": map[string]any{"terminationGracePeriodSeconds": int64(60), "domain": map[string]any{"cpu": map[string]any{"cores": int64(4)}, "memory": map[string]any{"guest": "8Gi"}, "resources": map[string]any{"requests": map[string]any{"cpu": "2", "memory": "8Gi"}, "limits": map[string]any{"memory": "16Gi"}}, "devices": devices}, "networks": []any{map[string]any{"name": "default", "pod": map[string]any{}}}, "volumes": volumes}}}}}, nil
+	result := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "kubevirt.io/v1", "kind": "VirtualMachine", "metadata": metadata, "spec": map[string]any{"runStrategy": strategy, "template": map[string]any{"metadata": map[string]any{"labels": metadata["labels"]}, "spec": map[string]any{"terminationGracePeriodSeconds": int64(60), "domain": map[string]any{"cpu": map[string]any{"cores": int64(4)}, "memory": map[string]any{"guest": "8Gi"}, "resources": map[string]any{"requests": map[string]any{"cpu": "2", "memory": "8Gi"}, "limits": map[string]any{"memory": "16Gi"}}, "devices": devices}, "networks": []any{map[string]any{"name": "default", "pod": map[string]any{}}}, "volumes": volumes}}}}}
+	if v.Invocation.Storage != nil && v.Invocation.Storage.Profile != nil && v.Invocation.Storage.Profile.SelectedNode != "" {
+		n := v.Invocation.Storage.Profile.SelectedNode
+		_ = unstructured.SetNestedField(result.Object, map[string]any{"nodeAffinity": map[string]any{"requiredDuringSchedulingIgnoredDuringExecution": map[string]any{"nodeSelectorTerms": []any{map[string]any{"matchFields": []any{map[string]any{"key": "metadata.name", "operator": "In", "values": []any{n}}}}}}}}, "spec", "template", "spec", "affinity")
+	}
+	return result, nil
 }
 
 // Verifier creates a token-free restricted reader with no source credentials.
@@ -113,6 +142,19 @@ func Verifier(r state.Record) *corev1.Pod {
 	expected, _ := json.Marshal(r.VMExpectation())
 	name := state.Name("verifier", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
 	pod := &corev1.Pod{ObjectMeta: vmMetadata(r, name, "verifier"), Spec: corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, ActiveDeadlineSeconds: ptr(int64(900)), ServiceAccountName: v.Invocation.ServiceAccount, AutomountServiceAccountToken: ptr(false), SecurityContext: &corev1.PodSecurityContext{RunAsNonRoot: ptr(true), SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault}}, Containers: []corev1.Container{{Name: "verifier", Image: v.Invocation.VerifierImage, Args: []string{"--expectation", string(expected)}, SecurityContext: &corev1.SecurityContext{AllowPrivilegeEscalation: ptr(false), ReadOnlyRootFilesystem: ptr(true), Capabilities: &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}}}, VolumeDevices: []corev1.VolumeDevice{{Name: "scratch", DevicePath: "/dev/scratch"}, {Name: "output", DevicePath: "/dev/output"}}, Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("100m"), corev1.ResourceMemory: resource.MustParse("64Mi")}, Limits: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("1"), corev1.ResourceMemory: resource.MustParse("128Mi")}}, TerminationMessagePath: "/dev/termination-log", TerminationMessagePolicy: corev1.TerminationMessageReadFile}}, Volumes: []corev1.Volume{{Name: "scratch", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: r.Attempt.Scratch.Name, ReadOnly: true}}}, {Name: "output", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: r.Prime.Name, ReadOnly: true}}}}}}
+	if v.Invocation.Storage != nil && v.Invocation.Storage.Profile != nil {
+		p := v.Invocation.Storage.Profile
+		c := &pod.Spec.Containers[0]
+		c.Args = append(c.Args, "--output-bytes", strconv.FormatInt(p.OutputDeviceBytes, 10))
+		if p.OutputMode == corev1.PersistentVolumeFilesystem {
+			c.Args = append(c.Args, "--output-mode", "Filesystem", "--output", "/output/disk.img")
+			c.VolumeDevices = c.VolumeDevices[:1]
+			c.VolumeMounts = []corev1.VolumeMount{{Name: "output", MountPath: "/output", ReadOnly: true}}
+		}
+		if p.SelectedNode != "" {
+			pod.Spec.Affinity = &corev1.Affinity{NodeAffinity: &corev1.NodeAffinity{RequiredDuringSchedulingIgnoredDuringExecution: &corev1.NodeSelector{NodeSelectorTerms: []corev1.NodeSelectorTerm{{MatchFields: []corev1.NodeSelectorRequirement{{Key: "metadata.name", Operator: corev1.NodeSelectorOpIn, Values: []string{p.SelectedNode}}}}}}}}
+		}
+	}
 	pod.Annotations["openshift.io/required-scc"] = "restricted-v2"
 	return pod
 }

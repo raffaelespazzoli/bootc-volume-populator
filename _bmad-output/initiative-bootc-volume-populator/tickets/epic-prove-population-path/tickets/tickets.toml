@@ -58,13 +58,24 @@ hitl = true
 risk = "high"
 
 [[entry]]
+id = 13
+type = "story"
+title = "Run conversion in a Pod-hosted appliance with a Go worker"
+description = "After Story 1.5, replace new-attempt VM/VMI workers with a Pod that launches a packaged QEMU/KVM appliance in the protected controller namespace. Prove feasibility and the minimum required runtime security profile in this story, allowing justified elevation under the 2026-11-11 user decision. Package project-owned launcher and guest runtime as Go binaries in digest-pinned Quay images; preserve conversion, dynamic sizing, credentials, independent output verification and library handoff. Version Pod/guest/result identity and upgrade recovery before integration; preserve retained old attempts and completed output. Deliver tested lifecycle and cessation contracts to retry Story 1.6 and cleanup Story 1.7. Human platform owners supply target access and review measured security and boot evidence."
+verify = "On etl7, run real conversion with the appliance Pod, no new worker VM/VMI objects, Block ontap-san and Filesystem ontap-nas outputs, applicable Immediate/WFFC placement, independent readback, original-PVC handoff and external guest boot. Demonstrate private credentials without leakage, pre-build capacity rejection, QEMU/guest interruption without false success, controller restart/adoption, old-record compatibility and scoped security permissions. Run changed Go/API/kind and Helm lifecycle checks; retain failures and actual minimal-profile evidence."
+covers = ["R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R11", "R12"]
+after = [5]
+hitl = true
+risk = "high"
+
+[[entry]]
 id = 6
 type = "story"
 title = "Persist retries and corrective-input reopening"
-description = "Extend the shared request record and authorized observation path with AD-13/AD-14 attempt reservation, one writer, restart adoption, durable budget/timing, failed-preflight charging and fresh worker UIDs. Implement default three retries at 30 seconds, 2 minutes and 5 minutes, supported override semantics and atomic corrected-input reopening using story 3 fingerprints. Keep accepted inputs frozen; never reopen success or reset budget on metadata edits, remote tag movement, duplicate observations or key loss. Stop old writers and confirm prior provider-resource cleanup before a new attempt; use story 5 safe reset policy. Missing trusted evidence fails closed. Supply failure state and ownership to story 7."
+description = "Consume Story 1.13's Pod/guest identity, writer-cessation and retained-attempt compatibility contract. Extend the shared request record and authorized observation path with AD-13/AD-14 attempt reservation, one writer, restart adoption, durable budget/timing, failed-preflight charging and fresh worker UIDs. Implement default three retries at 30 seconds, 2 minutes and 5 minutes, supported override semantics and atomic corrected-input reopening using story 3 fingerprints. Keep accepted inputs frozen; never reopen success or reset budget on metadata edits, remote tag movement, duplicate observations or key loss. Stop old writers and confirm prior provider-resource cleanup before a new attempt; use story 5 safe reset policy. Missing trusted evidence fails closed. Supply failure state and ownership to story 7."
 verify = "Run unit/fake-clock checks and real-controller kind failure/restart scenarios proving exactly bounded attempts, persisted retry times, preflight budget consumption, single correction consumption, stale-result rejection and no overlapping writers. Deleting trusted state or replacing the key requires recovery; verified or succeeded output remains intact."
 covers = ["R5", "R6", "R8", "R9", "R10"]
-after = [5]
+after = [13]
 hitl = false
 risk = "high"
 
@@ -116,10 +127,10 @@ risk = "medium"
 id = 11
 type = "story"
 title = "Refactor sweep"
-description = "After stories 1\u201310, inspect their implementation plans and deferred review findings and perform cleanup-only refactoring of the baseline, controller, worker, chart and test harness. Determine scope at story start; no feature omitted from another story may be moved here. Preserve the adopted shared interfaces, security policy and measured behavior; keep any unresolved functional scope as separately planned work."
+description = "After stories 1–10 and 13, inspect their implementation plans and deferred review findings and perform cleanup-only refactoring of the baseline, controller, worker, chart and test harness. Determine scope at story start; no feature omitted from another story may be moved here. Preserve the adopted shared interfaces, security policy and measured behavior; keep any unresolved functional scope as separately planned work."
 verify = "Run all established applicable formatting, static, generation, build, unit, kind and Helm checks after cleanup; show the addressed review findings and unchanged public contracts, with no functional acceptance work hidden in this sweep."
 covers = []
-after = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+after = [1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10]
 hitl = false
 risk = "medium"
 
@@ -127,8 +138,8 @@ risk = "medium"
 id = 12
 type = "story"
 title = "Run the integrated Epic 1 acceptance suite"
-description = "Consolidate the closing Epic 1 acceptance suite on an isolated minikube KVM2/CRI-O environment with pinned KubeVirt and Rook-Ceph RBD. Reuse earlier story tests for real VM conversion, CSI prime/PV handoff, isolation, recovery and Helm lifecycle; retain distinct simulated checks and separate etl7/ontap-san target evidence. Collect all eight epic evidence rows and human owner acceptance; failed or skipped gates prevent closure."
-verify = "From a clean checkout, bootstrap the pinned VM/storage environment, verify Block and Filesystem persistence, and run the integrated controller/VM and Helm lifecycle suite plus separate target checks. Record exact identities/versions and expected/actual evidence for every epic row, collect diagnostics before bounded owned-resource cleanup, and reject missing/failed/skipped evidence."
+description = "Consolidate the closing Epic 1 acceptance suite on an isolated minikube KVM2/CRI-O environment with pinned KubeVirt and Rook-Ceph RBD. Reuse earlier story tests, including Story 1.13's appliance and security contract, for real Pod-hosted appliance conversion, CSI prime/PV handoff, isolation, recovery and Helm lifecycle; retain distinct simulated checks and separate etl7/ontap-san target evidence. Collect all eight epic evidence rows and human owner acceptance; failed or skipped gates prevent closure."
+verify = "From a clean checkout, bootstrap the pinned VM/storage environment, verify Block and Filesystem persistence, and run the integrated controller/appliance-Pod and Helm lifecycle suite plus separate target checks. Record exact identities/versions and expected/actual evidence for every epic row, collect diagnostics before bounded owned-resource cleanup, and reject missing/failed/skipped evidence."
 covers = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12"]
 after = [11]
 hitl = true

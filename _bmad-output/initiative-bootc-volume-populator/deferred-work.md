@@ -2,3 +2,14 @@
 - source_plan: `_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-integrate-verified-raw-output-and-external-guest-boot-plan.md`
   summary: Unverified medium concern that namespace-wide VM writer scans may cause API latency or lease pressure under concurrency.
   evidence: Review B7 confirmed namespace scans but not starvation; measure API latency and lease renewal with concurrent VM attempts and retained resources. The shared API limiter and bounded polling already exist; any optimization must still detect unrelated Pods/VMIs using either claim.
+
+- source_plan: `_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-measure-and-enforce-the-candidate-storage-envelope-plan.md`
+  summary: Distinguish subprocess storage exhaustion from generic conversion failures without exposing credential-bearing diagnostics.
+  evidence: Existing podman/image-builder/mkfs/dd CalledProcessError paths discard stderr and report ConversionFailed; Python errno 28 alone has the new capacity category. Both remain fail-closed. This subprocess diagnostic limitation predates Story 1.5.
+- source_plan: `_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-measure-and-enforce-the-candidate-storage-envelope-plan.md`
+  summary: Investigate a possible verifier-evidence capture race in the target harness (medium, unverified).
+  evidence: Five-second capture polls can theoretically miss a verifier that completes and is cleaned between observations; all supported measured 10Gi runs retained evidence. A controlled fast verifier/cleanup trace at the supported profile would settle reachability before changing capture architecture.
+
+- source_plan: `tickets/epic-prove-population-path/tickets/story-measure-and-enforce-the-candidate-storage-envelope-plan.md`
+  summary: Refresh optional scratch-class admission prerequisites after transient startup lookup failure without requiring a controller restart.
+  evidence: Sizing correction review SB2 confirmed that configureCandidateScratch disables new admission after a failed startup read; existing recovery continues, but new admissions remain disabled until restart. This pre-existing limitation is retained and must not be represented as automatic recovery.

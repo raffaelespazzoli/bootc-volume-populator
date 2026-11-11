@@ -61,6 +61,11 @@ spec:
             - --vm-appliance-image={{ .Values.worker.applianceImage }}
             - --builder-image={{ .Values.worker.builderImage }}
             - --verifier-image={{ .Values.worker.verifierImage }}
+            - --candidate-enabled={{ .Values.worker.candidate.enabled }}
+            - --candidate-filesystem-class={{ .Values.worker.candidate.filesystemClassName }}
+            - --candidate-block-wffc-class={{ .Values.worker.candidate.blockWffcClassName }}
+            - --candidate-filesystem-wffc-class={{ .Values.worker.candidate.filesystemWffcClassName }}
+            - --candidate-scratch-bytes={{ int64 .Values.worker.candidate.scratchBytes }}
             {{- end }}
             - --worker-image={{ .Values.worker.image }}
             - --worker-service-account={{ include "bootc.name" . }}-worker

@@ -1,0 +1,215 @@
+// Package storage defines versioned storage admission and frozen placement.
+package storage
+
+import (
+	"math"
+	"reflect"
+	"regexp"
+
+	corev1 "k8s.io/api/core/v1"
+	storagev1 "k8s.io/api/storage/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+)
+
+const (
+	// SelectedNode is the scheduler/library placement witness, never user authority alone.
+	SelectedNode             = "volume.kubernetes.io/selected-node"
+	OutputBytes        int64 = 20 * 1024 * 1024 * 1024
+	ScratchBytes       int64 = 40 * 1024 * 1024 * 1024
+	RawBytes           int64 = 10 * 1024 * 1024 * 1024
+	FilesystemOverhead int64 = 393216
+	MeasuredSource           = "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606"
+	MeasuredBuilder          = "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c"
+	MeasuredAppliance        = "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8"
+)
+
+// Options configures new admissions only; disabled admission preserves recovery.
+type Options struct {
+	Enabled             bool
+	ScratchClassUID     string
+	FilesystemClass     string
+	BlockWFFCClass      string
+	FilesystemWFFCClass string
+	ScratchBytes        int64
+}
+
+// Failure is a bounded diagnostic, not an accepted storage invocation.
+type Failure struct {
+	Reason         string `json:"reason"`
+	Volume         string `json:"volume,omitempty"`
+	RequiredBytes  int64  `json:"requiredBytes,omitempty"`
+	AvailableBytes int64  `json:"availableBytes,omitempty"`
+}
+
+// Profile freezes tooling/storage/placement. SizingVersion 2 plans each source in its guest.
+type Profile struct {
+	SizingVersion     int                         `json:"sizingVersion,omitempty"`
+	ScratchClassUID   string                      `json:"scratchClassUid"`
+	SourceDigest      string                      `json:"sourceDigest"`
+	BuilderImage      string                      `json:"builderImage"`
+	OutputMode        corev1.PersistentVolumeMode `json:"outputMode"`
+	OutputClass       string                      `json:"outputClass"`
+	OutputClassUID    string                      `json:"outputClassUid"`
+	BindingMode       storagev1.VolumeBindingMode `json:"bindingMode"`
+	SelectedNode      string                      `json:"selectedNode,omitempty"`
+	ScratchClass      string                      `json:"scratchClass"`
+	OutputBytes       int64                       `json:"outputBytes"`
+	OutputDeviceBytes int64                       `json:"outputDeviceBytes"`
+	ScratchBytes      int64                       `json:"scratchBytes"`
+	RawBytes          int64                       `json:"rawBytes"`
+}
+
+// Admission versions persisted semantics separately from the closed v2 outcome.
+type Admission struct {
+	Version int      `json:"version"`
+	Profile *Profile `json:"profile,omitempty"`
+	Failure *Failure `json:"failure,omitempty"`
+}
+
+func rejected(reason, volume string, required, available int64) *Admission {
+	return &Admission{Version: 1, Failure: &Failure{reason, volume, required, available}}
+}
+
+func mode(p *corev1.PersistentVolumeClaim) corev1.PersistentVolumeMode {
+	if p.Spec.VolumeMode == nil {
+		return corev1.PersistentVolumeFilesystem
+	}
+	return *p.Spec.VolumeMode
+}
+
+func parameters(m corev1.PersistentVolumeMode) map[string]string {
+	p := map[string]string{"backendType": "ontap-nas", "clones": "true", "provisioningType": "thin", "snapshots": "true"}
+	if m == corev1.PersistentVolumeBlock {
+		p["backendType"] = "ontap-san"
+		p["fsType"] = "xfs"
+	}
+	return p
+}
+
+// Select freezes either a valid policy or a durable failure before resource creation.
+func Select(o Options, builder, appliance string, claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) *Admission {
+	unsupported := func() *Admission { return rejected("UnsupportedConfiguration", "", 0, 0) }
+	if o.ScratchClassUID == "" || !o.Enabled || builder != MeasuredBuilder || appliance != MeasuredAppliance || claim == nil || prime == nil || sc == nil || sc.VolumeBindingMode == nil || sc.UID == "" {
+		return unsupported()
+	}
+	m := mode(claim)
+	expected := ""
+	switch *sc.VolumeBindingMode {
+	case storagev1.VolumeBindingImmediate:
+		if m == corev1.PersistentVolumeBlock {
+			expected = "ontap-san"
+		} else if m == corev1.PersistentVolumeFilesystem {
+			expected = o.FilesystemClass
+		}
+	case storagev1.VolumeBindingWaitForFirstConsumer:
+		if m == corev1.PersistentVolumeBlock {
+			expected = o.BlockWFFCClass
+		} else if m == corev1.PersistentVolumeFilesystem {
+			expected = o.FilesystemWFFCClass
+		}
+	}
+	if expected == "" || sc.Name != expected || len(sc.AllowedTopologies) > 0 || len(sc.MountOptions) > 0 || sc.Provisioner != "csi.trident.netapp.io" || !reflect.DeepEqual(sc.Parameters, parameters(m)) {
+		return unsupported()
+	}
+	for _, pvc := range []*corev1.PersistentVolumeClaim{claim, prime} {
+		if mode(pvc) != m || pvc.Spec.StorageClassName == nil || *pvc.Spec.StorageClassName != expected || len(pvc.Spec.AccessModes) != 1 || pvc.Spec.AccessModes[0] != corev1.ReadWriteOnce {
+			return unsupported()
+		}
+		q := pvc.Spec.Resources.Requests[corev1.ResourceStorage]
+		if _, ok := Capacity(q); !ok {
+			return unsupported()
+		}
+	}
+	output, _ := Capacity(claim.Spec.Resources.Requests[corev1.ResourceStorage])
+	if o.ScratchBytes < 1048576+34*512 || o.ScratchBytes%512 != 0 {
+		return unsupported()
+	}
+	p := &Profile{SizingVersion: 2, ScratchClassUID: o.ScratchClassUID, BuilderImage: builder, OutputMode: m, OutputClass: expected, OutputClassUID: string(sc.UID), BindingMode: *sc.VolumeBindingMode, ScratchClass: "ontap-san", OutputBytes: output, ScratchBytes: o.ScratchBytes}
+	if p.BindingMode == storagev1.VolumeBindingWaitForFirstConsumer {
+		p.SelectedNode = claim.Annotations[SelectedNode]
+	}
+	if !p.Valid() || !p.ClaimsMatch(claim, prime, sc) {
+		return unsupported()
+	}
+	return &Admission{Version: 2, Profile: p}
+}
+
+// Valid rejects unknown versions, partial policy and unbounded diagnostic data.
+func (a *Admission) Valid() bool {
+	if a == nil || (a.Version != 1 && a.Version != 2) || (a.Profile == nil) == (a.Failure == nil) {
+		return false
+	}
+	if a.Profile != nil {
+		return a.Profile.Valid() && (a.Version == 1 && a.Profile.SizingVersion == 0 || a.Version == 2 && a.Profile.SizingVersion == 2)
+	}
+	f := a.Failure
+	if f.Reason == "UnsupportedConfiguration" {
+		return f.Volume == "" && f.RequiredBytes == 0 && f.AvailableBytes == 0
+	}
+	return f.Reason == "InsufficientCapacity" && (f.Volume == "output" && f.RequiredBytes == OutputBytes || f.Volume == "scratch" && f.RequiredBytes == ScratchBytes) && f.AvailableBytes >= 0 && f.AvailableBytes < f.RequiredBytes
+}
+
+// Valid checks the serialized candidate independently of mutable defaults.
+func (p *Profile) Valid() bool {
+	name := regexp.MustCompile(`^[a-z0-9](?:[-a-z0-9.]*[a-z0-9])?$`)
+	if p == nil || p.ScratchClassUID == "" || p.BuilderImage != MeasuredBuilder || p.OutputClassUID == "" || len(p.OutputClass) > 253 || !name.MatchString(p.OutputClass) || p.ScratchClass != "ontap-san" {
+		return false
+	}
+	if p.SizingVersion == 2 {
+		if p.SourceDigest != "" || p.OutputBytes <= 0 || p.OutputBytes%512 != 0 || p.ScratchBytes < 1048576+34*512 || p.ScratchBytes%512 != 0 || p.RawBytes != 0 || p.OutputDeviceBytes != 0 {
+			return false
+		}
+	} else if p.SizingVersion != 0 || p.SourceDigest != MeasuredSource || p.OutputBytes != OutputBytes || p.ScratchBytes != ScratchBytes || p.RawBytes != RawBytes {
+		return false
+	}
+	want := OutputBytes
+	switch p.OutputMode {
+	case corev1.PersistentVolumeBlock:
+	case corev1.PersistentVolumeFilesystem:
+		want -= FilesystemOverhead
+	default:
+		return false
+	}
+	if p.SizingVersion == 0 && p.OutputDeviceBytes != want {
+		return false
+	}
+	switch p.BindingMode {
+	case storagev1.VolumeBindingImmediate:
+		return p.SelectedNode == ""
+	case storagev1.VolumeBindingWaitForFirstConsumer:
+		return len(p.SelectedNode) <= 253 && name.MatchString(p.SelectedNode)
+	default:
+		return false
+	}
+}
+
+// ClaimsMatch validates immutable policy and selected-node agreement at observation.
+func (p *Profile) ClaimsMatch(claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) bool {
+	if !p.Valid() || claim == nil || prime == nil || sc == nil || sc.Name != p.OutputClass || string(sc.UID) != p.OutputClassUID || sc.VolumeBindingMode == nil || *sc.VolumeBindingMode != p.BindingMode || len(sc.AllowedTopologies) > 0 || len(sc.MountOptions) > 0 || sc.Provisioner != "csi.trident.netapp.io" || !reflect.DeepEqual(sc.Parameters, parameters(p.OutputMode)) {
+		return false
+	}
+	for _, c := range []*corev1.PersistentVolumeClaim{claim, prime} {
+		if mode(c) != p.OutputMode || c.Spec.StorageClassName == nil || *c.Spec.StorageClassName != p.OutputClass || len(c.Spec.AccessModes) != 1 || c.Spec.AccessModes[0] != corev1.ReadWriteOnce || c.Annotations[SelectedNode] != p.SelectedNode {
+			return false
+		}
+		q := c.Spec.Resources.Requests[corev1.ResourceStorage]
+		if q.Cmp(*resource.NewQuantity(p.OutputBytes, resource.BinarySI)) != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// ScratchClassMatches rejects an unmeasured scratch backend without new permissions.
+func ScratchClassMatches(sc *storagev1.StorageClass) bool {
+	return sc != nil && sc.Name == "ontap-san" && len(sc.AllowedTopologies) == 0 && len(sc.MountOptions) == 0 && sc.Provisioner == "csi.trident.netapp.io" && sc.VolumeBindingMode != nil && *sc.VolumeBindingMode == storagev1.VolumeBindingImmediate && reflect.DeepEqual(sc.Parameters, parameters(corev1.PersistentVolumeBlock))
+}
+
+// Capacity accepts exact positive sector-aligned int64 bytes, rejecting overflow and fractional quantities.
+func Capacity(q resource.Quantity) (int64, bool) {
+	if q.Sign() <= 0 || q.Cmp(*resource.NewQuantity(math.MaxInt64, resource.BinarySI)) > 0 {
+		return 0, false
+	}
+	n := q.Value()
+	return n, n > 0 && n%512 == 0 && q.Cmp(*resource.NewQuantity(n, resource.BinarySI)) == 0
+}

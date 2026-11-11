@@ -53,8 +53,9 @@ func Validate(spec api.BootcImageSpec) (reference.Named, error) {
 // Resolver permits only the administrator's fixed fixture registry/repository.
 // Its transport does not follow redirects, use ambient credentials or forward authorization.
 type Resolver struct {
-	AllowedImage string
-	Insecure     bool
+	ArbitrarySource bool
+	AllowedImage    string
+	Insecure        bool
 }
 
 // Resolve verifies a registry manifest and freezes its sha256 content digest.
@@ -73,11 +74,16 @@ func (r Resolver) ResolveWithAuth(ctx context.Context, spec api.BootcImageSpec, 
 	if spec.PullSecretRef != nil && auth == nil {
 		return "", errors.New("UnsupportedConfiguration")
 	}
-	allowed, err := Validate(api.BootcImageSpec{Image: r.AllowedImage})
-	if err != nil {
-		return "", errors.New("UnsupportedConfiguration")
+	if !r.ArbitrarySource {
+		allowed, err := Validate(api.BootcImageSpec{Image: r.AllowedImage})
+		if err != nil {
+			return "", errors.New("UnsupportedConfiguration")
+		}
+		if named.String() != allowed.String() {
+			return "", errors.New("UnsupportedConfiguration")
+		}
 	}
-	if named.String() != allowed.String() {
+	if r.ArbitrarySource && r.Insecure {
 		return "", errors.New("UnsupportedConfiguration")
 	}
 	identifier := ""

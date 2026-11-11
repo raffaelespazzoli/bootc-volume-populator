@@ -75,6 +75,44 @@
         "verifierImage": {
           "type": "string",
           "pattern": "^$|^quay\\.io/[^\\s@]+@sha256:[0-9a-f]{64}$"
+        },
+        "candidate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "filesystemClassName",
+            "blockWffcClassName",
+            "filesystemWffcClassName",
+            "scratchBytes"
+          ],
+          "properties": {
+            "filesystemClassName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+            },
+            "blockWffcClassName": {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^$|^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+            },
+            "filesystemWffcClassName": {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^$|^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+            },
+            "scratchBytes": {
+              "type": "integer",
+              "minimum": 1065984,
+              "maximum": 9223372036854775807,
+              "multipleOf": 512
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          }
         }
       }
     },
@@ -87,8 +125,7 @@
       ],
       "properties": {
         "image": {
-          "type": "string",
-          "minLength": 1
+          "type": "string"
         },
         "insecureRegistry": {
           "type": "boolean"
@@ -159,6 +196,17 @@
             "properties": {
               "insecureRegistry": {
                 "const": false
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "fixture": {
+            "properties": {
+              "image": {
+                "minLength": 1
               }
             }
           }

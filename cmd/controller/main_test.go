@@ -1,9 +1,14 @@
 package main
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
+
+	storagepolicy "github.com/redhat-cop/bootc-volume-populator/internal/storage"
+	storagev1 "k8s.io/api/storage/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 func TestVMImagePinsRejectUnsupportedRegistryBeforeReconciliation(t *testing.T) {
@@ -43,5 +48,29 @@ func TestVMReconciliationPollIsBoundedWithoutChangingFixtureQueue(t *testing.T) 
 	limiter.Forget("pvc/test/request")
 	if delay := limiter.When("pvc/test/request"); delay != time.Second {
 		t.Fatalf("completed reconciliation retained backoff: %s", delay)
+	}
+}
+
+func TestCandidateScratchStartupFailureDisablesAdmission(t *testing.T) {
+	immediate := storagev1.VolumeBindingImmediate
+	valid := &storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: "ontap-san", UID: "frozen"}, VolumeBindingMode: &immediate, Provisioner: "csi.trident.netapp.io", Parameters: map[string]string{"backendType": "ontap-san", "clones": "true", "provisioningType": "thin", "snapshots": "true", "fsType": "xfs"}}
+	for _, tc := range []struct {
+		sc   *storagev1.StorageClass
+		err  error
+		want string
+	}{
+		{valid, nil, ""}, {nil, errors.New("sensitive API error"), "CandidateAdmissionDisabled: StorageUnavailable"},
+		{nil, nil, "CandidateAdmissionDisabled: UnsupportedConfiguration"}, {&storagev1.StorageClass{}, nil, "CandidateAdmissionDisabled: UnsupportedConfiguration"},
+	} {
+		candidate := &storagepolicy.Options{Enabled: true}
+		if got := configureCandidateScratch(candidate, tc.sc, tc.err); got != tc.want {
+			t.Fatalf("diagnostic %q", got)
+		}
+		if tc.want != "" && (candidate.Enabled || candidate.ScratchClassUID != "") {
+			t.Fatal("new admission enabled")
+		}
+		if tc.want == "" && candidate.ScratchClassUID != "frozen" {
+			t.Fatal("identity not frozen")
+		}
 	}
 }

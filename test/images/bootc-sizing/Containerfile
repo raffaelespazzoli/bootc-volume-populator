@@ -1,0 +1,4 @@
+FROM quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606
+LABEL bootc-volume-populator.redhat-cop.com.purpose="story-1.5-dynamic-sizing"
+COPY config.json /usr/lib/bootc-image-builder/config.json
+COPY config.json /usr/lib/image-builder/bootc/config.json

@@ -43,7 +43,7 @@ OpenShift platform and virtualization administrators can request a ready PVC fro
 
 - C1 (prd §1, §4.2, §4.3, §5, §7): V1 targets OpenShift Virtualization 4.22 on OpenShift Container Platform 4.22; the tested z-stream matrix must be documented.
 - C2 (prd §4.2, FR-4): The required V1 output artifact format is raw.
-- C3 (prd §1, FR-7, §5, SM-C1): Least privilege is a release gate; privileged mode, host namespaces, host-path mounts, and host block-device access block release. Added capabilities, root execution, or broader permissions require individual justification and approval.
+- C3 (prd §1, FR-7, §5, SM-C1): Least privilege is a release gate; privileged mode, host namespaces, host-path mounts, and host block-device access block release. Added capabilities, root execution, or broader permissions require individual justification and approval. The prospective appliance-worker exception authorized on 2026-11-11 is recorded in Notes; earlier Story 1.5 acceptance remains unchanged.
 - C4 (prd FR-2, FR-8, FR-9, §5): Registry credentials and other secret values must not appear in status, events, logs, or generated artifacts unless explicitly approved.
 - C5 (prd §5, FR-12): Supported PVC capacity, volume mode, access mode, and storage classes must be established and documented through target-cluster testing.
 - C6 (prd §5): Conversion time, temporary storage, and CPU and memory needs must be characterized with representative images; no response-time target is set before measurement.
@@ -77,6 +77,11 @@ OpenShift platform and virtualization administrators can request a ready PVC fro
 - research — `_bmad-output/initiative-bootc-volume-populator/prd-bootc-volume-populator/addendum.md`, conversion options and prototype gate.
 
 ## Notes
+
+- Decision: 2026-11-11 — User directed completion of Story 1.5 under its current VM/VMI design and creation of a separate integrated refactoring story. Story 1.13 is placed immediately after 1.5 and before 1.6: settle and implement the Pod-hosted appliance/Go worker identity, termination and result contract before retries and cleanup depend on it. Preserve existing IDs; TOML table order is build order. Feasibility, minimal security profile discovery and target validation belong to 1.13, not to 1.5 or a prerequisite spike. This functional replacement is not deferred to the cleanup-only sweep.
+- Decision: 2026-11-11 — The user authorizes the minimum elevated security profile demonstrated necessary for the appliance Pod in the protected controller namespace. Scope elevation to a dedicated worker service account/SCC or equivalent; do not elevate the controller or tenant workloads. Root, added capabilities, adjusted SELinux/seccomp or privileged execution are not automatically disqualifying for this future worker if actually required and justified by tests. This is a prospective exception to C3/AD-4/AD-18's blanket prohibition for that worker, not a change to Story 1.5 acceptance or permission for unrelated node disks, arbitrary host mounts, secret disclosure or a worker API token. Namespace placement is containment, not evidence that permissions are minimal. Record actual permissions, rejected narrower profiles and residual risks; this user authorization must not be replaced by an invented repeat-approval gate.
+- Decision: 2026-11-11 — Story 1.13 owns the architecture/contract update before new-runtime integration, including AD-18 and its security and VM-specific companions. Until implemented, the current runtime contracts and historical evidence remain truthful. New-attempt launcher and guest application logic will be Go and shipped in the appliance image; upstream Image Builder/osbuild/bootc keep their own languages. Controller-side sizing extraction and wholesale development-tool rewrites are separate scope.
+
 
 - Decision: 2026-11-02 — User requested completion of Epic 1 refinement. AD-17/shared-contracts-v1.md supplies its shared implementation conventions. Prototype outcomes remain execution/acceptance gates, not prerequisites for planning their experiments. This supersedes earlier language blocking all story decomposition on prototype evidence.
 

@@ -1,0 +1,180 @@
+{
+  "recordedAt": "2026-11-10T13:59:08.882967+00:00",
+  "scope": "Actual etl7 standalone probes establish filesystem mapping, restricted readback, pinned manifest sizing, conversion, sampled resources and external boot. They do not establish integrated provider admission, original-claim handoff or WFFC; the separate matrix covers those gates.",
+  "context": "etl7",
+  "namespace": "bootc-volume-upload",
+  "pins": {
+    "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+    "mode": "vm",
+    "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+    "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:480a7a9df31fd4d02adfb3975db8e132c1899d08b7ed9f880e96b1b68dbb848e",
+    "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8"
+  },
+  "sourceDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+  "filesystem": {
+    "storageClass": "ontap-nas",
+    "requestedBytes": 21474836480,
+    "guestBytes": 21474443264,
+    "observedDifferenceBytes": 393216,
+    "read": {
+      "uid": 1001350000,
+      "gid": 0,
+      "groups": [
+        0,
+        1001350000
+      ],
+      "regular": true,
+      "bytes": 21474443264,
+      "mode": "0o644",
+      "fileUid": 107,
+      "fileGid": 107,
+      "bytesRead": 4096,
+      "exit": 0
+    },
+    "readerPhase": "Succeeded",
+    "readerExit": 0,
+    "readerSCC": "restricted-v2",
+    "evidenceDirectory": "/tmp/story15-probe-fs-20261110"
+  },
+  "manifest": {
+    "status": "pinned geometry validated before successful measured conversion",
+    "attempts": [
+      {
+        "evidenceDirectory": "/tmp/story15-probe-plan-20261110",
+        "exit": 1,
+        "result": "manifest CLI rejected; no build"
+      },
+      {
+        "evidenceDirectory": "/tmp/story15-probe-plan2-20261110",
+        "exit": 1,
+        "helpExit": 0,
+        "unknownFlags": [
+          "--cache"
+        ],
+        "result": "pinned help confirmed build-only cache flag"
+      },
+      {
+        "evidenceDirectory": "/tmp/story15-probe-plan3-20261110",
+        "exit": 0,
+        "result": "version 2 manifest with one image truncate stage; initial files-key extractor did not recover raw size",
+        "elapsedSecondsIncludingPulls": 137.952
+      }
+    ],
+    "currentEvidenceDirectory": "/tmp/story15-probe-plan3-20261110"
+  },
+  "commands": [
+    {
+      "command": "python3 test/prototype/story15/probe.py --name story15-probe-fs-20261110 --values /tmp/story14-target-values-final.json --evidence /tmp/story15-probe-fs-20261110",
+      "exit": 0
+    },
+    {
+      "command": "python3 test/prototype/story15/probe.py --planning --name story15-probe-plan-20261110 --values /tmp/story14-target-values-final.json --evidence /tmp/story15-probe-plan-20261110",
+      "exit": 0
+    },
+    {
+      "command": "python3 test/prototype/story15/read.py --evidence /tmp/story15-probe-fs-20261110",
+      "exit": 0
+    },
+    {
+      "command": "python3 -m py_compile test/prototype/story15/*.py",
+      "exit": 0
+    },
+    {
+      "command": "python3 test/prototype/story15/observe.py --evidence /tmp/story15-probe-plan-20261110 --seconds 30",
+      "exit": 1,
+      "result": "Pinned manifest invocation rejected; no conversion or output write"
+    },
+    {
+      "command": "python3 test/prototype/story15/probe.py --planning --name story15-probe-plan2-20261110 --values /tmp/story14-target-values-final.json --evidence /tmp/story15-probe-plan2-20261110",
+      "exit": 0
+    },
+    {
+      "command": "python3 -m unittest discover -s test/prototype -p test_story15_probes.py",
+      "exit": 0,
+      "result": "2 tests passed"
+    },
+    {
+      "command": "python3 test/prototype/story15/observe.py --evidence /tmp/story15-probe-plan2-20261110 --seconds 30",
+      "exit": 1,
+      "result": "unknown --cache confirmed"
+    },
+    {
+      "command": "python3 test/prototype/story15/probe.py --planning --name story15-probe-plan3-20261110 --values /tmp/story14-target-values-final.json --evidence /tmp/story15-probe-plan3-20261110",
+      "exit": 0
+    },
+    {
+      "command": "python3 -m unittest discover -s test/prototype -p 'test_*.py' > /tmp/story15-prototype-tests.log 2>&1",
+      "exit": 0,
+      "result": "101 tests passed"
+    },
+    {
+      "command": "python3 test/prototype/story15/observe.py --evidence /tmp/story15-probe-plan3-20261110 --seconds 45",
+      "exit": 0
+    },
+    {
+      "command": "python3 test/prototype/story15/probe.py --measure --name story15-probe-measure-20261110 --values /tmp/story14-target-values-final.json --evidence /tmp/story15-probe-measure-20261110",
+      "exit": 0
+    },
+    {
+      "command": "python3 test/prototype/story15/observe.py --evidence /tmp/story15-probe-measure-20261110 --seconds 600",
+      "exit": 0
+    },
+    {
+      "command": "python3 test/prototype/story15/read.py --full --evidence /tmp/story15-probe-measure-20261110",
+      "exit": 0,
+      "result": "restricted reader created after terminal VM/VMI/launcher evidence; read result pending"
+    },
+    {
+      "command": "python3 test/prototype/story15/boot.py --evidence /tmp/story15-probe-measure-20261110",
+      "exit": 0
+    }
+  ],
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "measurement": {
+    "status": "guest conversion, independent restricted readback and external boot passed",
+    "evidenceDirectory": "/tmp/story15-probe-measure-20261110",
+    "conversionGate": "one raw truncate stage; canonical decimal-string size equals 10Gi and fits measured guest output",
+    "vmUID": "cf3c585d-d453-428b-aae3-a5b435b42971",
+    "cloudInitSHA256": "39c8db2a981717e36f23273f4222fc776dddf4cd4f9f9d90dd4598530233df1c",
+    "plannedBytes": 10737418240,
+    "result": {
+      "samples": 853,
+      "sampleIntervalSeconds": 1,
+      "scratchUsedPeakBytes": 9069174784,
+      "memoryUsedPeakBytes": 1437847552,
+      "scratchFilesystemBytes": 42880466944,
+      "plannedBytes": 10737418240,
+      "manifestSHA256": "a58a5f47b88953d0dd884e6c97f704bf185bfdd4ae6cd7b7b7e75e484738e838",
+      "bytes": 10737418240,
+      "sha256": "ff870565d3bb6f6aff80fa432e23a64c2905f542cbaf4d89a381293d0f497496",
+      "exit": 0,
+      "elapsedSeconds": 860.276,
+      "guestCPUBusyFraction": 0.233614
+    },
+    "samplingLimitations": "853 samples over 860.276 seconds; sampled maxima are lower bounds; memory is MemTotal minus MemAvailable; aggregate CPU excludes idle and iowait but includes steal",
+    "independentRead": {
+      "exit": 0,
+      "bytes": 10737418240,
+      "sha256": "ff870565d3bb6f6aff80fa432e23a64c2905f542cbaf4d89a381293d0f497496",
+      "elapsedSeconds": 246.363
+    },
+    "readerUID": "3a5adf6c-501d-4575-946c-0bd90182b8c9",
+    "readerSCC": "restricted-v2",
+    "readerPhase": "Succeeded",
+    "readerExit": 0,
+    "sampledScratchHeadroomBytes": 33811292160,
+    "configuredMemoryBudgetMinusSampledUsedPeakBytes": 7152087040,
+    "externalBoot": {
+      "booted": true,
+      "proof": "serial reached Multi-User System",
+      "vmUid": "1ca625eb-a4c7-4944-bc86-488efef02f1d",
+      "vmiUid": "220806ff-56ab-4b14-941a-804d24276922",
+      "pvcUid": "a91466d4-8c37-486a-905d-83c37a975042",
+      "pvUid": "9a8acec8-159f-4a3a-b6eb-0756da57b16e"
+    },
+    "externalShutdown": {
+      "vmiRemoved": true,
+      "launcherRemoved": true
+    }
+  }
+}

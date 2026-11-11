@@ -108,3 +108,26 @@ func TestSelectedAuthAndRedirectIsolation(t *testing.T) {
 		t.Fatal("followed credential redirect")
 	}
 }
+
+func TestArbitrarySourceResolvesDistinctAuthenticatedDigests(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, pass, ok := r.BasicAuth()
+		if !ok || user != "selected" || pass != "secret" {
+			t.Error("selected auth missing")
+		}
+		fmt.Fprintf(w, `{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json","path":%q}`, r.URL.Path)
+	}))
+	defer server.Close()
+	old := http.DefaultTransport
+	http.DefaultTransport = server.Client().Transport
+	defer func() { http.DefaultTransport = old }()
+	previous := ""
+	for _, name := range []string{"custom-one", "custom-two"} {
+		image := strings.TrimPrefix(server.URL, "https://") + "/" + name + ":v1"
+		got, err := (Resolver{ArbitrarySource: true, AllowedImage: "ignored.invalid/old:v1"}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: image}, &credentials.Auth{Username: "selected", Password: "secret"})
+		if err != nil || got == previous || !strings.Contains(got, "/"+name+"@sha256:") {
+			t.Fatalf("dynamic source: %s %v", got, err)
+		}
+		previous = got
+	}
+}

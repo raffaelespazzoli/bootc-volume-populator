@@ -1,0 +1,4104 @@
+{
+  "recordedAt": "2026-11-11T12:28:06.978231+00:00",
+  "status": "final verification passed; walkthrough accepted; commit authorized",
+  "baselineRevision": "98de389ce2fcde12c076152771af2ea03d0d075f",
+  "supersedes": "Fixed-size admission interpretation only; earlier evidence remains historical.",
+  "controllerSizing": {
+    "registryOnly": false,
+    "reason": "Generated osbuild manifest needs local bootc image content/configuration; OCI manifest retrieval does not provide authoritative raw disk bytes.",
+    "localEvidence": "test/prototype/story15/guest-plan.py and docs/story-1.5-prerequisite-evidence.json",
+    "upstreamSources": [
+      "https://osbuild.org/docs/developer-guide/projects/image-builder/usage/",
+      "https://osbuild.org/docs/developer-guide/projects/image-builder/advanced/bootc/sources-of-configuration/"
+    ],
+    "decision": "Keep planning in isolated guest before conversion; do not execute tenant image content in controller."
+  },
+  "checks": [
+    {
+      "command": "focused implementation Go packages, Python prototype suite, Helm render/lint",
+      "exit": 0,
+      "scope": "pre-review corrections; logs in implementation handoff"
+    },
+    {
+      "command": "focused review-fix Go packages and Python convert/sizing/supervisor/matrix tests",
+      "exit": 0,
+      "logs": [
+        "/tmp/story15-review-go.log",
+        "/tmp/story15-review-convert.log",
+        "/tmp/story15-review-sizing.log",
+        "/tmp/story15-review-payload.log",
+        "/tmp/story15-review-matrix.log"
+      ]
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache make test fmt-check vet lint generate-check build helm-check",
+      "exit": 2,
+      "log": "/tmp/story15-sizing-final-local.log",
+      "result": "make test passed: 125 Python tests and Go race suite. Next target fmt-check failed on import grouping in two test files; no behavioral test failures."
+    },
+    {
+      "command": "env GOTOOLCHAIN=go1.27.3 GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache ./hack/tools.sh goimports -w cmd/verifier/main_test.go internal/provider/vm_test.go",
+      "exit": 0,
+      "result": "Import grouping only; no behavior changes."
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache make fmt-check vet lint generate-check build helm-check",
+      "exit": 0,
+      "log": "/tmp/story15-sizing-final-static.log"
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache ./hack/kind/build-images.sh",
+      "exit": 0,
+      "log": "/tmp/story15-sizing-kind-images.log"
+    },
+    {
+      "command": "CGO_ENABLED=0 go build -trimpath -o bin/controller ./cmd/controller; CGO_ENABLED=0 go build -trimpath -o bin/verifier ./cmd/verifier",
+      "environment": "GOTOOLCHAIN=go1.27.3 GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache",
+      "exit": 0
+    },
+    {
+      "command": "podman build and push corrected controller/verifier images to established Quay repositories; anonymous skopeo digest verification",
+      "exit": 0,
+      "logs": [
+        "/tmp/story15-sizing-controller-build.log",
+        "/tmp/story15-sizing-verifier-build.log",
+        "/tmp/story15-sizing-controller-push.log",
+        "/tmp/story15-sizing-verifier-push.log"
+      ]
+    },
+    {
+      "command": "python3 test/prototype/story15/legacy.py --baseline-record /tmp/story15-baseline-20261110-123146/population/record.json --evidence /tmp/story15-legacy-sizing-20261110",
+      "exit": 0,
+      "log": "/tmp/story15-legacy-sizing-20261110.log"
+    },
+    {
+      "command": "python3 /tmp/story15-sizing-retained-audit.py",
+      "exit": 0,
+      "log": "/tmp/story15-sizing-retained-audit.log",
+      "result": "All 12 completed legacy/storage-v1 records retained inputs, attempts, budgets, results and matching original PVC/PV identities."
+    },
+    {
+      "command": "python3 test/prototype/story15/adopt.py --claim story15-size-20261110-block-immediate --values /tmp/story15-matrix-sizing-20261110/candidate-values.json --evidence /tmp/story15-adoption-sizing-20261110",
+      "exit": 0,
+      "log": "/tmp/story15-adoption-sizing-20261110.log",
+      "result": {
+        "passed": true,
+        "originalPVCUID": "62f95e09-8789-4335-8a43-8c3f24b029be",
+        "workerUID": "4636e2b4-d8c5-4646-a08b-939a0320b3fd",
+        "changedDefault": "candidate.enabled false",
+        "deploymentUID": "4fdef89f-e9da-4f97-a5dc-6aacd98a210f",
+        "leader": "story14-bootc-6744cc566b-f4xvn",
+        "reconciliationEventUID": "712c99bf-e349-42a9-a81b-7dad36e7308b",
+        "cycle": {
+          "number": 1,
+          "attemptsStarted": 1,
+          "retryLimit": 0,
+          "terminal": false
+        },
+        "nextAttemptSequence": 2
+      }
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache make test-api test-integration test-credentials helm-test",
+      "log": "/tmp/story15-sizing-final-integration.log",
+      "exit": 0,
+      "result": "API, kind integration, credentials and Helm lifecycle passed. A subsequent schema-only fixture.image cleanup requires another Helm render/lifecycle check."
+    },
+    {
+      "command": "./test/helm/render.sh",
+      "exit": 0,
+      "log": "/tmp/story15-fixture-schema-render.log",
+      "result": "Final schema-only correction: VM empty fixture.image accepted; fixture empty value rejected."
+    },
+    {
+      "command": "env GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache make helm-test",
+      "log": "/tmp/story15-sizing-final-helm.log",
+      "exit": 0,
+      "result": "Fresh complete Helm lifecycle passed after final schema-only correction."
+    },
+    {
+      "command": "env BOOTC_STORY15_SOURCE=quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa BOOTC_STORY15_VALUES=/tmp/story15-sizing-values.json BOOTC_STORY15_PREFIX=story15-size-20261110 BOOTC_STORY15_EVIDENCE=/tmp/story15-matrix-sizing-20261110 make test-story15",
+      "log": "/tmp/story15-matrix-sizing-20261110.log",
+      "exit": 2,
+      "result": "Read-only matrix observer timed out listing VMs during Filesystem verifier; controller subsequently succeeded. Resuming exact retained identities without repeating passed Block conversion."
+    },
+    {
+      "command": "python3 -m unittest test/prototype/test_story15_matrix.py",
+      "exit": 0,
+      "log": "/tmp/story15-matrix-read-retry-parent.log",
+      "result": "15 matrix tests passed after bounded read-only API retry correction; mutations remain unretried."
+    },
+    {
+      "command": "python3 /tmp/story15-sizing-resume.py",
+      "log": "/tmp/story15-sizing-resume.log",
+      "exit": 1,
+      "result": "Three bounded API read timeouts exhausted during Filesystem/WFFC source pull. First three positive cases fully passed. Existing final case retained for observation recovery."
+    },
+    {
+      "command": "oc --context etl7 --request-timeout=10s get --raw=/version",
+      "attempts": 3,
+      "exit": 1,
+      "result": "All three bounded connectivity checks timed out after observer exhausted three read retries. API inaccessible; final worker state cannot be asserted."
+    },
+    {
+      "command": "oc --context etl7 --request-timeout=10s get --raw=/version; exact-UID retained Filesystem/WFFC ConfigMap read",
+      "exit": 0,
+      "result": "2026-11-11: API access restored. Retained Filesystem/WFFC request is succeeded/Succeeded. Full fourth-row acceptance, consumer boot, measurement capture and negative cases are not established by this read.",
+      "evidence": "/tmp/story15-nov11-recovery.json"
+    },
+    {
+      "command": "python3 /tmp/story15-sizing-resume3.py",
+      "exit": 0,
+      "log": "/tmp/story15-sizing-resume3.log",
+      "result": "Repeated only Filesystem/WFFC under a fresh request because prior API outage lost measurement/verifier evidence. External boot and shutdown passed. Both negative cases passed; accepted settings restored."
+    },
+    {
+      "command": "python3 /tmp/story15-sizing-final-audit.py",
+      "exit": 0,
+      "result": "18 preserved requests audited; all matrix results and accepted defaults verified; HEAD unchanged.",
+      "evidence": "/tmp/story15-sizing-final-state-audit.json"
+    }
+  ],
+  "remaining": [],
+  "review": {
+    "diff": "/tmp/story15-sizing-review.diff",
+    "lenses": [
+      "blind-hunter",
+      "edge-case-hunter",
+      "verification-gap",
+      "intent-alignment"
+    ],
+    "triage": "Story 1.5 plan: Sizing correction independent review",
+    "fixed": [
+      "full-width GPT backup address",
+      "capacity-failure diagnostics",
+      "pinned scratch formatter dry-run",
+      "positive prebuild rejection markers",
+      "dynamic conversion ordering tests",
+      "rendered userdata tests",
+      "actual backing capacity tests",
+      "adoption flag and diagnostic wording"
+    ],
+    "remainingLimitations": [
+      "Transient startup scratch-class lookup failure disables new admissions until controller restart.",
+      "Subprocess ENOSPC without structured cause can remain generic ConversionFailed."
+    ]
+  },
+  "sourceFixture": {
+    "image": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+    "baseImage": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+    "context": "test/images/bootc-sizing",
+    "change": "Embedded filesystem customization: root minsize 12 GiB; public configuration copied at both supported paths. Actual planned raw size remains to be observed.",
+    "buildExit": 0,
+    "pushExit": 0,
+    "anonymousDigestVerificationExit": 0,
+    "logs": [
+      "/tmp/story15-sizing-source-build.log",
+      "/tmp/story15-sizing-source-push.log"
+    ],
+    "publicationReview": "Initially rejected; permitted after anonymously verifying exact public base and COPY-only history without secrets or user disks.",
+    "planning": {
+      "command": "python3 test/prototype/story15/probe.py --planning --name story15-probe-sizing-20261110 --values /tmp/story15-sizing-probe-values.json --evidence /tmp/story15-probe-sizing-20261110",
+      "observationCommand": "python3 test/prototype/story15/observe.py --evidence /tmp/story15-probe-sizing-20261110 --seconds 600",
+      "createExit": 0,
+      "observeExit": 0,
+      "result": {
+        "stage": "manifest",
+        "exit": 0,
+        "version": "2",
+        "truncate": [
+          {
+            "pipeline": "image",
+            "filename": "disk.raw",
+            "size": "14487126016"
+          }
+        ],
+        "elapsedSeconds": 141.938
+      },
+      "scope": "Planning-only standalone probe; no conversion, original-claim handoff or dynamic controller completion claim."
+    }
+  },
+  "pins": {
+    "controller": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:3333ad442902d4bc640da22c94c3656a55b52c7b001d042509225725f39f94e2",
+    "verifier": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fce9885571e094397f476bf25ad783c6a8d3e5c4183785e50be9e7c884d2ce58",
+    "source": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa"
+  },
+  "running": [],
+  "targetRows": [
+    {
+      "case": "block-immediate",
+      "passed": true,
+      "request": {
+        "namespace": "bootc-volume-upload-test",
+        "name": "story15-size-20261110-block-immediate",
+        "uid": "62f95e09-8789-4335-8a43-8c3f24b029be"
+      },
+      "sourceDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+      "profile": {
+        "sizingVersion": 2,
+        "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+        "sourceDigest": "",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "outputMode": "Block",
+        "outputClass": "ontap-san",
+        "outputClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+        "bindingMode": "Immediate",
+        "scratchClass": "ontap-san",
+        "outputBytes": 21474836480,
+        "outputDeviceBytes": 0,
+        "scratchBytes": 42949672960,
+        "rawBytes": 0
+      },
+      "verification": {
+        "plannedBytes": 14487126016,
+        "outputBytes": 21474836480,
+        "invocationId": "98eadfe1-6bd3-418e-aab0-972d0e4f42ce",
+        "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-bea7e30e230550796092b2b1b9e64e50e9c875e8",
+          "uid": "bf86d2a7-aefa-43f5-a5db-e3d2e2461853"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-bea7e30e230550796092b2b1b9e64e50e9c87kkhc8",
+            "uid": "6578f594-f577-483e-b5af-c0b72c607623"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-bea7e30e230550796092b2b1b9e64e50e9c875e8",
+          "uid": "45a7de1a-11b0-4258-8d68-237bf8db9850"
+        },
+        "scratchUid": "b8bbd1bf-0b5e-4dc3-9374-89a0c620476e",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 14487126016,
+        "sha256": "3d2418b71a87c21ae6a5f43c1a8b987a54033c45b95211b89ee1d3739bd420cb",
+        "writersStoppedAt": "2026-11-10T19:45:47Z"
+      },
+      "pv": {
+        "name": "pvc-f9f12b79-4467-4a8e-b320-e9a8d56475fd",
+        "uid": "2153c83d-e68d-4ddd-a80a-e991d633ebf5"
+      },
+      "measurement": {
+        "schemaVersion": 1,
+        "sampleIntervalSeconds": 1,
+        "samples": 763,
+        "scratchUsedPeakBytes": 9069391872,
+        "memoryUsedPeakBytes": 1375752192,
+        "samplingErrors": false,
+        "guestMemoryBytes": 8312348672,
+        "scratchFilesystemBytes": 42880466944,
+        "elapsedSeconds": 763.728,
+        "guestCPUNonIdleFraction": 0.257893
+      },
+      "boot": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "3ada2781-2277-4f86-a7ff-9335027ee3eb",
+        "vmiUid": "617af180-0e3e-43d8-8cfa-f6e13a00c7b1",
+        "pvcUid": "62f95e09-8789-4335-8a43-8c3f24b029be",
+        "pvUid": "2153c83d-e68d-4ddd-a80a-e991d633ebf5",
+        "proof": "serial reached Multi-User System"
+      },
+      "shutdown": {
+        "vm": {
+          "apiVersion": "kubevirt.io/v1",
+          "kind": "VirtualMachine",
+          "metadata": {
+            "annotations": {
+              "kubemacpool.io/transaction-timestamp": "2026-11-10T19:49:08.450854958Z",
+              "kubevirt.io/latest-observed-api-version": "v1",
+              "kubevirt.io/storage-observed-api-version": "v1"
+            },
+            "creationTimestamp": "2026-11-10T19:48:03Z",
+            "finalizers": [
+              "kubevirt.io/virtualMachineControllerFinalize"
+            ],
+            "generation": 2,
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/story14": "external-consumer"
+            },
+            "name": "story14-consumer-48c60095",
+            "namespace": "bootc-volume-upload-test",
+            "resourceVersion": "2515019424",
+            "uid": "3ada2781-2277-4f86-a7ff-9335027ee3eb"
+          },
+          "spec": {
+            "runStrategy": "Halted",
+            "template": {
+              "metadata": {
+                "annotations": {
+                  "kubevirt.io/pci-topology-version": "v3"
+                }
+              },
+              "spec": {
+                "architecture": "amd64",
+                "domain": {
+                  "cpu": {
+                    "cores": 2
+                  },
+                  "devices": {
+                    "autoattachPodInterface": false,
+                    "autoattachSerialConsole": true,
+                    "disks": [
+                      {
+                        "bootOrder": 1,
+                        "disk": {
+                          "bus": "virtio"
+                        },
+                        "name": "root"
+                      }
+                    ],
+                    "logSerialConsole": true
+                  },
+                  "firmware": {
+                    "serial": "97e9eefa-b203-4308-bd2a-1746d10b0fbb",
+                    "uuid": "1c4dc21e-975d-4ee9-90d4-6567e6c8d98e"
+                  },
+                  "machine": {
+                    "type": "pc-q35-rhel9.8.0"
+                  },
+                  "memory": {
+                    "guest": "2Gi"
+                  },
+                  "resources": {}
+                },
+                "terminationGracePeriodSeconds": 30,
+                "volumes": [
+                  {
+                    "name": "root",
+                    "persistentVolumeClaim": {
+                      "claimName": "story15-size-20261110-block-immediate"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "status": {
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-10T19:49:21Z",
+                "lastTransitionTime": "2026-11-10T19:49:21Z",
+                "message": "VMI does not exist",
+                "reason": "VMINotExists",
+                "status": "False",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "message": "cannot migrate VMI: PVC story15-size-20261110-block-immediate is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                "reason": "DisksNotLiveMigratable",
+                "status": "False",
+                "type": "LiveMigratable"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "status": "True",
+                "type": "StorageLiveMigratable"
+              }
+            ],
+            "desiredGeneration": 2,
+            "observedGeneration": 2,
+            "printableStatus": "Stopped",
+            "runStrategy": "Halted",
+            "volumeSnapshotStatuses": [
+              {
+                "enabled": true,
+                "name": "root"
+              }
+            ]
+          }
+        },
+        "vmi": {
+          "apiVersion": "kubevirt.io/v1",
+          "kind": "VirtualMachineInstance",
+          "metadata": {
+            "annotations": {
+              "kubevirt.io/latest-observed-api-version": "v1",
+              "kubevirt.io/pci-topology-version": "v3",
+              "kubevirt.io/storage-observed-api-version": "v1",
+              "kubevirt.io/vm-generation": "2"
+            },
+            "creationTimestamp": "2026-11-10T19:48:03Z",
+            "deletionGracePeriodSeconds": 0,
+            "deletionTimestamp": "2026-11-10T19:49:08Z",
+            "finalizers": [
+              "kubevirt.io/foregroundDeleteVirtualMachine"
+            ],
+            "generation": 10,
+            "labels": {
+              "kubevirt.io/nodeName": "dl380g9-8.etl7.ocp.rht-labs.com"
+            },
+            "name": "story14-consumer-48c60095",
+            "namespace": "bootc-volume-upload-test",
+            "ownerReferences": [
+              {
+                "apiVersion": "kubevirt.io/v1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "VirtualMachine",
+                "name": "story14-consumer-48c60095",
+                "uid": "3ada2781-2277-4f86-a7ff-9335027ee3eb"
+              }
+            ],
+            "resourceVersion": "2515019111",
+            "uid": "617af180-0e3e-43d8-8cfa-f6e13a00c7b1"
+          },
+          "spec": {
+            "architecture": "amd64",
+            "domain": {
+              "cpu": {
+                "cores": 2,
+                "model": "host-model"
+              },
+              "devices": {
+                "autoattachPodInterface": false,
+                "autoattachSerialConsole": true,
+                "disks": [
+                  {
+                    "bootOrder": 1,
+                    "disk": {
+                      "bus": "virtio"
+                    },
+                    "name": "root"
+                  }
+                ],
+                "logSerialConsole": true
+              },
+              "features": {
+                "acpi": {
+                  "enabled": true
+                }
+              },
+              "firmware": {
+                "serial": "97e9eefa-b203-4308-bd2a-1746d10b0fbb",
+                "uuid": "1c4dc21e-975d-4ee9-90d4-6567e6c8d98e"
+              },
+              "machine": {
+                "type": "pc-q35-rhel9.8.0"
+              },
+              "memory": {
+                "guest": "2Gi",
+                "maxGuest": "8Gi"
+              },
+              "resources": {}
+            },
+            "evictionStrategy": "LiveMigrate",
+            "terminationGracePeriodSeconds": 30,
+            "volumes": [
+              {
+                "name": "root",
+                "persistentVolumeClaim": {
+                  "claimName": "story15-size-20261110-block-immediate"
+                }
+              }
+            ]
+          },
+          "status": {
+            "activePods": {
+              "3a223b6a-5ff4-4e0e-afea-38f40f3f2739": "dl380g9-8.etl7.ocp.rht-labs.com"
+            },
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-10T19:49:08Z",
+                "lastTransitionTime": "2026-11-10T19:49:08Z",
+                "message": "virt-launcher pod is terminating",
+                "reason": "PodTerminating",
+                "status": "False",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "message": "cannot migrate VMI: PVC story15-size-20261110-block-immediate is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                "reason": "DisksNotLiveMigratable",
+                "status": "False",
+                "type": "LiveMigratable"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "status": "True",
+                "type": "StorageLiveMigratable"
+              }
+            ],
+            "currentCPUTopology": {
+              "cores": 2
+            },
+            "guestOSInfo": {},
+            "launcherContainerImageVersion": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+            "machine": {
+              "type": "pc-q35-rhel9.8.0"
+            },
+            "memory": {
+              "guestAtBoot": "2Gi",
+              "guestCurrent": "2Gi",
+              "guestRequested": "2Gi"
+            },
+            "migrationMethod": "BlockMigration",
+            "migrationTransport": "Unix",
+            "nodeName": "dl380g9-8.etl7.ocp.rht-labs.com",
+            "phase": "Succeeded",
+            "phaseTransitionTimestamps": [
+              {
+                "phase": "Pending",
+                "phaseTransitionTimestamp": "2026-11-10T19:48:03Z"
+              },
+              {
+                "phase": "Scheduling",
+                "phaseTransitionTimestamp": "2026-11-10T19:48:04Z"
+              },
+              {
+                "phase": "Scheduled",
+                "phaseTransitionTimestamp": "2026-11-10T19:48:18Z"
+              },
+              {
+                "phase": "Running",
+                "phaseTransitionTimestamp": "2026-11-10T19:48:19Z"
+              },
+              {
+                "phase": "Succeeded",
+                "phaseTransitionTimestamp": "2026-11-10T19:49:10Z"
+              }
+            ],
+            "qosClass": "Burstable",
+            "runtimeUser": 107,
+            "selinuxContext": "system_u:object_r:container_file_t:s0:c349,c432",
+            "virtualMachineRevisionName": "revision-start-vm-3ada2781-2277-4f86-a7ff-9335027ee3eb-1",
+            "volumeStatus": [
+              {
+                "name": "root",
+                "persistentVolumeClaimInfo": {
+                  "accessModes": [
+                    "ReadWriteOnce"
+                  ],
+                  "capacity": {
+                    "storage": "20Gi"
+                  },
+                  "claimName": "story15-size-20261110-block-immediate",
+                  "filesystemOverhead": "0",
+                  "requests": {
+                    "storage": "20Gi"
+                  },
+                  "volumeMode": "Block"
+                },
+                "target": "vda"
+              }
+            ]
+          }
+        },
+        "launcher": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "annotations": {
+              "descheduler.alpha.kubernetes.io/request-evict-only": "",
+              "k8s.ovn.org/pod-networks": "{\"default\":{\"ip_addresses\":[\"10.132.1.210/24\"],\"mac_address\":\"0a:58:0a:84:01:d2\",\"gateway_ips\":[\"10.132.1.1\"],\"routes\":[{\"dest\":\"10.132.0.0/14\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"172.31.0.0/16\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"169.254.0.5/32\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"100.64.0.0/16\",\"nextHop\":\"10.132.1.1\"}],\"ip_address\":\"10.132.1.210/24\",\"gateway_ip\":\"10.132.1.1\",\"role\":\"primary\"}}",
+              "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"ovn-kubernetes\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.132.1.210\"\n    ],\n    \"mac\": \"0a:58:0a:84:01:d2\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+              "kubectl.kubernetes.io/default-container": "compute",
+              "kubevirt.io/domain": "story14-consumer-48c60095",
+              "kubevirt.io/migrationTransportUnix": "true",
+              "kubevirt.io/pci-topology-version": "v3",
+              "kubevirt.io/vm-generation": "1",
+              "openshift.io/scc": "kubevirt-controller",
+              "post.hook.backup.velero.io/command": "[\"/usr/bin/virt-freezer\", \"--unfreeze\", \"--name\", \"story14-consumer-48c60095\", \"--namespace\", \"bootc-volume-upload-test\"]",
+              "post.hook.backup.velero.io/container": "compute",
+              "pre.hook.backup.velero.io/command": "[\"/usr/bin/virt-freezer\", \"--freeze\", \"--name\", \"story14-consumer-48c60095\", \"--namespace\", \"bootc-volume-upload-test\"]",
+              "pre.hook.backup.velero.io/container": "compute",
+              "pre.hook.backup.velero.io/timeout": "60s",
+              "seccomp.security.alpha.kubernetes.io/pod": "localhost/kubevirt/kubevirt.json",
+              "security.openshift.io/validated-scc-subject-type": "user"
+            },
+            "creationTimestamp": "2026-11-10T19:48:03Z",
+            "deletionGracePeriodSeconds": 60,
+            "deletionTimestamp": "2026-11-10T19:50:08Z",
+            "generateName": "virt-launcher-story14-consumer-48c60095-",
+            "generation": 2,
+            "labels": {
+              "kubevirt.io": "virt-launcher",
+              "kubevirt.io/created-by": "617af180-0e3e-43d8-8cfa-f6e13a00c7b1",
+              "kubevirt.io/nodeName": "dl380g9-8.etl7.ocp.rht-labs.com",
+              "vm.kubevirt.io/name": "story14-consumer-48c60095",
+              "vmi.kubevirt.io/id": "story14-consumer-48c60095"
+            },
+            "name": "virt-launcher-story14-consumer-48c60095-6dhnk",
+            "namespace": "bootc-volume-upload-test",
+            "ownerReferences": [
+              {
+                "apiVersion": "kubevirt.io/v1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "VirtualMachineInstance",
+                "name": "story14-consumer-48c60095",
+                "uid": "617af180-0e3e-43d8-8cfa-f6e13a00c7b1"
+              }
+            ],
+            "resourceVersion": "2515019038",
+            "uid": "3a223b6a-5ff4-4e0e-afea-38f40f3f2739"
+          },
+          "spec": {
+            "affinity": {
+              "nodeAffinity": {
+                "requiredDuringSchedulingIgnoredDuringExecution": {
+                  "nodeSelectorTerms": [
+                    {
+                      "matchExpressions": [
+                        {
+                          "key": "node-labeller.kubevirt.io/obsolete-host-model",
+                          "operator": "DoesNotExist"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "automountServiceAccountToken": false,
+            "containers": [
+              {
+                "command": [
+                  "/usr/bin/virt-launcher-monitor",
+                  "--qemu-timeout",
+                  "326s",
+                  "--name",
+                  "story14-consumer-48c60095",
+                  "--uid",
+                  "617af180-0e3e-43d8-8cfa-f6e13a00c7b1",
+                  "--namespace",
+                  "bootc-volume-upload-test",
+                  "--kubevirt-share-dir",
+                  "/var/run/kubevirt",
+                  "--ephemeral-disk-dir",
+                  "/var/run/kubevirt-ephemeral-disks",
+                  "--container-disk-dir",
+                  "/var/run/kubevirt/container-disks",
+                  "--grace-period-seconds",
+                  "45",
+                  "--hook-sidecars",
+                  "0",
+                  "--ovmf-path",
+                  "/usr/share/OVMF",
+                  "--disk-memory-limit",
+                  "2000000000",
+                  "--hypervisor",
+                  "kvm",
+                  "--run-as-nonroot"
+                ],
+                "env": [
+                  {
+                    "name": "XDG_CACHE_HOME",
+                    "value": "/var/run/kubevirt-private"
+                  },
+                  {
+                    "name": "XDG_CONFIG_HOME",
+                    "value": "/var/run/kubevirt-private"
+                  },
+                  {
+                    "name": "XDG_RUNTIME_DIR",
+                    "value": "/var/run"
+                  },
+                  {
+                    "name": "POD_NAME",
+                    "valueFrom": {
+                      "fieldRef": {
+                        "apiVersion": "v1",
+                        "fieldPath": "metadata.name"
+                      }
+                    }
+                  }
+                ],
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "compute",
+                "resources": {
+                  "limits": {
+                    "devices.kubevirt.io/kvm": "1"
+                  },
+                  "requests": {
+                    "cpu": "200m",
+                    "devices.kubevirt.io/kvm": "1",
+                    "ephemeral-storage": "50M",
+                    "memory": "788Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "add": [
+                      "NET_BIND_SERVICE"
+                    ],
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "runAsGroup": 107,
+                  "runAsNonRoot": true,
+                  "runAsUser": 107
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "FallbackToLogsOnError",
+                "volumeDevices": [
+                  {
+                    "devicePath": "/dev/root",
+                    "name": "root"
+                  }
+                ],
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt",
+                    "name": "public"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-ephemeral-disks",
+                    "name": "ephemeral-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/libvirt",
+                    "name": "libvirt-runtime"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/sockets",
+                    "name": "sockets"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/container-disks",
+                    "mountPropagation": "HostToContainer",
+                    "name": "container-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/hotplug-disks",
+                    "mountPropagation": "HostToContainer",
+                    "name": "hotplug-disks"
+                  }
+                ]
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "enableServiceLinks": false,
+            "hostname": "story14-consumer-48c60095",
+            "imagePullSecrets": [
+              {
+                "name": "default-dockercfg-nb689"
+              }
+            ],
+            "initContainers": [
+              {
+                "args": [
+                  "--logfile",
+                  "/var/run/kubevirt-private/617af180-0e3e-43d8-8cfa-f6e13a00c7b1/virt-serial0-log"
+                ],
+                "command": [
+                  "/usr/bin/virt-tail"
+                ],
+                "env": [
+                  {
+                    "name": "VIRT_LAUNCHER_LOG_VERBOSITY",
+                    "value": "2"
+                  }
+                ],
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "guest-console-log",
+                "resources": {
+                  "limits": {
+                    "cpu": "15m",
+                    "memory": "60M"
+                  },
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "35M"
+                  }
+                },
+                "restartPolicy": "Always",
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "runAsNonRoot": true,
+                  "runAsUser": 107
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private",
+                    "readOnly": true
+                  }
+                ]
+              }
+            ],
+            "nodeName": "dl380g9-8.etl7.ocp.rht-labs.com",
+            "nodeSelector": {
+              "kubernetes.io/arch": "amd64",
+              "kubevirt.io/schedulable": "true",
+              "machine-type.node.kubevirt.io/pc-q35-rhel9.8.0": "true"
+            },
+            "preemptionPolicy": "PreemptLowerPriority",
+            "priority": 0,
+            "readinessGates": [
+              {
+                "conditionType": "kubevirt.io/virtual-machine-unpaused"
+              }
+            ],
+            "restartPolicy": "Never",
+            "schedulerName": "default-scheduler",
+            "securityContext": {
+              "fsGroup": 107,
+              "runAsGroup": 107,
+              "runAsNonRoot": true,
+              "runAsUser": 107,
+              "seccompProfile": {
+                "localhostProfile": "kubevirt/kubevirt.json",
+                "type": "Localhost"
+              }
+            },
+            "serviceAccount": "default",
+            "serviceAccountName": "default",
+            "terminationGracePeriodSeconds": 60,
+            "tolerations": [
+              {
+                "effect": "NoExecute",
+                "key": "node.kubernetes.io/not-ready",
+                "operator": "Exists",
+                "tolerationSeconds": 300
+              },
+              {
+                "effect": "NoExecute",
+                "key": "node.kubernetes.io/unreachable",
+                "operator": "Exists",
+                "tolerationSeconds": 300
+              },
+              {
+                "effect": "NoSchedule",
+                "key": "node.kubernetes.io/memory-pressure",
+                "operator": "Exists"
+              }
+            ],
+            "volumes": [
+              {
+                "emptyDir": {},
+                "name": "private"
+              },
+              {
+                "emptyDir": {},
+                "name": "public"
+              },
+              {
+                "emptyDir": {},
+                "name": "sockets"
+              },
+              {
+                "emptyDir": {},
+                "name": "virt-bin-share-dir"
+              },
+              {
+                "emptyDir": {},
+                "name": "libvirt-runtime"
+              },
+              {
+                "emptyDir": {},
+                "name": "ephemeral-disks"
+              },
+              {
+                "emptyDir": {},
+                "name": "container-disks"
+              },
+              {
+                "name": "root",
+                "persistentVolumeClaim": {
+                  "claimName": "story15-size-20261110-block-immediate"
+                }
+              },
+              {
+                "emptyDir": {},
+                "name": "hotplug-disks"
+              }
+            ]
+          },
+          "status": {
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-10T19:48:03Z",
+                "lastTransitionTime": "2026-11-10T19:48:03Z",
+                "message": "the virtual machine is not paused",
+                "reason": "NotPaused",
+                "status": "True",
+                "type": "kubevirt.io/virtual-machine-unpaused"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T19:48:17Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "PodReadyToStartContainers"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T19:48:17Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "Initialized"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T19:48:18Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T19:48:18Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "ContainersReady"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T19:48:03Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "PodScheduled"
+              }
+            ],
+            "containerStatuses": [
+              {
+                "allocatedResources": {
+                  "cpu": "200m",
+                  "devices.kubevirt.io/kvm": "1",
+                  "ephemeral-storage": "50M",
+                  "memory": "788Mi"
+                },
+                "containerID": "cri-o://e1e8b704a01f2888581a088abd16481dd8498d1db91e9641e221bf9dd876c1b3",
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                "lastState": {},
+                "name": "compute",
+                "ready": true,
+                "resources": {
+                  "limits": {
+                    "devices.kubevirt.io/kvm": "1"
+                  },
+                  "requests": {
+                    "cpu": "200m",
+                    "devices.kubevirt.io/kvm": "1",
+                    "ephemeral-storage": "50M",
+                    "memory": "788Mi"
+                  }
+                },
+                "restartCount": 0,
+                "started": true,
+                "state": {
+                  "running": {
+                    "startedAt": "2026-11-10T19:48:17Z"
+                  }
+                },
+                "user": {
+                  "linux": {
+                    "gid": 107,
+                    "supplementalGroups": [
+                      107,
+                      36
+                    ],
+                    "uid": 107
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt",
+                    "name": "public"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-ephemeral-disks",
+                    "name": "ephemeral-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/libvirt",
+                    "name": "libvirt-runtime"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/sockets",
+                    "name": "sockets"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/container-disks",
+                    "name": "container-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/hotplug-disks",
+                    "name": "hotplug-disks"
+                  }
+                ]
+              }
+            ],
+            "hostIP": "10.9.53.18",
+            "hostIPs": [
+              {
+                "ip": "10.9.53.18"
+              }
+            ],
+            "initContainerStatuses": [
+              {
+                "allocatedResources": {
+                  "cpu": "5m",
+                  "memory": "35M"
+                },
+                "containerID": "cri-o://7f2029a67375a638aa13f6210834bbfd298fc5621e0416f0504f6be1e6d5a7b3",
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                "lastState": {},
+                "name": "guest-console-log",
+                "ready": true,
+                "resources": {
+                  "limits": {
+                    "cpu": "15m",
+                    "memory": "60M"
+                  },
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "35M"
+                  }
+                },
+                "restartCount": 0,
+                "started": true,
+                "state": {
+                  "running": {
+                    "startedAt": "2026-11-10T19:48:16Z"
+                  }
+                },
+                "user": {
+                  "linux": {
+                    "gid": 107,
+                    "supplementalGroups": [
+                      107,
+                      36
+                    ],
+                    "uid": 107
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private",
+                    "readOnly": true,
+                    "recursiveReadOnly": "Disabled"
+                  }
+                ]
+              }
+            ],
+            "observedGeneration": 2,
+            "phase": "Running",
+            "podIP": "10.132.1.210",
+            "podIPs": [
+              {
+                "ip": "10.132.1.210"
+              }
+            ],
+            "qosClass": "Burstable",
+            "startTime": "2026-11-10T19:48:04Z"
+          }
+        },
+        "vmiRemoved": true,
+        "launcherRemoved": true
+      },
+      "evidenceDirectory": "/tmp/story15-matrix-sizing-20261110/block-immediate"
+    },
+    {
+      "case": "filesystem-immediate",
+      "passed": true,
+      "request": {
+        "namespace": "bootc-volume-upload-test",
+        "name": "story15-size-20261110-filesystem-immediate",
+        "uid": "03012615-0600-4d0d-be8c-a5db0dfdfece"
+      },
+      "sourceDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+      "profile": {
+        "sizingVersion": 2,
+        "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+        "sourceDigest": "",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "outputMode": "Filesystem",
+        "outputClass": "ontap-nas",
+        "outputClassUid": "9e92539e-6ac4-484d-bca5-4782bbd0799d",
+        "bindingMode": "Immediate",
+        "scratchClass": "ontap-san",
+        "outputBytes": 32212254720,
+        "outputDeviceBytes": 0,
+        "scratchBytes": 42949672960,
+        "rawBytes": 0
+      },
+      "verification": {
+        "plannedBytes": 14487126016,
+        "outputBytes": 32211927040,
+        "invocationId": "555dbae1-8cf9-41be-af04-c82670941a0b",
+        "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-fa76f175f0808722c407d7d0b40d729c2fa30014",
+          "uid": "efcfebc2-9410-443e-b623-c9f1ff529f6e"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-fa76f175f0808722c407d7d0b40d729c2fa30n2s8b",
+            "uid": "0425d999-5ee5-41b3-9ba7-61dd803e55c8"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-fa76f175f0808722c407d7d0b40d729c2fa30014",
+          "uid": "dd3875ce-a3bf-4389-b0dc-7da9a8724f97"
+        },
+        "scratchUid": "fd3aaffc-d53c-4859-b4c6-e9d4507c9b62",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 14487126016,
+        "sha256": "95da0a2e11751f93765ad7ae1747ced93f33aa687ee391c1e8033da444840b5d",
+        "writersStoppedAt": "2026-11-10T20:09:22Z"
+      },
+      "pv": {
+        "name": "pvc-4b82b293-bd09-4786-a664-d2d95691db5c",
+        "uid": "e337f446-f75b-4758-a470-be43b0285bb2"
+      },
+      "measurement": {
+        "schemaVersion": 1,
+        "sampleIntervalSeconds": 1,
+        "samples": 1052,
+        "scratchUsedPeakBytes": 9069105152,
+        "memoryUsedPeakBytes": 1329086464,
+        "samplingErrors": false,
+        "guestMemoryBytes": 8312360960,
+        "scratchFilesystemBytes": 42880466944,
+        "elapsedSeconds": 1064.016,
+        "guestCPUNonIdleFraction": 0.203695
+      },
+      "boot": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "41292614-49e4-4bc2-be70-52b792d156fa",
+        "vmiUid": "cdd76e69-79a6-410e-906c-e537a7816c59",
+        "pvcUid": "03012615-0600-4d0d-be8c-a5db0dfdfece",
+        "pvUid": "e337f446-f75b-4758-a470-be43b0285bb2",
+        "proof": "serial reached Multi-User System"
+      },
+      "shutdown": {
+        "vm": {
+          "apiVersion": "kubevirt.io/v1",
+          "kind": "VirtualMachine",
+          "metadata": {
+            "annotations": {
+              "kubemacpool.io/transaction-timestamp": "2026-11-10T20:18:43.342619587Z",
+              "kubevirt.io/latest-observed-api-version": "v1",
+              "kubevirt.io/storage-observed-api-version": "v1"
+            },
+            "creationTimestamp": "2026-11-10T20:17:14Z",
+            "finalizers": [
+              "kubevirt.io/virtualMachineControllerFinalize"
+            ],
+            "generation": 2,
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/story14": "external-consumer"
+            },
+            "name": "story14-consumer-ea358d6b",
+            "namespace": "bootc-volume-upload-test",
+            "resourceVersion": "2515071209",
+            "uid": "41292614-49e4-4bc2-be70-52b792d156fa"
+          },
+          "spec": {
+            "runStrategy": "Halted",
+            "template": {
+              "metadata": {
+                "annotations": {
+                  "kubevirt.io/pci-topology-version": "v3"
+                }
+              },
+              "spec": {
+                "architecture": "amd64",
+                "domain": {
+                  "cpu": {
+                    "cores": 2
+                  },
+                  "devices": {
+                    "autoattachPodInterface": false,
+                    "autoattachSerialConsole": true,
+                    "disks": [
+                      {
+                        "bootOrder": 1,
+                        "disk": {
+                          "bus": "virtio"
+                        },
+                        "name": "root"
+                      }
+                    ],
+                    "logSerialConsole": true
+                  },
+                  "firmware": {
+                    "serial": "eaa13d14-6948-490d-99e6-47999ea203bc",
+                    "uuid": "31e7803c-e3ab-4853-acbe-94f23864d1f3"
+                  },
+                  "machine": {
+                    "type": "pc-q35-rhel9.8.0"
+                  },
+                  "memory": {
+                    "guest": "2Gi"
+                  },
+                  "resources": {}
+                },
+                "terminationGracePeriodSeconds": 30,
+                "volumes": [
+                  {
+                    "name": "root",
+                    "persistentVolumeClaim": {
+                      "claimName": "story15-size-20261110-filesystem-immediate"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "status": {
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-10T20:18:56Z",
+                "lastTransitionTime": "2026-11-10T20:18:56Z",
+                "message": "VMI does not exist",
+                "reason": "VMINotExists",
+                "status": "False",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "message": "cannot migrate VMI: PVC story15-size-20261110-filesystem-immediate is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                "reason": "DisksNotLiveMigratable",
+                "status": "False",
+                "type": "LiveMigratable"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "status": "True",
+                "type": "StorageLiveMigratable"
+              }
+            ],
+            "desiredGeneration": 2,
+            "observedGeneration": 2,
+            "printableStatus": "Stopped",
+            "runStrategy": "Halted",
+            "volumeSnapshotStatuses": [
+              {
+                "enabled": true,
+                "name": "root"
+              }
+            ]
+          }
+        },
+        "vmi": {
+          "apiVersion": "kubevirt.io/v1",
+          "kind": "VirtualMachineInstance",
+          "metadata": {
+            "annotations": {
+              "kubevirt.io/latest-observed-api-version": "v1",
+              "kubevirt.io/pci-topology-version": "v3",
+              "kubevirt.io/storage-observed-api-version": "v1",
+              "kubevirt.io/vm-generation": "2"
+            },
+            "creationTimestamp": "2026-11-10T20:17:15Z",
+            "deletionGracePeriodSeconds": 0,
+            "deletionTimestamp": "2026-11-10T20:18:43Z",
+            "finalizers": [
+              "kubevirt.io/foregroundDeleteVirtualMachine"
+            ],
+            "generation": 10,
+            "labels": {
+              "kubevirt.io/nodeName": "dl380g9-8.etl7.ocp.rht-labs.com"
+            },
+            "name": "story14-consumer-ea358d6b",
+            "namespace": "bootc-volume-upload-test",
+            "ownerReferences": [
+              {
+                "apiVersion": "kubevirt.io/v1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "VirtualMachine",
+                "name": "story14-consumer-ea358d6b",
+                "uid": "41292614-49e4-4bc2-be70-52b792d156fa"
+              }
+            ],
+            "resourceVersion": "2515070886",
+            "uid": "cdd76e69-79a6-410e-906c-e537a7816c59"
+          },
+          "spec": {
+            "architecture": "amd64",
+            "domain": {
+              "cpu": {
+                "cores": 2,
+                "model": "host-model"
+              },
+              "devices": {
+                "autoattachPodInterface": false,
+                "autoattachSerialConsole": true,
+                "disks": [
+                  {
+                    "bootOrder": 1,
+                    "disk": {
+                      "bus": "virtio"
+                    },
+                    "name": "root"
+                  }
+                ],
+                "logSerialConsole": true
+              },
+              "features": {
+                "acpi": {
+                  "enabled": true
+                }
+              },
+              "firmware": {
+                "serial": "eaa13d14-6948-490d-99e6-47999ea203bc",
+                "uuid": "31e7803c-e3ab-4853-acbe-94f23864d1f3"
+              },
+              "machine": {
+                "type": "pc-q35-rhel9.8.0"
+              },
+              "memory": {
+                "guest": "2Gi",
+                "maxGuest": "8Gi"
+              },
+              "resources": {}
+            },
+            "evictionStrategy": "LiveMigrate",
+            "terminationGracePeriodSeconds": 30,
+            "volumes": [
+              {
+                "name": "root",
+                "persistentVolumeClaim": {
+                  "claimName": "story15-size-20261110-filesystem-immediate"
+                }
+              }
+            ]
+          },
+          "status": {
+            "activePods": {
+              "c90b33da-1bdc-48c3-b0c8-e452ae2ce459": "dl380g9-8.etl7.ocp.rht-labs.com"
+            },
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-10T20:18:43Z",
+                "lastTransitionTime": "2026-11-10T20:18:43Z",
+                "message": "virt-launcher pod is terminating",
+                "reason": "PodTerminating",
+                "status": "False",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "message": "cannot migrate VMI: PVC story15-size-20261110-filesystem-immediate is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                "reason": "DisksNotLiveMigratable",
+                "status": "False",
+                "type": "LiveMigratable"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "status": "True",
+                "type": "StorageLiveMigratable"
+              }
+            ],
+            "currentCPUTopology": {
+              "cores": 2
+            },
+            "guestOSInfo": {},
+            "launcherContainerImageVersion": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+            "machine": {
+              "type": "pc-q35-rhel9.8.0"
+            },
+            "memory": {
+              "guestAtBoot": "2Gi",
+              "guestCurrent": "2Gi",
+              "guestRequested": "2Gi"
+            },
+            "migrationMethod": "BlockMigration",
+            "migrationTransport": "Unix",
+            "nodeName": "dl380g9-8.etl7.ocp.rht-labs.com",
+            "phase": "Succeeded",
+            "phaseTransitionTimestamps": [
+              {
+                "phase": "Pending",
+                "phaseTransitionTimestamp": "2026-11-10T20:17:15Z"
+              },
+              {
+                "phase": "Scheduling",
+                "phaseTransitionTimestamp": "2026-11-10T20:17:15Z"
+              },
+              {
+                "phase": "Scheduled",
+                "phaseTransitionTimestamp": "2026-11-10T20:17:30Z"
+              },
+              {
+                "phase": "Running",
+                "phaseTransitionTimestamp": "2026-11-10T20:17:32Z"
+              },
+              {
+                "phase": "Succeeded",
+                "phaseTransitionTimestamp": "2026-11-10T20:18:46Z"
+              }
+            ],
+            "qosClass": "Burstable",
+            "runtimeUser": 107,
+            "selinuxContext": "system_u:object_r:container_file_t:s0:c714,c977",
+            "virtualMachineRevisionName": "revision-start-vm-41292614-49e4-4bc2-be70-52b792d156fa-1",
+            "volumeStatus": [
+              {
+                "name": "root",
+                "persistentVolumeClaimInfo": {
+                  "accessModes": [
+                    "ReadWriteOnce"
+                  ],
+                  "capacity": {
+                    "storage": "30Gi"
+                  },
+                  "claimName": "story15-size-20261110-filesystem-immediate",
+                  "filesystemOverhead": "0.06",
+                  "requests": {
+                    "storage": "30Gi"
+                  },
+                  "volumeMode": "Filesystem"
+                },
+                "target": "vda"
+              }
+            ]
+          }
+        },
+        "launcher": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "annotations": {
+              "descheduler.alpha.kubernetes.io/request-evict-only": "",
+              "k8s.ovn.org/pod-networks": "{\"default\":{\"ip_addresses\":[\"10.132.1.213/24\"],\"mac_address\":\"0a:58:0a:84:01:d5\",\"gateway_ips\":[\"10.132.1.1\"],\"routes\":[{\"dest\":\"10.132.0.0/14\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"172.31.0.0/16\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"169.254.0.5/32\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"100.64.0.0/16\",\"nextHop\":\"10.132.1.1\"}],\"ip_address\":\"10.132.1.213/24\",\"gateway_ip\":\"10.132.1.1\",\"role\":\"primary\"}}",
+              "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"ovn-kubernetes\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.132.1.213\"\n    ],\n    \"mac\": \"0a:58:0a:84:01:d5\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+              "kubectl.kubernetes.io/default-container": "compute",
+              "kubevirt.io/domain": "story14-consumer-ea358d6b",
+              "kubevirt.io/migrationTransportUnix": "true",
+              "kubevirt.io/pci-topology-version": "v3",
+              "kubevirt.io/vm-generation": "1",
+              "openshift.io/scc": "kubevirt-controller",
+              "post.hook.backup.velero.io/command": "[\"/usr/bin/virt-freezer\", \"--unfreeze\", \"--name\", \"story14-consumer-ea358d6b\", \"--namespace\", \"bootc-volume-upload-test\"]",
+              "post.hook.backup.velero.io/container": "compute",
+              "pre.hook.backup.velero.io/command": "[\"/usr/bin/virt-freezer\", \"--freeze\", \"--name\", \"story14-consumer-ea358d6b\", \"--namespace\", \"bootc-volume-upload-test\"]",
+              "pre.hook.backup.velero.io/container": "compute",
+              "pre.hook.backup.velero.io/timeout": "60s",
+              "seccomp.security.alpha.kubernetes.io/pod": "localhost/kubevirt/kubevirt.json",
+              "security.openshift.io/validated-scc-subject-type": "user"
+            },
+            "creationTimestamp": "2026-11-10T20:17:15Z",
+            "deletionGracePeriodSeconds": 60,
+            "deletionTimestamp": "2026-11-10T20:19:43Z",
+            "generateName": "virt-launcher-story14-consumer-ea358d6b-",
+            "generation": 2,
+            "labels": {
+              "kubevirt.io": "virt-launcher",
+              "kubevirt.io/created-by": "cdd76e69-79a6-410e-906c-e537a7816c59",
+              "kubevirt.io/nodeName": "dl380g9-8.etl7.ocp.rht-labs.com",
+              "vm.kubevirt.io/name": "story14-consumer-ea358d6b",
+              "vmi.kubevirt.io/id": "story14-consumer-ea358d6b"
+            },
+            "name": "virt-launcher-story14-consumer-ea358d6b-dhrz2",
+            "namespace": "bootc-volume-upload-test",
+            "ownerReferences": [
+              {
+                "apiVersion": "kubevirt.io/v1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "VirtualMachineInstance",
+                "name": "story14-consumer-ea358d6b",
+                "uid": "cdd76e69-79a6-410e-906c-e537a7816c59"
+              }
+            ],
+            "resourceVersion": "2515070817",
+            "uid": "c90b33da-1bdc-48c3-b0c8-e452ae2ce459"
+          },
+          "spec": {
+            "affinity": {
+              "nodeAffinity": {
+                "requiredDuringSchedulingIgnoredDuringExecution": {
+                  "nodeSelectorTerms": [
+                    {
+                      "matchExpressions": [
+                        {
+                          "key": "node-labeller.kubevirt.io/obsolete-host-model",
+                          "operator": "DoesNotExist"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "automountServiceAccountToken": false,
+            "containers": [
+              {
+                "command": [
+                  "/usr/bin/virt-launcher-monitor",
+                  "--qemu-timeout",
+                  "243s",
+                  "--name",
+                  "story14-consumer-ea358d6b",
+                  "--uid",
+                  "cdd76e69-79a6-410e-906c-e537a7816c59",
+                  "--namespace",
+                  "bootc-volume-upload-test",
+                  "--kubevirt-share-dir",
+                  "/var/run/kubevirt",
+                  "--ephemeral-disk-dir",
+                  "/var/run/kubevirt-ephemeral-disks",
+                  "--container-disk-dir",
+                  "/var/run/kubevirt/container-disks",
+                  "--grace-period-seconds",
+                  "45",
+                  "--hook-sidecars",
+                  "0",
+                  "--ovmf-path",
+                  "/usr/share/OVMF",
+                  "--disk-memory-limit",
+                  "2000000000",
+                  "--hypervisor",
+                  "kvm",
+                  "--run-as-nonroot"
+                ],
+                "env": [
+                  {
+                    "name": "XDG_CACHE_HOME",
+                    "value": "/var/run/kubevirt-private"
+                  },
+                  {
+                    "name": "XDG_CONFIG_HOME",
+                    "value": "/var/run/kubevirt-private"
+                  },
+                  {
+                    "name": "XDG_RUNTIME_DIR",
+                    "value": "/var/run"
+                  },
+                  {
+                    "name": "POD_NAME",
+                    "valueFrom": {
+                      "fieldRef": {
+                        "apiVersion": "v1",
+                        "fieldPath": "metadata.name"
+                      }
+                    }
+                  }
+                ],
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "compute",
+                "resources": {
+                  "limits": {
+                    "devices.kubevirt.io/kvm": "1"
+                  },
+                  "requests": {
+                    "cpu": "200m",
+                    "devices.kubevirt.io/kvm": "1",
+                    "ephemeral-storage": "50M",
+                    "memory": "788Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "add": [
+                      "NET_BIND_SERVICE"
+                    ],
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "runAsGroup": 107,
+                  "runAsNonRoot": true,
+                  "runAsUser": 107
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "FallbackToLogsOnError",
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt",
+                    "name": "public"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-ephemeral-disks",
+                    "name": "ephemeral-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/libvirt",
+                    "name": "libvirt-runtime"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/sockets",
+                    "name": "sockets"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/container-disks",
+                    "mountPropagation": "HostToContainer",
+                    "name": "container-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-private/vmi-disks/root",
+                    "name": "root"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/hotplug-disks",
+                    "mountPropagation": "HostToContainer",
+                    "name": "hotplug-disks"
+                  }
+                ]
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "enableServiceLinks": false,
+            "hostname": "story14-consumer-ea358d6b",
+            "imagePullSecrets": [
+              {
+                "name": "default-dockercfg-nb689"
+              }
+            ],
+            "initContainers": [
+              {
+                "args": [
+                  "--logfile",
+                  "/var/run/kubevirt-private/cdd76e69-79a6-410e-906c-e537a7816c59/virt-serial0-log"
+                ],
+                "command": [
+                  "/usr/bin/virt-tail"
+                ],
+                "env": [
+                  {
+                    "name": "VIRT_LAUNCHER_LOG_VERBOSITY",
+                    "value": "2"
+                  }
+                ],
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "guest-console-log",
+                "resources": {
+                  "limits": {
+                    "cpu": "15m",
+                    "memory": "60M"
+                  },
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "35M"
+                  }
+                },
+                "restartPolicy": "Always",
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "runAsNonRoot": true,
+                  "runAsUser": 107
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private",
+                    "readOnly": true
+                  }
+                ]
+              }
+            ],
+            "nodeName": "dl380g9-8.etl7.ocp.rht-labs.com",
+            "nodeSelector": {
+              "kubernetes.io/arch": "amd64",
+              "kubevirt.io/schedulable": "true",
+              "machine-type.node.kubevirt.io/pc-q35-rhel9.8.0": "true"
+            },
+            "preemptionPolicy": "PreemptLowerPriority",
+            "priority": 0,
+            "readinessGates": [
+              {
+                "conditionType": "kubevirt.io/virtual-machine-unpaused"
+              }
+            ],
+            "restartPolicy": "Never",
+            "schedulerName": "default-scheduler",
+            "securityContext": {
+              "fsGroup": 107,
+              "runAsGroup": 107,
+              "runAsNonRoot": true,
+              "runAsUser": 107,
+              "seccompProfile": {
+                "localhostProfile": "kubevirt/kubevirt.json",
+                "type": "Localhost"
+              }
+            },
+            "serviceAccount": "default",
+            "serviceAccountName": "default",
+            "terminationGracePeriodSeconds": 60,
+            "tolerations": [
+              {
+                "effect": "NoExecute",
+                "key": "node.kubernetes.io/not-ready",
+                "operator": "Exists",
+                "tolerationSeconds": 300
+              },
+              {
+                "effect": "NoExecute",
+                "key": "node.kubernetes.io/unreachable",
+                "operator": "Exists",
+                "tolerationSeconds": 300
+              },
+              {
+                "effect": "NoSchedule",
+                "key": "node.kubernetes.io/memory-pressure",
+                "operator": "Exists"
+              }
+            ],
+            "volumes": [
+              {
+                "emptyDir": {},
+                "name": "private"
+              },
+              {
+                "emptyDir": {},
+                "name": "public"
+              },
+              {
+                "emptyDir": {},
+                "name": "sockets"
+              },
+              {
+                "emptyDir": {},
+                "name": "virt-bin-share-dir"
+              },
+              {
+                "emptyDir": {},
+                "name": "libvirt-runtime"
+              },
+              {
+                "emptyDir": {},
+                "name": "ephemeral-disks"
+              },
+              {
+                "emptyDir": {},
+                "name": "container-disks"
+              },
+              {
+                "name": "root",
+                "persistentVolumeClaim": {
+                  "claimName": "story15-size-20261110-filesystem-immediate"
+                }
+              },
+              {
+                "emptyDir": {},
+                "name": "hotplug-disks"
+              }
+            ]
+          },
+          "status": {
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-10T20:17:15Z",
+                "lastTransitionTime": "2026-11-10T20:17:15Z",
+                "message": "the virtual machine is not paused",
+                "reason": "NotPaused",
+                "status": "True",
+                "type": "kubevirt.io/virtual-machine-unpaused"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T20:17:29Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "PodReadyToStartContainers"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T20:17:29Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "Initialized"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T20:17:30Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T20:17:30Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "ContainersReady"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T20:17:15Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "PodScheduled"
+              }
+            ],
+            "containerStatuses": [
+              {
+                "allocatedResources": {
+                  "cpu": "200m",
+                  "devices.kubevirt.io/kvm": "1",
+                  "ephemeral-storage": "50M",
+                  "memory": "788Mi"
+                },
+                "containerID": "cri-o://62088edcbb227b18c13d03efbe631ea4aea56b84c92c7500d3c797ae434d29e3",
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                "lastState": {},
+                "name": "compute",
+                "ready": true,
+                "resources": {
+                  "limits": {
+                    "devices.kubevirt.io/kvm": "1"
+                  },
+                  "requests": {
+                    "cpu": "200m",
+                    "devices.kubevirt.io/kvm": "1",
+                    "ephemeral-storage": "50M",
+                    "memory": "788Mi"
+                  }
+                },
+                "restartCount": 0,
+                "started": true,
+                "state": {
+                  "running": {
+                    "startedAt": "2026-11-10T20:17:29Z"
+                  }
+                },
+                "user": {
+                  "linux": {
+                    "gid": 107,
+                    "supplementalGroups": [
+                      107,
+                      36
+                    ],
+                    "uid": 107
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt",
+                    "name": "public"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-ephemeral-disks",
+                    "name": "ephemeral-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/libvirt",
+                    "name": "libvirt-runtime"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/sockets",
+                    "name": "sockets"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/container-disks",
+                    "name": "container-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-private/vmi-disks/root",
+                    "name": "root"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/hotplug-disks",
+                    "name": "hotplug-disks"
+                  }
+                ]
+              }
+            ],
+            "hostIP": "10.9.53.18",
+            "hostIPs": [
+              {
+                "ip": "10.9.53.18"
+              }
+            ],
+            "initContainerStatuses": [
+              {
+                "allocatedResources": {
+                  "cpu": "5m",
+                  "memory": "35M"
+                },
+                "containerID": "cri-o://a73a0a99860defb4bf4f52dcec5d151001961c9db415f5c25c2f38230ee82568",
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                "lastState": {},
+                "name": "guest-console-log",
+                "ready": true,
+                "resources": {
+                  "limits": {
+                    "cpu": "15m",
+                    "memory": "60M"
+                  },
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "35M"
+                  }
+                },
+                "restartCount": 0,
+                "started": true,
+                "state": {
+                  "running": {
+                    "startedAt": "2026-11-10T20:17:28Z"
+                  }
+                },
+                "user": {
+                  "linux": {
+                    "gid": 107,
+                    "supplementalGroups": [
+                      107,
+                      36
+                    ],
+                    "uid": 107
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private",
+                    "readOnly": true,
+                    "recursiveReadOnly": "Disabled"
+                  }
+                ]
+              }
+            ],
+            "observedGeneration": 2,
+            "phase": "Running",
+            "podIP": "10.132.1.213",
+            "podIPs": [
+              {
+                "ip": "10.132.1.213"
+              }
+            ],
+            "qosClass": "Burstable",
+            "startTime": "2026-11-10T20:17:15Z"
+          }
+        },
+        "vmiRemoved": true,
+        "launcherRemoved": true
+      },
+      "evidenceDirectory": "/tmp/story15-matrix-sizing-20261110/filesystem-immediate"
+    },
+    {
+      "case": "block-wffc",
+      "passed": true,
+      "request": {
+        "namespace": "bootc-volume-upload-test",
+        "name": "story15-size-20261110-block-wffc",
+        "uid": "50cee629-ad43-4c1d-a880-3efc7a25da22"
+      },
+      "sourceDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+      "profile": {
+        "sizingVersion": 2,
+        "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+        "sourceDigest": "",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "outputMode": "Block",
+        "outputClass": "story15-size-20261110-ontap-san-wffc",
+        "outputClassUid": "0dd2108a-97ab-49e6-9ccb-c1e08a7970f2",
+        "bindingMode": "WaitForFirstConsumer",
+        "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+        "scratchClass": "ontap-san",
+        "outputBytes": 21474836480,
+        "outputDeviceBytes": 0,
+        "scratchBytes": 42949672960,
+        "rawBytes": 0
+      },
+      "verification": {
+        "plannedBytes": 14487126016,
+        "outputBytes": 21474836480,
+        "invocationId": "edbe4f3c-11e1-409a-8f94-7a154d8bd624",
+        "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-4632dad20aea2dfbc89479e465d84645d96d5c5c",
+          "uid": "81c3e97a-0971-4d29-9177-24d56d7da08a"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-4632dad20aea2dfbc89479e465d84645d96d5tbh9q",
+            "uid": "9d358218-92f7-401f-87ed-27aef4e9e0f1"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-4632dad20aea2dfbc89479e465d84645d96d5c5c",
+          "uid": "77c2d8c7-c854-4d91-98b9-d213f0f941ce"
+        },
+        "scratchUid": "e48cdddc-e28b-43d9-a0f1-60d36788044f",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 14487126016,
+        "sha256": "82ce3870ae82a83d337cebe053b112c47fe0ca3787ac41e8b1849574d322b26c",
+        "writersStoppedAt": "2026-11-10T20:33:36Z"
+      },
+      "pv": {
+        "name": "pvc-42c93111-b691-4605-a5b2-8b78bcfabaa4",
+        "uid": "837d5208-b809-455c-9c2a-676b3a0dc622"
+      },
+      "measurement": {
+        "schemaVersion": 1,
+        "sampleIntervalSeconds": 1,
+        "samples": 774,
+        "scratchUsedPeakBytes": 9063579648,
+        "memoryUsedPeakBytes": 1415708672,
+        "samplingErrors": false,
+        "guestMemoryBytes": 8312360960,
+        "scratchFilesystemBytes": 42880466944,
+        "elapsedSeconds": 774.441,
+        "guestCPUNonIdleFraction": 0.256496
+      },
+      "boot": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "b9a69150-3454-4986-bfb6-65179f30d17b",
+        "vmiUid": "37fb0b22-7994-4c07-bdb5-2c7d1b562137",
+        "pvcUid": "50cee629-ad43-4c1d-a880-3efc7a25da22",
+        "pvUid": "837d5208-b809-455c-9c2a-676b3a0dc622",
+        "proof": "serial reached Multi-User System"
+      },
+      "shutdown": {
+        "vm": {
+          "apiVersion": "kubevirt.io/v1",
+          "kind": "VirtualMachine",
+          "metadata": {
+            "annotations": {
+              "kubemacpool.io/transaction-timestamp": "2026-11-10T20:37:12.092624956Z",
+              "kubevirt.io/latest-observed-api-version": "v1",
+              "kubevirt.io/storage-observed-api-version": "v1"
+            },
+            "creationTimestamp": "2026-11-10T20:36:07Z",
+            "finalizers": [
+              "kubevirt.io/virtualMachineControllerFinalize"
+            ],
+            "generation": 2,
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/story14": "external-consumer"
+            },
+            "name": "story14-consumer-491e060b",
+            "namespace": "bootc-volume-upload-test",
+            "resourceVersion": "2515102841",
+            "uid": "b9a69150-3454-4986-bfb6-65179f30d17b"
+          },
+          "spec": {
+            "runStrategy": "Halted",
+            "template": {
+              "metadata": {
+                "annotations": {
+                  "kubevirt.io/pci-topology-version": "v3"
+                }
+              },
+              "spec": {
+                "architecture": "amd64",
+                "domain": {
+                  "cpu": {
+                    "cores": 2
+                  },
+                  "devices": {
+                    "autoattachPodInterface": false,
+                    "autoattachSerialConsole": true,
+                    "disks": [
+                      {
+                        "bootOrder": 1,
+                        "disk": {
+                          "bus": "virtio"
+                        },
+                        "name": "root"
+                      }
+                    ],
+                    "logSerialConsole": true
+                  },
+                  "firmware": {
+                    "serial": "c2a61793-9464-4c08-add5-c302c858baaa",
+                    "uuid": "cd247102-fe9e-46d0-b569-fa97d50e9730"
+                  },
+                  "machine": {
+                    "type": "pc-q35-rhel9.8.0"
+                  },
+                  "memory": {
+                    "guest": "2Gi"
+                  },
+                  "resources": {}
+                },
+                "terminationGracePeriodSeconds": 30,
+                "volumes": [
+                  {
+                    "name": "root",
+                    "persistentVolumeClaim": {
+                      "claimName": "story15-size-20261110-block-wffc"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "status": {
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-10T20:37:24Z",
+                "lastTransitionTime": "2026-11-10T20:37:24Z",
+                "message": "VMI does not exist",
+                "reason": "VMINotExists",
+                "status": "False",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "message": "cannot migrate VMI: PVC story15-size-20261110-block-wffc is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                "reason": "DisksNotLiveMigratable",
+                "status": "False",
+                "type": "LiveMigratable"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "status": "True",
+                "type": "StorageLiveMigratable"
+              }
+            ],
+            "desiredGeneration": 2,
+            "observedGeneration": 2,
+            "printableStatus": "Stopped",
+            "runStrategy": "Halted",
+            "volumeSnapshotStatuses": [
+              {
+                "enabled": true,
+                "name": "root"
+              }
+            ]
+          }
+        },
+        "vmi": {
+          "apiVersion": "kubevirt.io/v1",
+          "kind": "VirtualMachineInstance",
+          "metadata": {
+            "annotations": {
+              "kubevirt.io/latest-observed-api-version": "v1",
+              "kubevirt.io/pci-topology-version": "v3",
+              "kubevirt.io/storage-observed-api-version": "v1",
+              "kubevirt.io/vm-generation": "2"
+            },
+            "creationTimestamp": "2026-11-10T20:36:07Z",
+            "deletionGracePeriodSeconds": 0,
+            "deletionTimestamp": "2026-11-10T20:37:12Z",
+            "finalizers": [
+              "kubevirt.io/foregroundDeleteVirtualMachine"
+            ],
+            "generation": 10,
+            "labels": {
+              "kubevirt.io/nodeName": "dl380g9-9.etl7.ocp.rht-labs.com"
+            },
+            "name": "story14-consumer-491e060b",
+            "namespace": "bootc-volume-upload-test",
+            "ownerReferences": [
+              {
+                "apiVersion": "kubevirt.io/v1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "VirtualMachine",
+                "name": "story14-consumer-491e060b",
+                "uid": "b9a69150-3454-4986-bfb6-65179f30d17b"
+              }
+            ],
+            "resourceVersion": "2515102531",
+            "uid": "37fb0b22-7994-4c07-bdb5-2c7d1b562137"
+          },
+          "spec": {
+            "architecture": "amd64",
+            "domain": {
+              "cpu": {
+                "cores": 2,
+                "model": "host-model"
+              },
+              "devices": {
+                "autoattachPodInterface": false,
+                "autoattachSerialConsole": true,
+                "disks": [
+                  {
+                    "bootOrder": 1,
+                    "disk": {
+                      "bus": "virtio"
+                    },
+                    "name": "root"
+                  }
+                ],
+                "logSerialConsole": true
+              },
+              "features": {
+                "acpi": {
+                  "enabled": true
+                }
+              },
+              "firmware": {
+                "serial": "c2a61793-9464-4c08-add5-c302c858baaa",
+                "uuid": "cd247102-fe9e-46d0-b569-fa97d50e9730"
+              },
+              "machine": {
+                "type": "pc-q35-rhel9.8.0"
+              },
+              "memory": {
+                "guest": "2Gi",
+                "maxGuest": "8Gi"
+              },
+              "resources": {}
+            },
+            "evictionStrategy": "LiveMigrate",
+            "terminationGracePeriodSeconds": 30,
+            "volumes": [
+              {
+                "name": "root",
+                "persistentVolumeClaim": {
+                  "claimName": "story15-size-20261110-block-wffc"
+                }
+              }
+            ]
+          },
+          "status": {
+            "activePods": {
+              "ec5cdebe-c351-45fe-a7a7-6e9507ac2c09": "dl380g9-9.etl7.ocp.rht-labs.com"
+            },
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-10T20:37:12Z",
+                "lastTransitionTime": "2026-11-10T20:37:12Z",
+                "message": "virt-launcher pod is terminating",
+                "reason": "PodTerminating",
+                "status": "False",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "message": "cannot migrate VMI: PVC story15-size-20261110-block-wffc is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                "reason": "DisksNotLiveMigratable",
+                "status": "False",
+                "type": "LiveMigratable"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "status": "True",
+                "type": "StorageLiveMigratable"
+              }
+            ],
+            "currentCPUTopology": {
+              "cores": 2
+            },
+            "guestOSInfo": {},
+            "launcherContainerImageVersion": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+            "machine": {
+              "type": "pc-q35-rhel9.8.0"
+            },
+            "memory": {
+              "guestAtBoot": "2Gi",
+              "guestCurrent": "2Gi",
+              "guestRequested": "2Gi"
+            },
+            "migrationMethod": "BlockMigration",
+            "migrationTransport": "Unix",
+            "nodeName": "dl380g9-9.etl7.ocp.rht-labs.com",
+            "phase": "Succeeded",
+            "phaseTransitionTimestamps": [
+              {
+                "phase": "Pending",
+                "phaseTransitionTimestamp": "2026-11-10T20:36:07Z"
+              },
+              {
+                "phase": "Scheduling",
+                "phaseTransitionTimestamp": "2026-11-10T20:36:07Z"
+              },
+              {
+                "phase": "Scheduled",
+                "phaseTransitionTimestamp": "2026-11-10T20:36:25Z"
+              },
+              {
+                "phase": "Running",
+                "phaseTransitionTimestamp": "2026-11-10T20:36:27Z"
+              },
+              {
+                "phase": "Succeeded",
+                "phaseTransitionTimestamp": "2026-11-10T20:37:14Z"
+              }
+            ],
+            "qosClass": "Burstable",
+            "runtimeUser": 107,
+            "selinuxContext": "system_u:object_r:container_file_t:s0:c53,c262",
+            "virtualMachineRevisionName": "revision-start-vm-b9a69150-3454-4986-bfb6-65179f30d17b-1",
+            "volumeStatus": [
+              {
+                "name": "root",
+                "persistentVolumeClaimInfo": {
+                  "accessModes": [
+                    "ReadWriteOnce"
+                  ],
+                  "capacity": {
+                    "storage": "20Gi"
+                  },
+                  "claimName": "story15-size-20261110-block-wffc",
+                  "filesystemOverhead": "0",
+                  "requests": {
+                    "storage": "20Gi"
+                  },
+                  "volumeMode": "Block"
+                },
+                "target": "vda"
+              }
+            ]
+          }
+        },
+        "launcher": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "annotations": {
+              "descheduler.alpha.kubernetes.io/request-evict-only": "",
+              "k8s.ovn.org/pod-networks": "{\"default\":{\"ip_addresses\":[\"10.132.2.96/24\"],\"mac_address\":\"0a:58:0a:84:02:60\",\"gateway_ips\":[\"10.132.2.1\"],\"routes\":[{\"dest\":\"10.132.0.0/14\",\"nextHop\":\"10.132.2.1\"},{\"dest\":\"172.31.0.0/16\",\"nextHop\":\"10.132.2.1\"},{\"dest\":\"169.254.0.5/32\",\"nextHop\":\"10.132.2.1\"},{\"dest\":\"100.64.0.0/16\",\"nextHop\":\"10.132.2.1\"}],\"ip_address\":\"10.132.2.96/24\",\"gateway_ip\":\"10.132.2.1\",\"role\":\"primary\"}}",
+              "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"ovn-kubernetes\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.132.2.96\"\n    ],\n    \"mac\": \"0a:58:0a:84:02:60\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+              "kubectl.kubernetes.io/default-container": "compute",
+              "kubevirt.io/domain": "story14-consumer-491e060b",
+              "kubevirt.io/migrationTransportUnix": "true",
+              "kubevirt.io/pci-topology-version": "v3",
+              "kubevirt.io/vm-generation": "1",
+              "openshift.io/scc": "kubevirt-controller",
+              "post.hook.backup.velero.io/command": "[\"/usr/bin/virt-freezer\", \"--unfreeze\", \"--name\", \"story14-consumer-491e060b\", \"--namespace\", \"bootc-volume-upload-test\"]",
+              "post.hook.backup.velero.io/container": "compute",
+              "pre.hook.backup.velero.io/command": "[\"/usr/bin/virt-freezer\", \"--freeze\", \"--name\", \"story14-consumer-491e060b\", \"--namespace\", \"bootc-volume-upload-test\"]",
+              "pre.hook.backup.velero.io/container": "compute",
+              "pre.hook.backup.velero.io/timeout": "60s",
+              "seccomp.security.alpha.kubernetes.io/pod": "localhost/kubevirt/kubevirt.json",
+              "security.openshift.io/validated-scc-subject-type": "user"
+            },
+            "creationTimestamp": "2026-11-10T20:36:07Z",
+            "deletionGracePeriodSeconds": 60,
+            "deletionTimestamp": "2026-11-10T20:38:12Z",
+            "generateName": "virt-launcher-story14-consumer-491e060b-",
+            "generation": 2,
+            "labels": {
+              "kubevirt.io": "virt-launcher",
+              "kubevirt.io/created-by": "37fb0b22-7994-4c07-bdb5-2c7d1b562137",
+              "kubevirt.io/nodeName": "dl380g9-9.etl7.ocp.rht-labs.com",
+              "vm.kubevirt.io/name": "story14-consumer-491e060b",
+              "vmi.kubevirt.io/id": "story14-consumer-491e060b"
+            },
+            "name": "virt-launcher-story14-consumer-491e060b-zbkl7",
+            "namespace": "bootc-volume-upload-test",
+            "ownerReferences": [
+              {
+                "apiVersion": "kubevirt.io/v1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "VirtualMachineInstance",
+                "name": "story14-consumer-491e060b",
+                "uid": "37fb0b22-7994-4c07-bdb5-2c7d1b562137"
+              }
+            ],
+            "resourceVersion": "2515102459",
+            "uid": "ec5cdebe-c351-45fe-a7a7-6e9507ac2c09"
+          },
+          "spec": {
+            "affinity": {
+              "nodeAffinity": {
+                "requiredDuringSchedulingIgnoredDuringExecution": {
+                  "nodeSelectorTerms": [
+                    {
+                      "matchExpressions": [
+                        {
+                          "key": "node-labeller.kubevirt.io/obsolete-host-model",
+                          "operator": "DoesNotExist"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "automountServiceAccountToken": false,
+            "containers": [
+              {
+                "command": [
+                  "/usr/bin/virt-launcher-monitor",
+                  "--qemu-timeout",
+                  "255s",
+                  "--name",
+                  "story14-consumer-491e060b",
+                  "--uid",
+                  "37fb0b22-7994-4c07-bdb5-2c7d1b562137",
+                  "--namespace",
+                  "bootc-volume-upload-test",
+                  "--kubevirt-share-dir",
+                  "/var/run/kubevirt",
+                  "--ephemeral-disk-dir",
+                  "/var/run/kubevirt-ephemeral-disks",
+                  "--container-disk-dir",
+                  "/var/run/kubevirt/container-disks",
+                  "--grace-period-seconds",
+                  "45",
+                  "--hook-sidecars",
+                  "0",
+                  "--ovmf-path",
+                  "/usr/share/OVMF",
+                  "--disk-memory-limit",
+                  "2000000000",
+                  "--hypervisor",
+                  "kvm",
+                  "--run-as-nonroot"
+                ],
+                "env": [
+                  {
+                    "name": "XDG_CACHE_HOME",
+                    "value": "/var/run/kubevirt-private"
+                  },
+                  {
+                    "name": "XDG_CONFIG_HOME",
+                    "value": "/var/run/kubevirt-private"
+                  },
+                  {
+                    "name": "XDG_RUNTIME_DIR",
+                    "value": "/var/run"
+                  },
+                  {
+                    "name": "POD_NAME",
+                    "valueFrom": {
+                      "fieldRef": {
+                        "apiVersion": "v1",
+                        "fieldPath": "metadata.name"
+                      }
+                    }
+                  }
+                ],
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "compute",
+                "resources": {
+                  "limits": {
+                    "devices.kubevirt.io/kvm": "1"
+                  },
+                  "requests": {
+                    "cpu": "200m",
+                    "devices.kubevirt.io/kvm": "1",
+                    "ephemeral-storage": "50M",
+                    "memory": "788Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "add": [
+                      "NET_BIND_SERVICE"
+                    ],
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "runAsGroup": 107,
+                  "runAsNonRoot": true,
+                  "runAsUser": 107
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "FallbackToLogsOnError",
+                "volumeDevices": [
+                  {
+                    "devicePath": "/dev/root",
+                    "name": "root"
+                  }
+                ],
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt",
+                    "name": "public"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-ephemeral-disks",
+                    "name": "ephemeral-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/libvirt",
+                    "name": "libvirt-runtime"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/sockets",
+                    "name": "sockets"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/container-disks",
+                    "mountPropagation": "HostToContainer",
+                    "name": "container-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/hotplug-disks",
+                    "mountPropagation": "HostToContainer",
+                    "name": "hotplug-disks"
+                  }
+                ]
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "enableServiceLinks": false,
+            "hostname": "story14-consumer-491e060b",
+            "imagePullSecrets": [
+              {
+                "name": "default-dockercfg-nb689"
+              }
+            ],
+            "initContainers": [
+              {
+                "args": [
+                  "--logfile",
+                  "/var/run/kubevirt-private/37fb0b22-7994-4c07-bdb5-2c7d1b562137/virt-serial0-log"
+                ],
+                "command": [
+                  "/usr/bin/virt-tail"
+                ],
+                "env": [
+                  {
+                    "name": "VIRT_LAUNCHER_LOG_VERBOSITY",
+                    "value": "2"
+                  }
+                ],
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "guest-console-log",
+                "resources": {
+                  "limits": {
+                    "cpu": "15m",
+                    "memory": "60M"
+                  },
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "35M"
+                  }
+                },
+                "restartPolicy": "Always",
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "runAsNonRoot": true,
+                  "runAsUser": 107
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private",
+                    "readOnly": true
+                  }
+                ]
+              }
+            ],
+            "nodeName": "dl380g9-9.etl7.ocp.rht-labs.com",
+            "nodeSelector": {
+              "kubernetes.io/arch": "amd64",
+              "kubevirt.io/schedulable": "true",
+              "machine-type.node.kubevirt.io/pc-q35-rhel9.8.0": "true"
+            },
+            "preemptionPolicy": "PreemptLowerPriority",
+            "priority": 0,
+            "readinessGates": [
+              {
+                "conditionType": "kubevirt.io/virtual-machine-unpaused"
+              }
+            ],
+            "restartPolicy": "Never",
+            "schedulerName": "default-scheduler",
+            "securityContext": {
+              "fsGroup": 107,
+              "runAsGroup": 107,
+              "runAsNonRoot": true,
+              "runAsUser": 107,
+              "seccompProfile": {
+                "localhostProfile": "kubevirt/kubevirt.json",
+                "type": "Localhost"
+              }
+            },
+            "serviceAccount": "default",
+            "serviceAccountName": "default",
+            "terminationGracePeriodSeconds": 60,
+            "tolerations": [
+              {
+                "effect": "NoExecute",
+                "key": "node.kubernetes.io/not-ready",
+                "operator": "Exists",
+                "tolerationSeconds": 300
+              },
+              {
+                "effect": "NoExecute",
+                "key": "node.kubernetes.io/unreachable",
+                "operator": "Exists",
+                "tolerationSeconds": 300
+              },
+              {
+                "effect": "NoSchedule",
+                "key": "node.kubernetes.io/memory-pressure",
+                "operator": "Exists"
+              }
+            ],
+            "volumes": [
+              {
+                "emptyDir": {},
+                "name": "private"
+              },
+              {
+                "emptyDir": {},
+                "name": "public"
+              },
+              {
+                "emptyDir": {},
+                "name": "sockets"
+              },
+              {
+                "emptyDir": {},
+                "name": "virt-bin-share-dir"
+              },
+              {
+                "emptyDir": {},
+                "name": "libvirt-runtime"
+              },
+              {
+                "emptyDir": {},
+                "name": "ephemeral-disks"
+              },
+              {
+                "emptyDir": {},
+                "name": "container-disks"
+              },
+              {
+                "name": "root",
+                "persistentVolumeClaim": {
+                  "claimName": "story15-size-20261110-block-wffc"
+                }
+              },
+              {
+                "emptyDir": {},
+                "name": "hotplug-disks"
+              }
+            ]
+          },
+          "status": {
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-10T20:36:07Z",
+                "lastTransitionTime": "2026-11-10T20:36:07Z",
+                "message": "the virtual machine is not paused",
+                "reason": "NotPaused",
+                "status": "True",
+                "type": "kubevirt.io/virtual-machine-unpaused"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T20:36:24Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "PodReadyToStartContainers"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T20:36:24Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "Initialized"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T20:36:25Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T20:36:25Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "ContainersReady"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-10T20:36:07Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "PodScheduled"
+              }
+            ],
+            "containerStatuses": [
+              {
+                "allocatedResources": {
+                  "cpu": "200m",
+                  "devices.kubevirt.io/kvm": "1",
+                  "ephemeral-storage": "50M",
+                  "memory": "788Mi"
+                },
+                "containerID": "cri-o://bd3cca872195c66ddc44f989779b5db267045b60b0cfa77904b7aa7d9f7d9b3d",
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                "lastState": {},
+                "name": "compute",
+                "ready": true,
+                "resources": {
+                  "limits": {
+                    "devices.kubevirt.io/kvm": "1"
+                  },
+                  "requests": {
+                    "cpu": "200m",
+                    "devices.kubevirt.io/kvm": "1",
+                    "ephemeral-storage": "50M",
+                    "memory": "788Mi"
+                  }
+                },
+                "restartCount": 0,
+                "started": true,
+                "state": {
+                  "running": {
+                    "startedAt": "2026-11-10T20:36:25Z"
+                  }
+                },
+                "user": {
+                  "linux": {
+                    "gid": 107,
+                    "supplementalGroups": [
+                      107,
+                      36
+                    ],
+                    "uid": 107
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt",
+                    "name": "public"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-ephemeral-disks",
+                    "name": "ephemeral-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/libvirt",
+                    "name": "libvirt-runtime"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/sockets",
+                    "name": "sockets"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/container-disks",
+                    "name": "container-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/hotplug-disks",
+                    "name": "hotplug-disks"
+                  }
+                ]
+              }
+            ],
+            "hostIP": "10.9.53.19",
+            "hostIPs": [
+              {
+                "ip": "10.9.53.19"
+              }
+            ],
+            "initContainerStatuses": [
+              {
+                "allocatedResources": {
+                  "cpu": "5m",
+                  "memory": "35M"
+                },
+                "containerID": "cri-o://8946f9f4838c6b3fe88fb536921afc64904e21a9708bba02d305d0cb06674769",
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                "lastState": {},
+                "name": "guest-console-log",
+                "ready": true,
+                "resources": {
+                  "limits": {
+                    "cpu": "15m",
+                    "memory": "60M"
+                  },
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "35M"
+                  }
+                },
+                "restartCount": 0,
+                "started": true,
+                "state": {
+                  "running": {
+                    "startedAt": "2026-11-10T20:36:24Z"
+                  }
+                },
+                "user": {
+                  "linux": {
+                    "gid": 107,
+                    "supplementalGroups": [
+                      107,
+                      36
+                    ],
+                    "uid": 107
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private",
+                    "readOnly": true,
+                    "recursiveReadOnly": "Disabled"
+                  }
+                ]
+              }
+            ],
+            "observedGeneration": 2,
+            "phase": "Running",
+            "podIP": "10.132.2.96",
+            "podIPs": [
+              {
+                "ip": "10.132.2.96"
+              }
+            ],
+            "qosClass": "Burstable",
+            "startTime": "2026-11-10T20:36:07Z"
+          }
+        },
+        "vmiRemoved": true,
+        "launcherRemoved": true
+      },
+      "evidenceDirectory": "/tmp/story15-matrix-sizing-20261110/block-wffc"
+    },
+    {
+      "case": "filesystem-wffc",
+      "passed": true,
+      "request": {
+        "namespace": "bootc-volume-upload-test",
+        "name": "story15-size-20261110-fswffc-r2",
+        "uid": "f46d2a84-5a9d-4a64-8d36-0ef2c74d04ef"
+      },
+      "sourceDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+      "profile": {
+        "sizingVersion": 2,
+        "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+        "sourceDigest": "",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "outputMode": "Filesystem",
+        "outputClass": "story15-size-20261110-ontap-nas-wffc",
+        "outputClassUid": "9032f103-9f1a-4be0-8997-f458f90bd350",
+        "bindingMode": "WaitForFirstConsumer",
+        "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+        "scratchClass": "ontap-san",
+        "outputBytes": 32212254720,
+        "outputDeviceBytes": 0,
+        "scratchBytes": 42949672960,
+        "rawBytes": 0
+      },
+      "verification": {
+        "plannedBytes": 14487126016,
+        "outputBytes": 32211861504,
+        "invocationId": "09a3f4d4-9b0b-4094-ae3d-859598b7915f",
+        "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c",
+        "vmi": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-9b20ca59ddde92df9dd3d1d237c4bb6b48aa21d4",
+          "uid": "560d0369-c38a-4bab-a4bf-64dc53b212d1"
+        },
+        "launchers": [
+          {
+            "namespace": "bootc-volume-upload",
+            "name": "virt-launcher-worker-9b20ca59ddde92df9dd3d1d237c4bb6b48aa2btlcw",
+            "uid": "6e3cbc57-ef0e-4947-bece-53d00d546af7"
+          }
+        ],
+        "verifier": {
+          "namespace": "bootc-volume-upload",
+          "name": "verifier-9b20ca59ddde92df9dd3d1d237c4bb6b48aa21d4",
+          "uid": "8f70dea9-d401-4e4d-bc0c-81a0ec213304"
+        },
+        "scratchUid": "8fb51d85-ae8b-44d9-af8b-2ea57644c6e9",
+        "converterExitCode": 0,
+        "verifierExitCode": 0,
+        "bytes": 14487126016,
+        "sha256": "3913f0757de955394bc3f996f3860a8b6e3cd82b030d8231ec803b79fd2d8172",
+        "writersStoppedAt": "2026-11-11T12:12:14Z"
+      },
+      "pv": {
+        "name": "pvc-58b30e29-48df-4d38-9a22-78e7612f79bb",
+        "uid": "451f7254-53b3-4463-b38f-6e929269a972"
+      },
+      "measurement": {
+        "schemaVersion": 1,
+        "sampleIntervalSeconds": 1,
+        "samples": 1012,
+        "scratchUsedPeakBytes": 9066856448,
+        "memoryUsedPeakBytes": 1354293248,
+        "samplingErrors": false,
+        "guestMemoryBytes": 8312360960,
+        "scratchFilesystemBytes": 42880466944,
+        "elapsedSeconds": 1021.235,
+        "guestCPUNonIdleFraction": 0.213691
+      },
+      "boot": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "daf18438-e72a-41bb-9030-dfc93cdf3726",
+        "vmiUid": "bc429d26-7a44-48d2-8d4f-a82e5709dad2",
+        "pvcUid": "f46d2a84-5a9d-4a64-8d36-0ef2c74d04ef",
+        "pvUid": "451f7254-53b3-4463-b38f-6e929269a972",
+        "proof": "serial reached Multi-User System"
+      },
+      "shutdown": {
+        "vm": {
+          "apiVersion": "kubevirt.io/v1",
+          "kind": "VirtualMachine",
+          "metadata": {
+            "annotations": {
+              "kubemacpool.io/transaction-timestamp": "2026-11-11T12:19:37.590284905Z",
+              "kubevirt.io/latest-observed-api-version": "v1",
+              "kubevirt.io/storage-observed-api-version": "v1"
+            },
+            "creationTimestamp": "2026-11-11T12:18:10Z",
+            "finalizers": [
+              "kubevirt.io/virtualMachineControllerFinalize"
+            ],
+            "generation": 2,
+            "labels": {
+              "bootc-volume-populator.redhat-cop.com/story14": "external-consumer"
+            },
+            "name": "story14-consumer-a2780111",
+            "namespace": "bootc-volume-upload-test",
+            "resourceVersion": "2516710805",
+            "uid": "daf18438-e72a-41bb-9030-dfc93cdf3726"
+          },
+          "spec": {
+            "runStrategy": "Halted",
+            "template": {
+              "metadata": {
+                "annotations": {
+                  "kubevirt.io/pci-topology-version": "v3"
+                }
+              },
+              "spec": {
+                "architecture": "amd64",
+                "domain": {
+                  "cpu": {
+                    "cores": 2
+                  },
+                  "devices": {
+                    "autoattachPodInterface": false,
+                    "autoattachSerialConsole": true,
+                    "disks": [
+                      {
+                        "bootOrder": 1,
+                        "disk": {
+                          "bus": "virtio"
+                        },
+                        "name": "root"
+                      }
+                    ],
+                    "logSerialConsole": true
+                  },
+                  "firmware": {
+                    "serial": "c3d2c62e-7414-41f3-b160-866aa8ace826",
+                    "uuid": "8bf947b5-c1e7-428a-aa85-8e33c3d6a1cf"
+                  },
+                  "machine": {
+                    "type": "pc-q35-rhel9.8.0"
+                  },
+                  "memory": {
+                    "guest": "2Gi"
+                  },
+                  "resources": {}
+                },
+                "terminationGracePeriodSeconds": 30,
+                "volumes": [
+                  {
+                    "name": "root",
+                    "persistentVolumeClaim": {
+                      "claimName": "story15-size-20261110-fswffc-r2"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "status": {
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-11T12:19:37Z",
+                "lastTransitionTime": "2026-11-11T12:19:37Z",
+                "message": "virt-launcher pod is terminating",
+                "reason": "PodTerminating",
+                "status": "False",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "message": "cannot migrate VMI: PVC story15-size-20261110-fswffc-r2 is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                "reason": "DisksNotLiveMigratable",
+                "status": "False",
+                "type": "LiveMigratable"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "status": "True",
+                "type": "StorageLiveMigratable"
+              }
+            ],
+            "created": true,
+            "desiredGeneration": 2,
+            "observedGeneration": 2,
+            "printableStatus": "Stopped",
+            "runStrategy": "Halted",
+            "volumeSnapshotStatuses": [
+              {
+                "enabled": true,
+                "name": "root"
+              }
+            ]
+          }
+        },
+        "vmi": {
+          "apiVersion": "kubevirt.io/v1",
+          "kind": "VirtualMachineInstance",
+          "metadata": {
+            "annotations": {
+              "kubevirt.io/latest-observed-api-version": "v1",
+              "kubevirt.io/pci-topology-version": "v3",
+              "kubevirt.io/storage-observed-api-version": "v1",
+              "kubevirt.io/vm-generation": "2"
+            },
+            "creationTimestamp": "2026-11-11T12:18:10Z",
+            "deletionGracePeriodSeconds": 0,
+            "deletionTimestamp": "2026-11-11T12:19:37Z",
+            "finalizers": [
+              "kubevirt.io/foregroundDeleteVirtualMachine"
+            ],
+            "generation": 10,
+            "labels": {
+              "kubevirt.io/nodeName": "dl380g9-9.etl7.ocp.rht-labs.com"
+            },
+            "name": "story14-consumer-a2780111",
+            "namespace": "bootc-volume-upload-test",
+            "ownerReferences": [
+              {
+                "apiVersion": "kubevirt.io/v1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "VirtualMachine",
+                "name": "story14-consumer-a2780111",
+                "uid": "daf18438-e72a-41bb-9030-dfc93cdf3726"
+              }
+            ],
+            "resourceVersion": "2516710806",
+            "uid": "bc429d26-7a44-48d2-8d4f-a82e5709dad2"
+          },
+          "spec": {
+            "architecture": "amd64",
+            "domain": {
+              "cpu": {
+                "cores": 2,
+                "model": "host-model"
+              },
+              "devices": {
+                "autoattachPodInterface": false,
+                "autoattachSerialConsole": true,
+                "disks": [
+                  {
+                    "bootOrder": 1,
+                    "disk": {
+                      "bus": "virtio"
+                    },
+                    "name": "root"
+                  }
+                ],
+                "logSerialConsole": true
+              },
+              "features": {
+                "acpi": {
+                  "enabled": true
+                }
+              },
+              "firmware": {
+                "serial": "c3d2c62e-7414-41f3-b160-866aa8ace826",
+                "uuid": "8bf947b5-c1e7-428a-aa85-8e33c3d6a1cf"
+              },
+              "machine": {
+                "type": "pc-q35-rhel9.8.0"
+              },
+              "memory": {
+                "guest": "2Gi",
+                "maxGuest": "8Gi"
+              },
+              "resources": {}
+            },
+            "evictionStrategy": "LiveMigrate",
+            "terminationGracePeriodSeconds": 30,
+            "volumes": [
+              {
+                "name": "root",
+                "persistentVolumeClaim": {
+                  "claimName": "story15-size-20261110-fswffc-r2"
+                }
+              }
+            ]
+          },
+          "status": {
+            "activePods": {
+              "f49efe39-6afc-472f-a7b7-47e09b496d33": "dl380g9-9.etl7.ocp.rht-labs.com"
+            },
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-11T12:19:37Z",
+                "lastTransitionTime": "2026-11-11T12:19:37Z",
+                "message": "virt-launcher pod is terminating",
+                "reason": "PodTerminating",
+                "status": "False",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "message": "cannot migrate VMI: PVC story15-size-20261110-fswffc-r2 is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                "reason": "DisksNotLiveMigratable",
+                "status": "False",
+                "type": "LiveMigratable"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": null,
+                "status": "True",
+                "type": "StorageLiveMigratable"
+              }
+            ],
+            "currentCPUTopology": {
+              "cores": 2
+            },
+            "guestOSInfo": {},
+            "launcherContainerImageVersion": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+            "machine": {
+              "type": "pc-q35-rhel9.8.0"
+            },
+            "memory": {
+              "guestAtBoot": "2Gi",
+              "guestCurrent": "2Gi",
+              "guestRequested": "2Gi"
+            },
+            "migrationMethod": "BlockMigration",
+            "migrationTransport": "Unix",
+            "nodeName": "dl380g9-9.etl7.ocp.rht-labs.com",
+            "phase": "Succeeded",
+            "phaseTransitionTimestamps": [
+              {
+                "phase": "Pending",
+                "phaseTransitionTimestamp": "2026-11-11T12:18:10Z"
+              },
+              {
+                "phase": "Scheduling",
+                "phaseTransitionTimestamp": "2026-11-11T12:18:10Z"
+              },
+              {
+                "phase": "Scheduled",
+                "phaseTransitionTimestamp": "2026-11-11T12:18:27Z"
+              },
+              {
+                "phase": "Running",
+                "phaseTransitionTimestamp": "2026-11-11T12:18:29Z"
+              },
+              {
+                "phase": "Succeeded",
+                "phaseTransitionTimestamp": "2026-11-11T12:19:40Z"
+              }
+            ],
+            "qosClass": "Burstable",
+            "runtimeUser": 107,
+            "selinuxContext": "system_u:object_r:container_file_t:s0:c408,c584",
+            "virtualMachineRevisionName": "revision-start-vm-daf18438-e72a-41bb-9030-dfc93cdf3726-1",
+            "volumeStatus": [
+              {
+                "name": "root",
+                "persistentVolumeClaimInfo": {
+                  "accessModes": [
+                    "ReadWriteOnce"
+                  ],
+                  "capacity": {
+                    "storage": "30Gi"
+                  },
+                  "claimName": "story15-size-20261110-fswffc-r2",
+                  "filesystemOverhead": "0.06",
+                  "requests": {
+                    "storage": "30Gi"
+                  },
+                  "volumeMode": "Filesystem"
+                },
+                "target": "vda"
+              }
+            ]
+          }
+        },
+        "launcher": {
+          "apiVersion": "v1",
+          "kind": "Pod",
+          "metadata": {
+            "annotations": {
+              "descheduler.alpha.kubernetes.io/request-evict-only": "",
+              "k8s.ovn.org/pod-networks": "{\"default\":{\"ip_addresses\":[\"10.132.2.111/24\"],\"mac_address\":\"0a:58:0a:84:02:6f\",\"gateway_ips\":[\"10.132.2.1\"],\"routes\":[{\"dest\":\"10.132.0.0/14\",\"nextHop\":\"10.132.2.1\"},{\"dest\":\"172.31.0.0/16\",\"nextHop\":\"10.132.2.1\"},{\"dest\":\"169.254.0.5/32\",\"nextHop\":\"10.132.2.1\"},{\"dest\":\"100.64.0.0/16\",\"nextHop\":\"10.132.2.1\"}],\"ip_address\":\"10.132.2.111/24\",\"gateway_ip\":\"10.132.2.1\",\"role\":\"primary\"}}",
+              "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"ovn-kubernetes\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.132.2.111\"\n    ],\n    \"mac\": \"0a:58:0a:84:02:6f\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+              "kubectl.kubernetes.io/default-container": "compute",
+              "kubevirt.io/domain": "story14-consumer-a2780111",
+              "kubevirt.io/migrationTransportUnix": "true",
+              "kubevirt.io/pci-topology-version": "v3",
+              "kubevirt.io/vm-generation": "1",
+              "openshift.io/scc": "kubevirt-controller",
+              "post.hook.backup.velero.io/command": "[\"/usr/bin/virt-freezer\", \"--unfreeze\", \"--name\", \"story14-consumer-a2780111\", \"--namespace\", \"bootc-volume-upload-test\"]",
+              "post.hook.backup.velero.io/container": "compute",
+              "pre.hook.backup.velero.io/command": "[\"/usr/bin/virt-freezer\", \"--freeze\", \"--name\", \"story14-consumer-a2780111\", \"--namespace\", \"bootc-volume-upload-test\"]",
+              "pre.hook.backup.velero.io/container": "compute",
+              "pre.hook.backup.velero.io/timeout": "60s",
+              "seccomp.security.alpha.kubernetes.io/pod": "localhost/kubevirt/kubevirt.json",
+              "security.openshift.io/validated-scc-subject-type": "user"
+            },
+            "creationTimestamp": "2026-11-11T12:18:10Z",
+            "deletionGracePeriodSeconds": 60,
+            "deletionTimestamp": "2026-11-11T12:20:37Z",
+            "generateName": "virt-launcher-story14-consumer-a2780111-",
+            "generation": 2,
+            "labels": {
+              "kubevirt.io": "virt-launcher",
+              "kubevirt.io/created-by": "bc429d26-7a44-48d2-8d4f-a82e5709dad2",
+              "kubevirt.io/nodeName": "dl380g9-9.etl7.ocp.rht-labs.com",
+              "vm.kubevirt.io/name": "story14-consumer-a2780111",
+              "vmi.kubevirt.io/id": "story14-consumer-a2780111"
+            },
+            "name": "virt-launcher-story14-consumer-a2780111-7slbf",
+            "namespace": "bootc-volume-upload-test",
+            "ownerReferences": [
+              {
+                "apiVersion": "kubevirt.io/v1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "VirtualMachineInstance",
+                "name": "story14-consumer-a2780111",
+                "uid": "bc429d26-7a44-48d2-8d4f-a82e5709dad2"
+              }
+            ],
+            "resourceVersion": "2516710711",
+            "uid": "f49efe39-6afc-472f-a7b7-47e09b496d33"
+          },
+          "spec": {
+            "affinity": {
+              "nodeAffinity": {
+                "requiredDuringSchedulingIgnoredDuringExecution": {
+                  "nodeSelectorTerms": [
+                    {
+                      "matchExpressions": [
+                        {
+                          "key": "node-labeller.kubevirt.io/obsolete-host-model",
+                          "operator": "DoesNotExist"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "automountServiceAccountToken": false,
+            "containers": [
+              {
+                "command": [
+                  "/usr/bin/virt-launcher-monitor",
+                  "--qemu-timeout",
+                  "300s",
+                  "--name",
+                  "story14-consumer-a2780111",
+                  "--uid",
+                  "bc429d26-7a44-48d2-8d4f-a82e5709dad2",
+                  "--namespace",
+                  "bootc-volume-upload-test",
+                  "--kubevirt-share-dir",
+                  "/var/run/kubevirt",
+                  "--ephemeral-disk-dir",
+                  "/var/run/kubevirt-ephemeral-disks",
+                  "--container-disk-dir",
+                  "/var/run/kubevirt/container-disks",
+                  "--grace-period-seconds",
+                  "45",
+                  "--hook-sidecars",
+                  "0",
+                  "--ovmf-path",
+                  "/usr/share/OVMF",
+                  "--disk-memory-limit",
+                  "2000000000",
+                  "--hypervisor",
+                  "kvm",
+                  "--run-as-nonroot"
+                ],
+                "env": [
+                  {
+                    "name": "XDG_CACHE_HOME",
+                    "value": "/var/run/kubevirt-private"
+                  },
+                  {
+                    "name": "XDG_CONFIG_HOME",
+                    "value": "/var/run/kubevirt-private"
+                  },
+                  {
+                    "name": "XDG_RUNTIME_DIR",
+                    "value": "/var/run"
+                  },
+                  {
+                    "name": "POD_NAME",
+                    "valueFrom": {
+                      "fieldRef": {
+                        "apiVersion": "v1",
+                        "fieldPath": "metadata.name"
+                      }
+                    }
+                  }
+                ],
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "compute",
+                "resources": {
+                  "limits": {
+                    "devices.kubevirt.io/kvm": "1"
+                  },
+                  "requests": {
+                    "cpu": "200m",
+                    "devices.kubevirt.io/kvm": "1",
+                    "ephemeral-storage": "50M",
+                    "memory": "788Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "add": [
+                      "NET_BIND_SERVICE"
+                    ],
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "runAsGroup": 107,
+                  "runAsNonRoot": true,
+                  "runAsUser": 107
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "FallbackToLogsOnError",
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt",
+                    "name": "public"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-ephemeral-disks",
+                    "name": "ephemeral-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/libvirt",
+                    "name": "libvirt-runtime"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/sockets",
+                    "name": "sockets"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/container-disks",
+                    "mountPropagation": "HostToContainer",
+                    "name": "container-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-private/vmi-disks/root",
+                    "name": "root"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/hotplug-disks",
+                    "mountPropagation": "HostToContainer",
+                    "name": "hotplug-disks"
+                  }
+                ]
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "enableServiceLinks": false,
+            "hostname": "story14-consumer-a2780111",
+            "imagePullSecrets": [
+              {
+                "name": "default-dockercfg-nb689"
+              }
+            ],
+            "initContainers": [
+              {
+                "args": [
+                  "--logfile",
+                  "/var/run/kubevirt-private/bc429d26-7a44-48d2-8d4f-a82e5709dad2/virt-serial0-log"
+                ],
+                "command": [
+                  "/usr/bin/virt-tail"
+                ],
+                "env": [
+                  {
+                    "name": "VIRT_LAUNCHER_LOG_VERBOSITY",
+                    "value": "2"
+                  }
+                ],
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "guest-console-log",
+                "resources": {
+                  "limits": {
+                    "cpu": "15m",
+                    "memory": "60M"
+                  },
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "35M"
+                  }
+                },
+                "restartPolicy": "Always",
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "runAsNonRoot": true,
+                  "runAsUser": 107
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private",
+                    "readOnly": true
+                  }
+                ]
+              }
+            ],
+            "nodeName": "dl380g9-9.etl7.ocp.rht-labs.com",
+            "nodeSelector": {
+              "kubernetes.io/arch": "amd64",
+              "kubevirt.io/schedulable": "true",
+              "machine-type.node.kubevirt.io/pc-q35-rhel9.8.0": "true"
+            },
+            "preemptionPolicy": "PreemptLowerPriority",
+            "priority": 0,
+            "readinessGates": [
+              {
+                "conditionType": "kubevirt.io/virtual-machine-unpaused"
+              }
+            ],
+            "restartPolicy": "Never",
+            "schedulerName": "default-scheduler",
+            "securityContext": {
+              "fsGroup": 107,
+              "runAsGroup": 107,
+              "runAsNonRoot": true,
+              "runAsUser": 107,
+              "seccompProfile": {
+                "localhostProfile": "kubevirt/kubevirt.json",
+                "type": "Localhost"
+              }
+            },
+            "serviceAccount": "default",
+            "serviceAccountName": "default",
+            "terminationGracePeriodSeconds": 60,
+            "tolerations": [
+              {
+                "effect": "NoExecute",
+                "key": "node.kubernetes.io/not-ready",
+                "operator": "Exists",
+                "tolerationSeconds": 300
+              },
+              {
+                "effect": "NoExecute",
+                "key": "node.kubernetes.io/unreachable",
+                "operator": "Exists",
+                "tolerationSeconds": 300
+              },
+              {
+                "effect": "NoSchedule",
+                "key": "node.kubernetes.io/memory-pressure",
+                "operator": "Exists"
+              }
+            ],
+            "volumes": [
+              {
+                "emptyDir": {},
+                "name": "private"
+              },
+              {
+                "emptyDir": {},
+                "name": "public"
+              },
+              {
+                "emptyDir": {},
+                "name": "sockets"
+              },
+              {
+                "emptyDir": {},
+                "name": "virt-bin-share-dir"
+              },
+              {
+                "emptyDir": {},
+                "name": "libvirt-runtime"
+              },
+              {
+                "emptyDir": {},
+                "name": "ephemeral-disks"
+              },
+              {
+                "emptyDir": {},
+                "name": "container-disks"
+              },
+              {
+                "name": "root",
+                "persistentVolumeClaim": {
+                  "claimName": "story15-size-20261110-fswffc-r2"
+                }
+              },
+              {
+                "emptyDir": {},
+                "name": "hotplug-disks"
+              }
+            ]
+          },
+          "status": {
+            "conditions": [
+              {
+                "lastProbeTime": "2026-11-11T12:18:10Z",
+                "lastTransitionTime": "2026-11-11T12:18:10Z",
+                "message": "the virtual machine is not paused",
+                "reason": "NotPaused",
+                "status": "True",
+                "type": "kubevirt.io/virtual-machine-unpaused"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-11T12:18:26Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "PodReadyToStartContainers"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-11T12:18:26Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "Initialized"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-11T12:18:27Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "Ready"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-11T12:18:27Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "ContainersReady"
+              },
+              {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-11-11T12:18:10Z",
+                "observedGeneration": 2,
+                "status": "True",
+                "type": "PodScheduled"
+              }
+            ],
+            "containerStatuses": [
+              {
+                "allocatedResources": {
+                  "cpu": "200m",
+                  "devices.kubevirt.io/kvm": "1",
+                  "ephemeral-storage": "50M",
+                  "memory": "788Mi"
+                },
+                "containerID": "cri-o://a44f52c124d86e1df2607e864fa1ae52d4c38fdea63301d6d87d83979a14d2ba",
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                "lastState": {},
+                "name": "compute",
+                "ready": true,
+                "resources": {
+                  "limits": {
+                    "devices.kubevirt.io/kvm": "1"
+                  },
+                  "requests": {
+                    "cpu": "200m",
+                    "devices.kubevirt.io/kvm": "1",
+                    "ephemeral-storage": "50M",
+                    "memory": "788Mi"
+                  }
+                },
+                "restartCount": 0,
+                "started": true,
+                "state": {
+                  "running": {
+                    "startedAt": "2026-11-11T12:18:27Z"
+                  }
+                },
+                "user": {
+                  "linux": {
+                    "gid": 107,
+                    "supplementalGroups": [
+                      107,
+                      36
+                    ],
+                    "uid": 107
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt",
+                    "name": "public"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-ephemeral-disks",
+                    "name": "ephemeral-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/libvirt",
+                    "name": "libvirt-runtime"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/sockets",
+                    "name": "sockets"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/container-disks",
+                    "name": "container-disks"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt-private/vmi-disks/root",
+                    "name": "root"
+                  },
+                  {
+                    "mountPath": "/var/run/kubevirt/hotplug-disks",
+                    "name": "hotplug-disks"
+                  }
+                ]
+              }
+            ],
+            "hostIP": "10.9.53.19",
+            "hostIPs": [
+              {
+                "ip": "10.9.53.19"
+              }
+            ],
+            "initContainerStatuses": [
+              {
+                "allocatedResources": {
+                  "cpu": "5m",
+                  "memory": "35M"
+                },
+                "containerID": "cri-o://10c4203683dfee9def0d6aa22a5fcfb2ccee96ef1d38178383908f29535a94c0",
+                "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                "lastState": {},
+                "name": "guest-console-log",
+                "ready": true,
+                "resources": {
+                  "limits": {
+                    "cpu": "15m",
+                    "memory": "60M"
+                  },
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "35M"
+                  }
+                },
+                "restartCount": 0,
+                "started": true,
+                "state": {
+                  "running": {
+                    "startedAt": "2026-11-11T12:18:26Z"
+                  }
+                },
+                "user": {
+                  "linux": {
+                    "gid": 107,
+                    "supplementalGroups": [
+                      107,
+                      36
+                    ],
+                    "uid": 107
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/run/kubevirt-private",
+                    "name": "private",
+                    "readOnly": true,
+                    "recursiveReadOnly": "Disabled"
+                  }
+                ]
+              }
+            ],
+            "observedGeneration": 2,
+            "phase": "Running",
+            "podIP": "10.132.2.111",
+            "podIPs": [
+              {
+                "ip": "10.132.2.111"
+              }
+            ],
+            "qosClass": "Burstable",
+            "startTime": "2026-11-11T12:18:10Z"
+          }
+        },
+        "vmiRemoved": false,
+        "launcherRemoved": true
+      },
+      "evidenceDirectory": "/tmp/story15-matrix-sizing-20261110/filesystem-wffc"
+    }
+  ],
+  "matrixResult": {
+    "matrixPassed": true,
+    "cases": 4,
+    "negativeCases": 2,
+    "simulated": false,
+    "resumedAfterObserverTimeout": true,
+    "firstCommandExit": 2,
+    "firstResumeExit": 1
+  },
+  "restoration": {
+    "original": {
+      "passed": true
+    },
+    "restoration": {
+      "passed": true
+    }
+  },
+  "finalStateAudit": {
+    "passed": true,
+    "head": "98de389ce2fcde12c076152771af2ea03d0d075f",
+    "uncommitted": true,
+    "defaultsRestored": true,
+    "matrix": {
+      "matrixPassed": true,
+      "cases": 4,
+      "negativeCases": 2,
+      "simulated": false,
+      "resumedAfterObserverTimeout": true,
+      "firstCommandExit": 2,
+      "firstResumeExit": 1
+    },
+    "requests": [
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-c1-20261110-filesystem-immediate",
+          "uid": "b887b6c0-950b-4b7f-a947-483766140279"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-final-20261110-block-immediate",
+          "uid": "311fd13c-3ef7-40fb-8682-23b029d3a8b2"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-c1-20261110-filesystem-wffc",
+          "uid": "0dc39dac-0923-45e5-9a57-0afaf0a4f420"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story14-private-default-01",
+          "uid": "6c8f3a9c-79e3-49a0-8cb1-db366d1b73de"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story14-private-final-01",
+          "uid": "7e9c3678-5870-491e-a762-d425c7d5d31f"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-c1-20261110-block-immediate",
+          "uid": "782107f6-8521-4de7-b6e8-c48ffbc95fd3"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-final-20261110-filesystem-immediate",
+          "uid": "7d749543-a47c-4613-a477-a3e425049796"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-c1-20261110-block-wffc",
+          "uid": "ed54179a-9c34-44c2-8b3f-f00aed96b53e"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-final-20261110-filesystem-wffc",
+          "uid": "7c329c52-ba2d-4506-9372-d05cf7d380d4"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-baseline-20261110-123146",
+          "uid": "988fc213-fe0f-4e59-b2f8-ccfd972e72cd"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-final-20261110-block-wffc",
+          "uid": "22a22cc1-ab08-4fcb-a962-23c405315b12"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story14-private-explicit-02",
+          "uid": "976ac6c3-6d5b-493a-a46b-1962c77a5b51"
+        },
+        "passed": true,
+        "kind": "retained-completion"
+      },
+      {
+        "case": "block-immediate",
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-size-20261110-block-immediate",
+          "uid": "62f95e09-8789-4335-8a43-8c3f24b029be"
+        },
+        "passed": true
+      },
+      {
+        "case": "filesystem-immediate",
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-size-20261110-filesystem-immediate",
+          "uid": "03012615-0600-4d0d-be8c-a5db0dfdfece"
+        },
+        "passed": true
+      },
+      {
+        "case": "block-wffc",
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-size-20261110-block-wffc",
+          "uid": "50cee629-ad43-4c1d-a880-3efc7a25da22"
+        },
+        "passed": true
+      },
+      {
+        "case": "filesystem-wffc",
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-size-20261110-fswffc-r2",
+          "uid": "f46d2a84-5a9d-4a64-8d36-0ef2c74d04ef"
+        },
+        "passed": true
+      },
+      {
+        "case": "small-output",
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-size-20261110-small-output",
+          "uid": "64f9f10c-7bb6-4e13-8896-0a71296ae8b4"
+        },
+        "passed": true
+      },
+      {
+        "case": "disabled-admission",
+        "request": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story15-size-20261110-disabled-admission",
+          "uid": "a777e647-f0fc-4f07-a584-21cbe2102eda"
+        },
+        "passed": true
+      }
+    ]
+  },
+  "negativeRows": [
+    {
+      "case": "small-output",
+      "audit": {
+        "passed": true,
+        "guestPrebuildCapacityFailure": true,
+        "invocationId": "d963019c-0820-4a25-9672-bb51ccdae3c5",
+        "originalPVCUID": "64f9f10c-7bb6-4e13-8896-0a71296ae8b4"
+      },
+      "request": {
+        "namespace": "bootc-volume-upload-test",
+        "name": "story15-size-20261110-small-output",
+        "uid": "64f9f10c-7bb6-4e13-8896-0a71296ae8b4"
+      },
+      "reason": "InsufficientCapacity",
+      "phase": "failed",
+      "diagnostics": null,
+      "failure": null,
+      "evidenceDirectory": "/tmp/story15-matrix-sizing-20261110/small-output"
+    },
+    {
+      "case": "disabled-admission",
+      "audit": {
+        "passed": true,
+        "originalPVCUID": "a777e647-f0fc-4f07-a584-21cbe2102eda",
+        "reason": "UnsupportedConfiguration",
+        "admission": {
+          "version": 1,
+          "failure": {
+            "reason": "UnsupportedConfiguration"
+          }
+        },
+        "cycle": {
+          "number": 1,
+          "attemptsStarted": 1,
+          "retryLimit": 0,
+          "terminal": true
+        },
+        "scopedResources": [
+          {
+            "kind": "PersistentVolumeClaim",
+            "name": "prime-a777e647-f0fc-4f07-a584-21cbe2102eda",
+            "uid": "82ea15ea-9994-43fa-bc2f-29bc27766389",
+            "component": "prime"
+          }
+        ],
+        "proof": "one charged admission, no completion/binding, no scoped VM/Pod/scratch PVC/Secret; no Secret values logged or retained"
+      },
+      "request": {
+        "namespace": "bootc-volume-upload-test",
+        "name": "story15-size-20261110-disabled-admission",
+        "uid": "a777e647-f0fc-4f07-a584-21cbe2102eda"
+      },
+      "reason": "UnsupportedConfiguration",
+      "phase": "failed",
+      "diagnostics": null,
+      "failure": {
+        "reason": "UnsupportedConfiguration"
+      },
+      "evidenceDirectory": "/tmp/story15-matrix-sizing-20261110/disabled-admission"
+    }
+  ],
+  "interruptedFilesystemCase": {
+    "evidenceDirectory": "/tmp/story15-matrix-sizing-20261110/filesystem-wffc-observer-interrupted",
+    "outcome": "Population succeeded; full row was not accepted because measurement and verifier evidence were lost during API outage. Preserved original PVC; repeated only this case with a fresh request.",
+    "replacementRequest": {
+      "namespace": "bootc-volume-upload-test",
+      "name": "story15-size-20261110-fswffc-r2",
+      "uid": "f46d2a84-5a9d-4a64-8d36-0ef2c74d04ef"
+    }
+  },
+  "walkthrough": {
+    "acceptedBlocks": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "completed": "2026-11-11",
+    "commitAuthorized": true
+  }
+}

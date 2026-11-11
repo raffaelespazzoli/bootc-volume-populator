@@ -1,0 +1,7 @@
+# Focused feasibility probe: public published OS plus existing QEMU runtime.
+FROM quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8 AS guest
+FROM quay.io/raffaelespazzoli/soteria-ip-rewrite@sha256:76455b663173f8406730f2b6e7853b9c232817dbe89e7bdbd1241af7320e03da
+COPY --from=guest --chmod=0444 /disk/disk.img /appliance/disk.raw
+COPY --chmod=0555 launch.sh /usr/local/bin/appliance-pull-probe
+ENV HOME=/work TMPDIR=/work
+ENTRYPOINT ["/usr/local/bin/appliance-pull-probe"]

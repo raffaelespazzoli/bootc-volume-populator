@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 
-def select(data, serial, expected_size):
+def select(data, serial, expected_size, minimum=False):
     matches = []
     def walk(nodes):
         for node in nodes:
@@ -17,7 +17,7 @@ def select(data, serial, expected_size):
         raise ValueError('missing or ambiguous disk serial')
     disk = matches[0]
     if (disk.get('type') != 'disk' or disk.get('ro') or
-            int(disk['size']) != expected_size or disk.get('children') or
+            (not 0 < int(disk['size']) <= 9223372036854775807 or int(disk['size']) % 512 or (int(disk['size']) < expected_size if minimum else int(disk['size']) != expected_size)) or disk.get('children') or
             any(disk.get('mountpoints') or []) or disk.get('fstype')):
         raise ValueError('disk is not a fresh unmounted whole device of expected size')
     path = disk['path']
@@ -30,4 +30,4 @@ if __name__ == '__main__':
     inventory = json.loads(subprocess.check_output([
         'lsblk', '--json', '--bytes', '--paths', '--output',
         'PATH,TYPE,SIZE,SERIAL,RO,MOUNTPOINTS,FSTYPE']))
-    print(select(inventory, sys.argv[1], int(sys.argv[2])))
+    print(select(inventory, sys.argv[1], int(sys.argv[2]), len(sys.argv) > 3 and sys.argv[3] == "minimum"))

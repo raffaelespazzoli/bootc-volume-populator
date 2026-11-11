@@ -41,3 +41,7 @@ test-credentials:
 .PHONY: test-story14
 test-story14:
 	./test/prototype/story14/run.sh
+
+.PHONY: test-story15
+test-story15:
+	python3 test/prototype/story15/matrix.py --values "$${BOOTC_STORY15_VALUES:?}" --prefix "$${BOOTC_STORY15_PREFIX:?}" --evidence "$${BOOTC_STORY15_EVIDENCE:?}"

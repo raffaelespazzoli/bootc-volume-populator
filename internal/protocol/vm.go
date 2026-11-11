@@ -21,6 +21,8 @@ var sourceDigestPattern = regexp.MustCompile(`^[^\s@]+/[^\s@]+@sha256:[a-f0-9]{6
 // VMResult is the guest supervisor's v2 outcome, independently verified before use.
 // It contains no arbitrary diagnostic fields or credential values.
 type VMResult struct {
+	PlannedBytes      int64  `json:"plannedBytes,omitempty"`
+	OutputBytes       int64  `json:"outputBytes,omitempty"`
 	SchemaVersion     int    `json:"schemaVersion"`
 	InvocationID      string `json:"invocationId"`
 	RequestUID        string `json:"requestUid"`
@@ -37,6 +39,8 @@ type VMResult struct {
 
 // VMExpectation is supplied by trusted invocation state, never from the result slot.
 type VMExpectation struct {
+	StorageVersion  int   `json:",omitempty"`
+	RequestedBytes  int64 `json:",omitempty"`
 	InvocationID    string
 	RequestUID      string
 	AttemptSequence int
@@ -56,6 +60,13 @@ func DecodeVMResult(data []byte) (VMResult, error) {
 		return r, ErrInvalid
 	}
 	required := []string{"schemaVersion", "invocationId", "requestUid", "attemptSequence", "sourceDigest", "payloadSHA256", "converterExitCode", "outcome", "stage", "category", "bytes", "sha256"}
+	var version int
+	if json.Unmarshal(fields["schemaVersion"], &version) != nil {
+		return r, ErrInvalid
+	}
+	if version == 3 {
+		required = append(required, "plannedBytes", "outputBytes")
+	}
 	// Check the exact closed key set before decoding a Go struct: encoding/json
 	// otherwise accepts case aliases that could override a contradictory field.
 	if len(fields) != len(required) {
@@ -67,7 +78,7 @@ func DecodeVMResult(data []byte) (VMResult, error) {
 			return r, ErrInvalid
 		}
 	}
-	if json.Unmarshal(data, &r) != nil || r.SchemaVersion != 2 || !invocationPattern.MatchString(r.InvocationID) || r.RequestUID == "" || r.AttemptSequence < 1 || !sourceDigestPattern.MatchString(r.SourceDigest) || !sha256Pattern.MatchString(r.PayloadSHA256) || r.ConverterExitCode < 0 || r.ConverterExitCode > 255 {
+	if json.Unmarshal(data, &r) != nil || (r.SchemaVersion != 2 && r.SchemaVersion != 3) || !invocationPattern.MatchString(r.InvocationID) || r.RequestUID == "" || r.AttemptSequence < 1 || !sourceDigestPattern.MatchString(r.SourceDigest) || !sha256Pattern.MatchString(r.PayloadSHA256) || r.ConverterExitCode < 0 || r.ConverterExitCode > 255 {
 		return VMResult{}, ErrInvalid
 	}
 	// Reuse the closed outcome vocabulary without reinterpreting v1 wire messages.
@@ -75,10 +86,13 @@ func DecodeVMResult(data []byte) (VMResult, error) {
 	if _, err := Decode(outcome); err != nil {
 		return VMResult{}, ErrInvalid
 	}
-	if r.Bytes < 0 || r.Bytes > 20*1024*1024*1024 || r.Bytes%512 != 0 || r.SHA256 != "" && !sha256Pattern.MatchString(r.SHA256) {
+	if r.Bytes < 0 || r.SchemaVersion == 2 && r.Bytes > 20*1024*1024*1024 || r.Bytes%512 != 0 || r.SHA256 != "" && !sha256Pattern.MatchString(r.SHA256) {
 		return VMResult{}, ErrInvalid
 	}
 	if r.Outcome == "succeeded" && (r.ConverterExitCode != 0 || r.Bytes < 1024*1024 || !sha256Pattern.MatchString(r.SHA256)) {
+		return VMResult{}, ErrInvalid
+	}
+	if r.SchemaVersion == 3 && (r.PlannedBytes < 0 || r.PlannedBytes%512 != 0 || r.OutputBytes < 0 || r.OutputBytes%512 != 0 || r.Outcome == "succeeded" && (r.PlannedBytes < 1048576 || r.Bytes != r.PlannedBytes || r.Bytes > r.OutputBytes)) {
 		return VMResult{}, ErrInvalid
 	}
 	return r, nil
@@ -86,7 +100,7 @@ func DecodeVMResult(data []byte) (VMResult, error) {
 
 // Matches binds a decoded result to the frozen current invocation.
 func (r VMResult) Matches(e VMExpectation) bool {
-	return r.InvocationID == e.InvocationID && r.RequestUID == e.RequestUID && r.AttemptSequence == e.AttemptSequence && r.SourceDigest == e.SourceDigest && r.PayloadSHA256 == e.PayloadSHA256
+	return (e.StorageVersion == 2 && r.SchemaVersion == 3 || e.StorageVersion != 2 && r.SchemaVersion == 2) && r.InvocationID == e.InvocationID && r.RequestUID == e.RequestUID && r.AttemptSequence == e.AttemptSequence && r.SourceDigest == e.SourceDigest && r.PayloadSHA256 == e.PayloadSHA256
 }
 
 // DecodeVMSlot rejects incomplete writes, unsupported versions and ambiguous padding.
@@ -121,4 +135,24 @@ func EncodeVMSlot(r VMResult) ([]byte, error) {
 	binary.LittleEndian.PutUint32(slot[16:20], uint32(len(data)))
 	copy(slot[20:], data)
 	return slot, nil
+}
+
+// SizeMatches validates the planned artifact against the frozen request, never zero unknown size.
+func (r VMResult) SizeMatches(e VMExpectation) bool {
+	if e.StorageVersion == 2 {
+		return r.SchemaVersion == 3 && r.PlannedBytes >= 1048576 && r.Bytes == r.PlannedBytes && r.Bytes <= e.RequestedBytes && r.Bytes <= r.OutputBytes
+	}
+	return r.SchemaVersion == 2 && r.Bytes == e.ArtifactBytes
+}
+
+func (r VMResult) MarshalJSON() ([]byte, error) {
+	type plain VMResult
+	if r.SchemaVersion != 3 {
+		return json.Marshal(plain(r))
+	}
+	return json.Marshal(struct {
+		plain
+		Planned int64 `json:"plannedBytes"`
+		Output  int64 `json:"outputBytes"`
+	}{plain(r), r.PlannedBytes, r.OutputBytes})
 }

@@ -108,7 +108,7 @@ func (s Store) Save(ctx context.Context, cm *corev1.ConfigMap, r Record) (*corev
 	}
 	if old.Attempt != nil && old.Attempt.VM != nil {
 		a, b := old.Attempt.VM, r.Attempt.VM
-		if b == nil || a.CreateRequestedAt != "" && a.CreateRequestedAt != b.CreateRequestedAt || a.StopRequestedAt != "" && a.StopRequestedAt != b.StopRequestedAt || a.InvocationID != b.InvocationID || a.Invocation != b.Invocation || a.PayloadSecret != nil && !reflect.DeepEqual(a.PayloadSecret, b.PayloadSecret) || a.VMI != nil && !reflect.DeepEqual(a.VMI, b.VMI) || a.Verifier != nil && !reflect.DeepEqual(a.Verifier, b.Verifier) || len(a.Launchers) > 0 && !reflect.DeepEqual(a.Launchers, b.Launchers) || a.WritersStoppedAt != "" && a.WritersStoppedAt != b.WritersStoppedAt {
+		if b == nil || a.CapacityResult != nil && !reflect.DeepEqual(a.CapacityResult, b.CapacityResult) || a.CreateRequestedAt != "" && a.CreateRequestedAt != b.CreateRequestedAt || a.StopRequestedAt != "" && a.StopRequestedAt != b.StopRequestedAt || a.InvocationID != b.InvocationID || !reflect.DeepEqual(a.Invocation, b.Invocation) || a.PayloadSecret != nil && !reflect.DeepEqual(a.PayloadSecret, b.PayloadSecret) || a.VMI != nil && !reflect.DeepEqual(a.VMI, b.VMI) || a.Verifier != nil && !reflect.DeepEqual(a.Verifier, b.Verifier) || len(a.Launchers) > 0 && !reflect.DeepEqual(a.Launchers, b.Launchers) || a.WritersStoppedAt != "" && a.WritersStoppedAt != b.WritersStoppedAt {
 			return nil, ErrRecovery
 		}
 	}

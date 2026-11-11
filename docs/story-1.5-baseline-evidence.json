@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-10",
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "baselineRevision": "98de389ce2fcde12c076152771af2ea03d0d075f",
+  "cleanStart": true,
+  "implementationStarted": false,
+  "commands": [
+    {
+      "command": "make test",
+      "exit": 2,
+      "result": "96 Python tests passed; Go toolchain default cache read-only (previous turn)"
+    },
+    {
+      "command": "GOPATH=/tmp/bootc-story15-gopath GOMODCACHE=/tmp/bootc-story15-gomod GOCACHE=/tmp/bootc-story15-gocache make test",
+      "exit": 2,
+      "log": "/tmp/bootc-story15-baseline-test.log",
+      "result": "disk quota exceeded during compilation"
+    },
+    {
+      "command": "GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache timeout 900 make test",
+      "exit": 2,
+      "log": "/tmp/bootc-story15-baseline-test-cached.log",
+      "result": "parallel linker output exceeded disk quota"
+    },
+    {
+      "command": "GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache timeout 900 make test",
+      "exit": 0,
+      "log": "/tmp/bootc-story15-baseline-test-serial.log",
+      "result": "96 Python tests, format gate tests, all Go race suites passed"
+    },
+    {
+      "command": "make test-api",
+      "exit": 0,
+      "log": "/tmp/bootc-story15-baseline-api.log"
+    },
+    {
+      "command": "GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache timeout 600 ./hack/kind/build-images.sh",
+      "exit": 0,
+      "log": "/tmp/bootc-story15-baseline-images-host.log",
+      "result": "host Podman baseline images built/pushed; prior sandbox attempt failed on read-only /run; fresh-cache attempt failed on quota"
+    },
+    {
+      "command": "GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-story14-repair-gocache timeout 900 make fmt-check vet lint generate-check build helm-check",
+      "exit": 0,
+      "log": "/tmp/bootc-story15-baseline-static.log"
+    },
+    {
+      "command": "timeout 3600 make test-api test-integration test-credentials helm-test",
+      "log": "/tmp/bootc-story15-baseline-cluster.log",
+      "exit": 0,
+      "result": "Full API, kind integration, credential matrix and Helm install/upgrade/uninstall retention/reinstall passed"
+    },
+    {
+      "command": "BOOTC_STORY14_VALUES=/tmp/story14-target-values-final.json BOOTC_STORY14_REQUEST=story15-baseline-20261110-123146 BOOTC_STORY14_EVIDENCE=/tmp/story15-baseline-20261110-123146 timeout 6000 make test-story14",
+      "log": "/tmp/bootc-story15-baseline-target.log",
+      "exit": 0,
+      "result": "Real private-source conversion, independent verification, expected original PVC/PV handoff, external boot and confirmed shutdown passed"
+    }
+  ],
+  "recovery": "User authorized baseline prerequisite recovery. Reused existing writable caches, removed only new duplicate caches from this run, serialized Go package builds; no source changes.",
+  "completedAt": "2026-11-10T12:52:52.055218+00:00",
+  "status": "all baseline gates passed before plan creation"
+}

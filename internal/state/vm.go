@@ -5,32 +5,35 @@ import (
 	"regexp"
 
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
+	"github.com/redhat-cop/bootc-volume-populator/internal/storage"
 )
 
 // VMInvocation freezes the appliance/payload pair and measured target profile.
 type VMInvocation struct {
-	ApplianceImage  string `json:"applianceImage"`
-	BuilderImage    string `json:"builderImage"`
-	VerifierImage   string `json:"verifierImage"`
-	PayloadSHA256   string `json:"payloadSHA256"`
-	ServiceAccount  string `json:"serviceAccount"`
-	StorageClass    string `json:"storageClass"`
-	ScratchBytes    int64  `json:"scratchBytes"`
-	OutputBytes     int64  `json:"outputBytes"`
-	ArtifactBytes   int64  `json:"artifactBytes"`
-	DeadlineSeconds int    `json:"deadlineSeconds"`
+	Storage         *storage.Admission `json:"storage,omitempty"`
+	ApplianceImage  string             `json:"applianceImage"`
+	BuilderImage    string             `json:"builderImage"`
+	VerifierImage   string             `json:"verifierImage"`
+	PayloadSHA256   string             `json:"payloadSHA256"`
+	ServiceAccount  string             `json:"serviceAccount"`
+	StorageClass    string             `json:"storageClass"`
+	ScratchBytes    int64              `json:"scratchBytes"`
+	OutputBytes     int64              `json:"outputBytes"`
+	ArtifactBytes   int64              `json:"artifactBytes"`
+	DeadlineSeconds int                `json:"deadlineSeconds"`
 }
 
 // VMRuntime binds API identities and positive cessation evidence for one invocation.
 type VMRuntime struct {
-	CreateRequestedAt string       `json:"createRequestedAt,omitempty"`
-	StopRequestedAt   string       `json:"stopRequestedAt,omitempty"`
-	InvocationID      string       `json:"invocationId"`
-	Invocation        VMInvocation `json:"invocation"`
-	PayloadSecret     *Identity    `json:"payloadSecret,omitempty"`
-	VMI               *Identity    `json:"vmi,omitempty"`
-	Launchers         []Identity   `json:"launchers,omitempty"`
-	Verifier          *Identity    `json:"verifier,omitempty"`
+	CapacityResult    *protocol.VMResult `json:"capacityResult,omitempty"`
+	CreateRequestedAt string             `json:"createRequestedAt,omitempty"`
+	StopRequestedAt   string             `json:"stopRequestedAt,omitempty"`
+	InvocationID      string             `json:"invocationId"`
+	Invocation        VMInvocation       `json:"invocation"`
+	PayloadSecret     *Identity          `json:"payloadSecret,omitempty"`
+	VMI               *Identity          `json:"vmi,omitempty"`
+	Launchers         []Identity         `json:"launchers,omitempty"`
+	Verifier          *Identity          `json:"verifier,omitempty"`
 	// WritersStoppedAt is set only after exact VMI and all launchers are observed terminal.
 	// Absence alone cannot establish this evidence.
 	WritersStoppedAt string `json:"writersStoppedAt,omitempty"`
@@ -38,6 +41,8 @@ type VMRuntime struct {
 
 // VMVerification retains the independent verifier and writer chain through handoff.
 type VMVerification struct {
+	PlannedBytes      int64      `json:"plannedBytes,omitempty"`
+	OutputBytes       int64      `json:"outputBytes,omitempty"`
 	InvocationID      string     `json:"invocationId"`
 	PayloadSHA256     string     `json:"payloadSHA256"`
 	VMI               Identity   `json:"vmi"`
@@ -57,7 +62,12 @@ func (r Record) VMExpectation() protocol.VMExpectation {
 		return protocol.VMExpectation{}
 	}
 	v := r.Attempt.VM
-	return protocol.VMExpectation{InvocationID: v.InvocationID, RequestUID: r.Request.UID, AttemptSequence: r.Attempt.Sequence, SourceDigest: r.Input.ResolvedDigest, PayloadSHA256: v.Invocation.PayloadSHA256, ArtifactBytes: v.Invocation.ArtifactBytes}
+	e := protocol.VMExpectation{InvocationID: v.InvocationID, RequestUID: r.Request.UID, AttemptSequence: r.Attempt.Sequence, SourceDigest: r.Input.ResolvedDigest, PayloadSHA256: v.Invocation.PayloadSHA256, ArtifactBytes: v.Invocation.ArtifactBytes}
+	if v.Invocation.Storage != nil && v.Invocation.Storage.Version == 2 {
+		e.StorageVersion = 2
+		e.RequestedBytes = v.Invocation.OutputBytes
+	}
+	return e
 }
 
 func (r Record) validateVM() error {
@@ -76,8 +86,27 @@ func (r Record) validateVM() error {
 	}
 	i := v.Invocation
 	imagePattern := regexp.MustCompile(`^quay\.io/[^\s@]+@sha256:[a-f0-9]{64}$`)
-	if !imagePattern.MatchString(i.ApplianceImage) || !imagePattern.MatchString(i.BuilderImage) || !imagePattern.MatchString(i.VerifierImage) || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(i.PayloadSHA256) || i.ServiceAccount == "" || i.StorageClass != "ontap-san" || i.ScratchBytes != 40*1024*1024*1024 || i.OutputBytes != 20*1024*1024*1024 || i.ArtifactBytes != 10*1024*1024*1024 || i.DeadlineSeconds < 300 || i.DeadlineSeconds > 7200 {
+	if !imagePattern.MatchString(i.ApplianceImage) || !imagePattern.MatchString(i.BuilderImage) || !imagePattern.MatchString(i.VerifierImage) || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(i.PayloadSHA256) || i.ServiceAccount == "" || i.DeadlineSeconds < 300 || i.DeadlineSeconds > 7200 {
 		return ErrRecovery
+	}
+	if i.Storage == nil {
+		if i.StorageClass != "ontap-san" || i.ScratchBytes != storage.ScratchBytes || i.OutputBytes != storage.OutputBytes || i.ArtifactBytes != storage.RawBytes {
+			return ErrRecovery
+		}
+	} else {
+		if !i.Storage.Valid() {
+			return ErrRecovery
+		}
+		if i.Storage.Failure != nil {
+			if r.Input != nil || r.Attempt.Worker != nil || r.Attempt.Scratch != nil || r.Attempt.CredentialCopy != nil || v.PayloadSecret != nil || v.CreateRequestedAt != "" {
+				return ErrRecovery
+			}
+		} else {
+			p := i.Storage.Profile
+			if i.ApplianceImage != storage.MeasuredAppliance || i.BuilderImage != p.BuilderImage || i.StorageClass != p.OutputClass || i.ScratchBytes != p.ScratchBytes || i.OutputBytes != p.OutputBytes || i.ArtifactBytes != p.RawBytes || p.SizingVersion != 2 && r.Input != nil && r.Input.ResolvedDigest != p.SourceDigest {
+				return ErrRecovery
+			}
+		}
 	}
 	for _, id := range []*Identity{v.PayloadSecret, v.VMI, v.Verifier, r.Attempt.Worker, r.Attempt.Scratch} {
 		if id != nil && (!validID(*id) || id.Namespace != r.Prime.Namespace) {
@@ -106,11 +135,18 @@ func (r Record) validateVM() error {
 	if v.Verifier != nil && v.WritersStoppedAt == "" {
 		return ErrRecovery
 	}
+	if v.CapacityResult != nil {
+		data, _ := json.Marshal(v.CapacityResult)
+		x, err := protocol.DecodeVMResult(data)
+		if err != nil || i.Storage == nil || i.Storage.Version != 2 || !x.Matches(r.VMExpectation()) || x.Outcome != "failed" || x.Category != "InsufficientCapacity" || x.ConverterExitCode == 0 || x.Bytes != 0 || x.PlannedBytes < 1048576 || x.PlannedBytes <= min(i.OutputBytes, x.OutputBytes) || x.OutputBytes <= 0 || r.Phase != "failed" || r.Result != nil || v.Verifier == nil || v.WritersStoppedAt == "" {
+			return ErrRecovery
+		}
+	}
 	if r.Result == nil {
 		return nil
 	}
 	x := r.Result.VM
-	if x == nil || v.Verifier == nil || v.VMI == nil || r.Attempt.Scratch == nil || x.InvocationID != v.InvocationID || x.PayloadSHA256 != i.PayloadSHA256 || x.VMI != *v.VMI || x.Verifier != *v.Verifier || x.ScratchUID != r.Attempt.Scratch.UID || x.ConverterExitCode != 0 || x.VerifierExitCode != 0 || x.Bytes != i.ArtifactBytes || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(x.SHA256) || x.WritersStoppedAt != v.WritersStoppedAt || len(x.Launchers) != len(v.Launchers) {
+	if x == nil || v.Verifier == nil || v.VMI == nil || r.Attempt.Scratch == nil || x.InvocationID != v.InvocationID || x.PayloadSHA256 != i.PayloadSHA256 || x.VMI != *v.VMI || x.Verifier != *v.Verifier || x.ScratchUID != r.Attempt.Scratch.UID || x.ConverterExitCode != 0 || x.VerifierExitCode != 0 || !((i.Storage == nil || i.Storage.Version == 1) && x.Bytes == i.ArtifactBytes && x.PlannedBytes == 0 && x.OutputBytes == 0 || i.Storage != nil && i.Storage.Version == 2 && x.Bytes >= 1048576 && x.Bytes%512 == 0 && x.Bytes == x.PlannedBytes && x.Bytes <= i.OutputBytes && x.Bytes <= x.OutputBytes && x.OutputBytes%512 == 0) || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(x.SHA256) || x.WritersStoppedAt != v.WritersStoppedAt || len(x.Launchers) != len(v.Launchers) {
 		return ErrRecovery
 	}
 	for j, id := range x.Launchers {
@@ -137,4 +173,19 @@ func requiredVMFields(fields map[string]json.RawMessage) bool {
 		}
 	}
 	return true
+}
+
+// CapacityFailure returns trusted bounded capacity diagnostics, never completion authority.
+func (r Record) CapacityFailure() *storage.Failure {
+	if r.Attempt == nil || r.Attempt.VM == nil {
+		return nil
+	}
+	v := r.Attempt.VM
+	if x := v.CapacityResult; x != nil {
+		return &storage.Failure{Reason: "InsufficientCapacity", Volume: "output", RequiredBytes: x.PlannedBytes, AvailableBytes: min(v.Invocation.OutputBytes, x.OutputBytes)}
+	}
+	if v.Invocation.Storage != nil {
+		return v.Invocation.Storage.Failure
+	}
+	return nil
 }

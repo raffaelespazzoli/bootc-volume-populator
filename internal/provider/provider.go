@@ -13,6 +13,7 @@ import (
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
 	"github.com/redhat-cop/bootc-volume-populator/internal/source"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
+	"github.com/redhat-cop/bootc-volume-populator/internal/storage"
 	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -28,6 +29,7 @@ import (
 // Provider serializes callbacks and final-binding/cleanup observations per request.
 // A cluster Lease serializes controller instances; CAS protects persisted transitions.
 type Provider struct {
+	Candidate                                       *storage.Options
 	VMClient                                        dynamic.Interface
 	VMConfig                                        *state.VMInvocation
 	Client                                          kubernetes.Interface
@@ -92,6 +94,16 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		if p.VMConfig != nil {
 			r.SchemaVersion = 2
 			r.Attempt.VM = &state.VMRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.VMConfig}
+			if p.Candidate != nil {
+				i := &r.Attempt.VM.Invocation
+				i.Storage = storage.Select(*p.Candidate, i.BuilderImage, i.ApplianceImage, claim, prime, params.StorageClass)
+				if i.Storage.Profile != nil {
+					i.StorageClass = i.Storage.Profile.OutputClass
+					i.OutputBytes = i.Storage.Profile.OutputBytes
+					i.ScratchBytes = i.Storage.Profile.ScratchBytes
+					i.ArtifactBytes = i.Storage.Profile.RawBytes
+				}
+			}
 		} else {
 			r.Attempt.Invocation = &state.Invocation{Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass, InsecureRegistry: p.Resolver.Insecure}
 		}
@@ -115,6 +127,9 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		}
 		if reason == "" && !p.storageAllowed(claim, prime, params, r) {
 			reason = "UnsupportedConfiguration"
+			if r.Attempt.VM != nil && r.Attempt.VM.Invocation.Storage != nil && r.Attempt.VM.Invocation.Storage.Failure != nil {
+				reason = r.Attempt.VM.Invocation.Storage.Failure.Reason
+			}
 		}
 		if reason == "" {
 			selected, err = p.preflight(ctx, &r, input)
@@ -123,6 +138,13 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 			}
 			if err != nil {
 				reason = err.Error()
+			}
+		}
+		if reason == "" && r.Attempt.VM != nil && r.Attempt.VM.Invocation.Storage != nil {
+			profile := r.Attempt.VM.Invocation.Storage.Profile
+			if profile == nil || r.Input == nil || profile.SizingVersion != 2 && r.Input.ResolvedDigest != profile.SourceDigest {
+				r.Input = nil
+				reason = "UnsupportedConfiguration"
 			}
 		}
 		if reason != "" {
@@ -140,6 +162,9 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		if err != nil {
 			return safe(err)
 		}
+	}
+	if err = p.checkMeasuredStorage(ctx, r); err != nil {
+		return err
 	}
 	if r.Input.Credential.Mode == "explicit" {
 		if err = p.ensureCopy(ctx, &r, selected); err != nil {
@@ -185,6 +210,9 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		return state.ErrRecovery
 	}
 	if r.SchemaVersion == 2 {
+		if err := p.checkMeasuredStorage(ctx, r); err != nil {
+			return err
+		}
 		return p.ensureVM(ctx, cm, r)
 	}
 	desired := worker.Pod(r, p.WorkerImage, p.WorkerServiceAccount)
@@ -219,6 +247,12 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 }
 
 func (p *Provider) storageAllowed(claim, prime *corev1.PersistentVolumeClaim, params machinery.PopulatorParams, records ...state.Record) bool {
+	if len(records) > 0 && records[0].Attempt != nil && records[0].Attempt.VM != nil {
+		admission := records[0].Attempt.VM.Invocation.Storage
+		if admission != nil {
+			return admission.Valid() && admission.Profile != nil && admission.Profile.ClaimsMatch(claim, prime, params.StorageClass)
+		}
+	}
 	class, useVM := p.StorageClass, p.VMConfig != nil
 	if len(records) > 0 {
 		r := records[0]
@@ -418,6 +452,14 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 			fields["attempt"] = r.Attempt.Worker.UID
 		}
 	}
+	if r.Attempt != nil && r.Attempt.VM != nil && r.Attempt.VM.Invocation.Storage != nil {
+		f := r.CapacityFailure()
+		if f != nil && f.Reason == "InsufficientCapacity" {
+			fields["capacity-volume"] = f.Volume
+			fields["capacity-required-bytes"] = strconv.FormatInt(f.RequiredBytes, 10)
+			fields["capacity-available-bytes"] = strconv.FormatInt(f.AvailableBytes, 10)
+		}
+	}
 	changed := false
 	for k, v := range fields {
 		if copy.Annotations[state.Prefix+k] != v {
@@ -425,7 +467,7 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 			changed = true
 		}
 	}
-	for _, k := range []string{"attempt", "attempt-number", "next-retry-at"} {
+	for _, k := range []string{"attempt", "attempt-number", "next-retry-at", "capacity-volume", "capacity-required-bytes", "capacity-available-bytes"} {
 		if _, ok := fields[k]; !ok {
 			if _, exists := copy.Annotations[state.Prefix+k]; exists {
 				delete(copy.Annotations, state.Prefix+k)
@@ -559,7 +601,17 @@ func sameVolumeMode(a, b *corev1.PersistentVolumeMode) bool {
 }
 func populationMessage(r state.Record) string {
 	if r.SchemaVersion == 2 {
-		return "VM population: " + r.Reason
+		message := "VM population: " + r.Reason
+		if r.Attempt != nil && r.Attempt.VM != nil && r.Attempt.VM.Invocation.Storage != nil {
+			f := r.CapacityFailure()
+			if f != nil && f.Reason == "InsufficientCapacity" {
+				message += " " + f.Volume + " requiredBytes=" + strconv.FormatInt(f.RequiredBytes, 10) + " availableBytes=" + strconv.FormatInt(f.AvailableBytes, 10)
+			}
+		}
+		if r.Reason == "UnsupportedConfiguration" && r.Attempt != nil && r.Attempt.VM != nil && r.Attempt.VM.Invocation.Storage != nil {
+			message += "; check supported storage mode, class, placement and pinned tooling; raw output capacity is planned from the source manifest inside the guest"
+		}
+		return message
 	}
 	return "Simulated fixture population: " + r.Reason
 }

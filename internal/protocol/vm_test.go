@@ -99,3 +99,55 @@ func TestVMResultRejectsCaseAliasesAndUnknownKeys(t *testing.T) {
 		})
 	}
 }
+
+func TestDynamicSizesAndVersionBinding(t *testing.T) {
+	for _, tc := range []struct {
+		raw, requested, usable int64
+		ok                     bool
+	}{
+		{12 << 30, 20 << 30, 20 << 30, true}, {10 << 30, 30 << 30, 30 << 30, true}, {21 << 30, 30 << 30, 30 << 30, true},
+		{12 << 30, (12 << 30) - 512, 20 << 30, false}, {12 << 30, 12 << 30, 12 << 30, true}, {12 << 30, (12 << 30) + 512, 20 << 30, true},
+		{12 << 30, 20 << 30, (12 << 30) - 512, false},
+	} {
+		r := validVMResult()
+		r.SchemaVersion = 3
+		r.Bytes = tc.raw
+		r.PlannedBytes = tc.raw
+		r.OutputBytes = tc.usable
+		e := VMExpectation{StorageVersion: 2, RequestedBytes: tc.requested, InvocationID: r.InvocationID, RequestUID: r.RequestUID, AttemptSequence: r.AttemptSequence, SourceDigest: r.SourceDigest, PayloadSHA256: r.PayloadSHA256}
+		if r.SizeMatches(e) != tc.ok {
+			t.Fatalf("size policy: %+v", tc)
+		}
+		if !r.Matches(e) {
+			t.Fatal("identity rejected")
+		}
+		r.SchemaVersion = 2
+		if r.Matches(e) {
+			t.Fatal("downgrade accepted")
+		}
+	}
+	r := validVMResult()
+	r.SchemaVersion = 3
+	r.PlannedBytes = r.Bytes
+	r.OutputBytes = 30 << 30
+	data, _ := json.Marshal(r)
+	if _, err := DecodeVMResult(data); err != nil {
+		t.Fatal(err)
+	}
+	r.PlannedBytes = 0
+	data, _ = json.Marshal(r)
+	if _, err := DecodeVMResult(data); err == nil {
+		t.Fatal("unknown plan succeeded")
+	}
+	r.Outcome = "failed"
+	r.Category = "ConversionFailed"
+	r.Stage = "converting"
+	r.Bytes = 0
+	r.SHA256 = ""
+	r.ConverterExitCode = 1
+	r.OutputBytes = 0
+	data, _ = json.Marshal(r)
+	if _, err := DecodeVMResult(data); err != nil {
+		t.Fatal("pre-plan failure rejected", err)
+	}
+}

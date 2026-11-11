@@ -207,7 +207,14 @@ The worker mounts two PVCs in the controller namespace:
 - Scratch PVC: downloaded image/container storage and temporary build workspace; created and managed by provider code.
 - Output PVC prime: the raw disk artifact; created and managed by lib-volume-populator. Its PV is later rebound to the original user PVC.
 
-The controller checks required scratch and output capacity using a supported sizing policy before conversion. Compressed layer sizes do not prove unpacked/workspace or final disk requirements. Required size metadata or conservative supported sizing rules must come from prototype evidence; unavailable sizing policy produces an actionable preflight failure, not an unsupported guarantee. Do not invent sizes or silently resize the user's requested output. Scratch storage defaults and exact size calculations remain implementation/prototype decisions.
+For new storage-v2 attempts, controller admission checks supported storage and valid
+requested capacities. Authoritative output sizing runs inside the isolated guest
+before conversion, after source/builder pulls: the pinned generated manifest
+supplies logical raw bytes for the identical build configuration. It must fit
+requested bytes and discovered usable output bytes. No registry-only raw-size
+field or compressed-layer estimate is used. Unknown/invalid manifest sizing
+fails closed. Scratch defaults are experiment settings, not proven minima;
+layout constraints and actual runtime exhaustion remain enforced.
 
 Both volumes must support compatible scheduling/topology. Account for selected-node handling and WaitForFirstConsumer: do not deadlock by waiting for a scratch claim to bind before creating the pod that triggers binding. The worker must see both required mounts/devices before conversion. Configure the pull client's container storage and Image Builder workspace/output paths explicitly; verify that the pinned builder uses the scratch/output separation as intended. File and direct-block output support remain unproven until tested.
 
@@ -284,3 +291,30 @@ The architecture spine AD-14–AD-16 governs trusted persistence, worker results
 ## Story 1.4 implementation contract — 2026-11-09
 
 The approved [VM contracts v2](vm-contracts-v2.md) define the initial Block/RWO 20Gi output and 40Gi scratch profile, separate bounded scratch result slot, selected Secret virtiofs transport, VM/VMI/launcher/verifier identities, independent restricted read-only verification and retained PV-binding evidence. They supersede Pod-only transport for new v2 requests while preserving v1 fixture records and completed output. Defaults remain directly mounted and may rotate; explicit credentials use authorized filtered copies. Real Filesystem support remains Story 1.5 work. Contract publication and the Block-read probe do not establish appliance, private conversion, handoff or consumer-boot acceptance.
+
+## Story 1.5 dynamic storage sizing correction — 2026-11-10
+
+The [versioned sizing contract](vm-contracts-v2.md#dynamic-sizing-correction--2026-11-10)
+supersedes the fixed-source/exact-size admission interpretation. New attempts
+accept authenticated bootc sources without a measured-source allowlist. The
+controller validates mode/class, positive requested capacity, placement and
+credentials/digest; it does not execute source images or claim registry-only
+raw sizing. The pinned guest planner generates the manifest for that resolved
+source and identical build configuration before conversion. Raw bytes must fit
+both the requested PVC and discovered usable destination. Larger PVCs/backing
+PVs are valid. No universal filesystem overhead or inferred scratch minimum
+comes from the historical 20Gi/40Gi experiment.
+
+Storage admission version 2 and closed outcome schema 3 carry dynamic planning
+and verified capacity evidence; retained storage version 1 and legacy v2
+payloads/results retain their original semantics. One-writer cessation,
+independent GPT/hash verification, retained trusted state, library handoff and
+final expected-PV/claim-UID checks remain mandatory. Unknown planning size never
+authorizes completion. Source bootability and storage/runtime compatibility
+remain target evidence gates; arbitrary non-bootc sources/storage are not promised.
+
+Previous target results are historical fixed-profile evidence. Full correction
+regression, real varied-size/non-10Gi target acceptance, independent review and
+walkthrough remain pending the parent verification run. See
+`docs/story-1.5-sizing-correction-evidence.json`; no prior final ledger proves
+this correction.

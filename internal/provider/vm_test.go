@@ -7,6 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/storage"
+	storagev1 "k8s.io/api/storage/v1"
+
 	machinery "github.com/kubernetes-csi/lib-volume-populator/v3/populator-machinery"
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
@@ -248,4 +251,77 @@ func TestVMAmbiguousCreateNeverRecreatesMissingWriter(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDynamicCompletionRecordRetainsPlanAndBounds(t *testing.T) {
+	p, params, _ := vmProvider(t)
+	if done, err := p.Complete(context.Background(), params); !done || err != nil {
+		t.Fatal(done, err)
+	}
+	_, r, err := p.Store.Load(context.Background(), identity(params.Pvc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Construct a completed dynamic record to exercise persisted recovery validation.
+	i := &r.Attempt.VM.Invocation
+	i.ApplianceImage = storage.MeasuredAppliance
+	i.BuilderImage = storage.MeasuredBuilder
+	i.ArtifactBytes = 0
+	i.OutputBytes = 30 << 30
+	i.Storage = &storage.Admission{Version: 2, Profile: &storage.Profile{SizingVersion: 2, ScratchClassUID: "scratch-class", BuilderImage: storage.MeasuredBuilder, OutputMode: corev1.PersistentVolumeBlock, OutputClass: "ontap-san", OutputClassUID: "output-class", BindingMode: storagev1.VolumeBindingImmediate, ScratchClass: "ontap-san", OutputBytes: 30 << 30, ScratchBytes: 40 << 30}}
+	r.Result.VM.Bytes = 12 << 30
+	r.Result.VM.PlannedBytes = 12 << 30
+	r.Result.VM.OutputBytes = 32 << 30
+	for _, kind := range []string{"valid", "unknown-plan", "undersized-request", "undersized-device", "changed-produced-bytes"} {
+		data, _ := json.Marshal(r)
+		copy, err := state.Decode(data)
+		if err != nil {
+			t.Fatal("valid dynamic record", err)
+		}
+		switch kind {
+		case "unknown-plan":
+			copy.Result.VM.PlannedBytes = 0
+		case "undersized-request":
+			copy.Result.VM.Bytes = 31 << 30
+			copy.Result.VM.PlannedBytes = 31 << 30
+		case "undersized-device":
+			copy.Result.VM.OutputBytes = 8 << 30
+		case "changed-produced-bytes":
+			copy.Result.VM.Bytes = 10 << 30
+		}
+		data, _ = json.Marshal(copy)
+		_, err = state.Decode(data)
+		if (err == nil) != (kind == "valid") {
+			t.Fatalf("%s: %v", kind, err)
+		}
+	}
+	// Failed planning evidence survives recovery and projects exact bounded bytes.
+	r.Result = nil
+	r.Fail("InsufficientCapacity")
+	e := r.VMExpectation()
+	r.Attempt.VM.CapacityResult = &protocol.VMResult{SchemaVersion: 3, InvocationID: e.InvocationID, RequestUID: e.RequestUID, AttemptSequence: e.AttemptSequence, SourceDigest: e.SourceDigest, PayloadSHA256: e.PayloadSHA256, ConverterExitCode: 1, Outcome: "failed", Stage: "converting", Category: "InsufficientCapacity", PlannedBytes: 12 << 30, OutputBytes: 8 << 30}
+	data, _ := json.Marshal(r)
+	r, err = state.Decode(data)
+	if err != nil {
+		t.Fatal("failed sizing recovery", err)
+	}
+	if err = p.project(context.Background(), r); err != nil {
+		t.Fatal(err)
+	}
+	claim, err := p.Client.CoreV1().PersistentVolumeClaims(r.Request.Namespace).Get(context.Background(), r.Request.Name, metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if claim.Annotations[state.Prefix+"capacity-required-bytes"] != "12884901888" || claim.Annotations[state.Prefix+"capacity-available-bytes"] != "8589934592" || !strings.Contains(populationMessage(r), "requiredBytes=12884901888 availableBytes=8589934592") {
+		t.Fatal("capacity diagnostics lost")
+	}
+	if r.Result != nil {
+		t.Fatal("failure authorized completion")
+	}
+	r.Attempt.VM.CapacityResult.PlannedBytes = 0
+	data, _ = json.Marshal(r)
+	if _, err = state.Decode(data); err == nil {
+		t.Fatal("unknown failure sizing accepted")
+	}
+
 }

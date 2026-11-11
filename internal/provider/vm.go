@@ -173,6 +173,10 @@ func (p *Provider) observeVM(ctx context.Context, cm *corev1.ConfigMap, r state.
 		return cm, r, false, state.ErrRecovery
 	}
 	if found != nil {
+		node, _, _ := unstructured.NestedString(found.Object, "status", "nodeName")
+		if !placementMatches(r, node) {
+			return cm, r, false, state.ErrRecovery
+		}
 		devices, _, _ := unstructured.NestedMap(found.Object, "spec", "domain", "devices")
 		for _, key := range []string{"hostDevices", "gpus"} {
 			if _, ok := devices[key]; ok {
@@ -214,7 +218,7 @@ func (p *Provider) observeVM(ctx context.Context, cm *corev1.ConfigMap, r state.
 	if len(v.Launchers) > 0 && (len(v.Launchers) != 1 || v.Launchers[0] != launcher) {
 		return cm, r, false, state.ErrRecovery
 	}
-	if !launcherAllowed(pod, r) {
+	if !placementMatches(r, pod.Spec.NodeName) || !launcherAllowed(pod, r) {
 		return cm, r, false, state.ErrRecovery
 	}
 	v.Launchers = []state.Identity{launcher}
@@ -356,7 +360,7 @@ func launcherAllowed(pod *corev1.Pod, r state.Record) bool {
 }
 
 func verifierMatches(actual, desired *corev1.Pod) bool {
-	if !reflect.DeepEqual(actual.Spec.ActiveDeadlineSeconds, desired.Spec.ActiveDeadlineSeconds) || actual.Annotations["openshift.io/scc"] != "restricted-v2" || actual.Name != desired.Name || actual.Namespace != desired.Namespace || len(actual.OwnerReferences) > 0 || actual.Spec.HostNetwork || actual.Spec.HostPID || actual.Spec.HostIPC || actual.Spec.AutomountServiceAccountToken == nil || *actual.Spec.AutomountServiceAccountToken || actual.Spec.RestartPolicy != corev1.RestartPolicyNever || actual.Spec.ServiceAccountName != desired.Spec.ServiceAccountName || len(actual.Spec.InitContainers) > 0 || len(actual.Spec.EphemeralContainers) > 0 || len(actual.Spec.Containers) != 1 || !reflect.DeepEqual(actual.Spec.Volumes, desired.Spec.Volumes) {
+	if !reflect.DeepEqual(actual.Spec.Affinity, desired.Spec.Affinity) || !reflect.DeepEqual(actual.Spec.NodeSelector, desired.Spec.NodeSelector) || !reflect.DeepEqual(actual.Spec.ActiveDeadlineSeconds, desired.Spec.ActiveDeadlineSeconds) || actual.Annotations["openshift.io/scc"] != "restricted-v2" || actual.Name != desired.Name || actual.Namespace != desired.Namespace || len(actual.OwnerReferences) > 0 || actual.Spec.HostNetwork || actual.Spec.HostPID || actual.Spec.HostIPC || actual.Spec.AutomountServiceAccountToken == nil || *actual.Spec.AutomountServiceAccountToken || actual.Spec.RestartPolicy != corev1.RestartPolicyNever || actual.Spec.ServiceAccountName != desired.Spec.ServiceAccountName || len(actual.Spec.InitContainers) > 0 || len(actual.Spec.EphemeralContainers) > 0 || len(actual.Spec.Containers) != 1 || !reflect.DeepEqual(actual.Spec.Volumes, desired.Spec.Volumes) {
 		return false
 	}
 	a, b := actual.Spec.Containers[0], desired.Spec.Containers[0]
@@ -371,7 +375,7 @@ func verifierMatches(actual, desired *corev1.Pod) bool {
 	if !reflect.DeepEqual(admitted, b.SecurityContext) {
 		return false
 	}
-	if a.Name != b.Name || a.Image != b.Image || !reflect.DeepEqual(a.Args, b.Args) || len(a.Command) > 0 || len(a.Env) > 0 || len(a.EnvFrom) > 0 || len(a.VolumeMounts) > 0 || !reflect.DeepEqual(a.VolumeDevices, b.VolumeDevices) || a.RestartPolicy != nil || a.TerminationMessagePath != b.TerminationMessagePath || a.TerminationMessagePolicy != b.TerminationMessagePolicy {
+	if a.Name != b.Name || a.Image != b.Image || !reflect.DeepEqual(a.Args, b.Args) || !reflect.DeepEqual(a.Resources, b.Resources) || len(a.Command) > 0 || len(a.Env) > 0 || len(a.EnvFrom) > 0 || !reflect.DeepEqual(a.VolumeMounts, b.VolumeMounts) || !reflect.DeepEqual(a.VolumeDevices, b.VolumeDevices) || a.RestartPolicy != nil || a.TerminationMessagePath != b.TerminationMessagePath || a.TerminationMessagePolicy != b.TerminationMessagePolicy {
 		return false
 	}
 	sc := actual.Spec.SecurityContext
@@ -398,6 +402,9 @@ func (p *Provider) completeVM(ctx context.Context, cm *corev1.ConfigMap, r state
 	if expired, err := p.expireVM(ctx, cm, r); expired || err != nil {
 		return false, err
 	}
+	if err := p.checkMeasuredStorage(ctx, r); err != nil {
+		return false, err
+	}
 	var stopped bool
 	var err error
 	cm, r, stopped, err = p.observeVM(ctx, cm, r)
@@ -415,7 +422,7 @@ func (p *Provider) completeVM(ctx context.Context, cm *corev1.ConfigMap, r state
 	if e != nil {
 		return false, vmSafe(e)
 	}
-	if !verifierMatches(pod, desired) || r.Attempt.VM.Verifier != nil && identity(pod) != *r.Attempt.VM.Verifier {
+	if !placementMatches(r, pod.Spec.NodeName) || !verifierMatches(pod, desired) || r.Attempt.VM.Verifier != nil && identity(pod) != *r.Attempt.VM.Verifier {
 		return false, state.ErrRecovery
 	}
 	if r.Attempt.VM.Verifier == nil {
@@ -444,13 +451,16 @@ func (p *Provider) completeVM(ctx context.Context, cm *corev1.ConfigMap, r state
 			valid = err == nil && result.Matches(r.VMExpectation())
 		}
 	}
-	if !valid || exit != 0 || result.Outcome != "succeeded" || result.ConverterExitCode != 0 || result.Bytes != r.Attempt.VM.Invocation.ArtifactBytes || pod.Status.Phase != corev1.PodSucceeded {
+	if !valid || exit != 0 || result.Outcome != "succeeded" || result.ConverterExitCode != 0 || !result.SizeMatches(r.VMExpectation()) || pod.Status.Phase != corev1.PodSucceeded {
 		reason := "ResultInvalid"
 		if valid && result.Outcome == "failed" {
 			reason = result.Category
 			if reason == "InternalError" {
 				reason = "StateRecoveryRequired"
 			}
+		}
+		if valid && result.SchemaVersion == 3 && result.Outcome == "failed" && result.Category == "InsufficientCapacity" && result.ConverterExitCode != 0 && result.Bytes == 0 && result.PlannedBytes >= 1048576 && result.OutputBytes > 0 && result.PlannedBytes > min(r.Attempt.VM.Invocation.OutputBytes, result.OutputBytes) {
+			r.Attempt.VM.CapacityResult = &result
 		}
 		r.Fail(reason)
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
@@ -475,7 +485,7 @@ func (p *Provider) completeVM(ctx context.Context, cm *corev1.ConfigMap, r state
 	}
 	v := r.Attempt.VM
 	r.Prime.PV = &state.PVIdentity{Name: pv.Name, UID: string(pv.UID)}
-	r.Result = &state.Result{AttemptSequence: r.Attempt.Sequence, WorkerUID: r.Attempt.Worker.UID, SourceUID: r.Input.Source.UID, ResolvedDigest: r.Input.ResolvedDigest, PrimeUID: r.Prime.UID, PV: *r.Prime.PV, Verified: true, Outcome: "succeeded", Stage: "verifying", Category: "Success", ObservedAt: time.Now().UTC().Format(time.RFC3339), VM: &state.VMVerification{InvocationID: v.InvocationID, PayloadSHA256: v.Invocation.PayloadSHA256, VMI: *v.VMI, Launchers: append([]state.Identity(nil), v.Launchers...), Verifier: *v.Verifier, ScratchUID: r.Attempt.Scratch.UID, Bytes: result.Bytes, SHA256: result.SHA256, WritersStoppedAt: v.WritersStoppedAt}}
+	r.Result = &state.Result{AttemptSequence: r.Attempt.Sequence, WorkerUID: r.Attempt.Worker.UID, SourceUID: r.Input.Source.UID, ResolvedDigest: r.Input.ResolvedDigest, PrimeUID: r.Prime.UID, PV: *r.Prime.PV, Verified: true, Outcome: "succeeded", Stage: "verifying", Category: "Success", ObservedAt: time.Now().UTC().Format(time.RFC3339), VM: &state.VMVerification{PlannedBytes: result.PlannedBytes, OutputBytes: result.OutputBytes, InvocationID: v.InvocationID, PayloadSHA256: v.Invocation.PayloadSHA256, VMI: *v.VMI, Launchers: append([]state.Identity(nil), v.Launchers...), Verifier: *v.Verifier, ScratchUID: r.Attempt.Scratch.UID, Bytes: result.Bytes, SHA256: result.SHA256, WritersStoppedAt: v.WritersStoppedAt}}
 	r.Attempt.State = "verified"
 	r.Stage = "binding"
 	r.Reason = "Binding"
@@ -726,4 +736,12 @@ func (p *Provider) cleanupVM(ctx context.Context, cm *corev1.ConfigMap, r state.
 	}
 	_, err := p.Store.Save(ctx, cm, r)
 	return vmSafe(err)
+}
+
+func placementMatches(r state.Record, node string) bool {
+	if r.Attempt == nil || r.Attempt.VM == nil || r.Attempt.VM.Invocation.Storage == nil || r.Attempt.VM.Invocation.Storage.Profile == nil {
+		return true
+	}
+	selected := r.Attempt.VM.Invocation.Storage.Profile.SelectedNode
+	return selected == "" || node == "" || node == selected
 }

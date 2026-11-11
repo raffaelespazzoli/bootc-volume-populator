@@ -1,0 +1,231 @@
+{
+  "date": "2026-11-11",
+  "scope": "Focused live public-image pull and container execution inside a Pod-hosted QEMU/KVM appliance. Not full conversion acceptance.",
+  "context": "etl7",
+  "namespace": "bootc-volume-upload",
+  "result": {
+    "passed": true,
+    "podUID": "8f931c4f-8aa3-42c1-a286-7079d55179ae",
+    "podName": "appliance-pull-2dc903b4",
+    "phase": "Succeeded",
+    "exitCode": 0,
+    "markers": [
+      "APPLIANCE_HOST_START id=appliance-pull-2dc903b4 uid=1001350000",
+      "APPLIANCE_GUEST_START id=appliance-pull-2dc903b4 kernel=7.2.15-200.fc44.x86_64",
+      "APPLIANCE_FRESH_STORE id=appliance-pull-2dc903b4 images=0",
+      "APPLIANCE_PULL_VERIFIED id=appliance-pull-2dc903b4 digest=sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "APPLIANCE_CONTAINER_RUN_PASS id=appliance-pull-2dc903b4",
+      "APPLIANCE_PULL_PASS id=appliance-pull-2dc903b4",
+      "APPLIANCE_GUEST_EXIT id=appliance-pull-2dc903b4 code=0",
+      "APPLIANCE_HOST_EXIT id=appliance-pull-2dc903b4 qemuExit=0",
+      "APPLIANCE_PULL_PASS id=appliance-pull-2dc903b4"
+    ],
+    "scc": "restricted-v2",
+    "node": "dl380g9-8.etl7.ocp.rht-labs.com",
+    "readErrors": []
+  },
+  "startedAt": "2026-11-11T11:37:32Z",
+  "finishedAt": "2026-11-11T11:39:53Z",
+  "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:98e83c5458fa3c1e59af4d0989448fd13aefe6df4a43e885aa6875019d6c2123",
+  "guestOSImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+  "qemuRuntimeImage": "quay.io/raffaelespazzoli/soteria-ip-rewrite@sha256:76455b663173f8406730f2b6e7853b9c232817dbe89e7bdbd1241af7320e03da",
+  "sourceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+  "launchOverride": "Corrected launch.sh supplied through immutable ConfigMap; original published probe image contains earlier launcher. Rebuild Containerfile to package corrected launcher.",
+  "sourceHashes": {
+    "hack/prototype/appliance-pull/Containerfile": "1b076eb0554aec0691225489812c99dc158ef332353853f8cc2d1441c8fcd454",
+    "hack/prototype/appliance-pull/launch.sh": "afd542d74805db39e7273923bec85533ca84c10033f7fab844e735291968ce97",
+    "hack/prototype/appliance-pull/guest-pull.sh": "ca145266406c0b95d0f9c1714a0d9282c1702edc3d941ca4b86f1520990825f2"
+  },
+  "podSecurityContext": {
+    "fsGroup": 1001350000,
+    "runAsNonRoot": true,
+    "seLinuxOptions": {
+      "level": "s0:c37,c9"
+    },
+    "seccompProfile": {
+      "type": "RuntimeDefault"
+    }
+  },
+  "containerSecurityContext": {
+    "allowPrivilegeEscalation": false,
+    "capabilities": {
+      "drop": [
+        "ALL"
+      ]
+    },
+    "readOnlyRootFilesystem": true,
+    "runAsUser": 1001350000
+  },
+  "resources": {
+    "limits": {
+      "cpu": "2",
+      "devices.kubevirt.io/kvm": "1",
+      "ephemeral-storage": "48Gi",
+      "memory": "8Gi"
+    },
+    "requests": {
+      "cpu": "1",
+      "devices.kubevirt.io/kvm": "1",
+      "ephemeral-storage": "16Gi",
+      "memory": "5Gi"
+    }
+  },
+  "guestResources": {
+    "memoryMiB": 4096,
+    "vCPU": 2,
+    "scratchBytes": 42949672960
+  },
+  "isolation": {
+    "VMorVMICreated": false,
+    "workerAPIToken": false,
+    "hostNamespaces": false,
+    "hostPath": false,
+    "userPVCs": false,
+    "privateCredentials": false,
+    "guestNetwork": "QEMU user-mode networking",
+    "guestPodman": "root inside guest, overlay store on new scratch disk"
+  },
+  "previousAttempts": [
+    {
+      "passed": false,
+      "podUID": "dc791295-f631-46e1-8240-4351eb698054",
+      "podName": "appliance-pull-6e5ae348",
+      "phase": "Failed",
+      "exitCode": 1,
+      "markers": [
+        "APPLIANCE_HOST_START id=appliance-pull-6e5ae348 uid=1001350000",
+        "APPLIANCE_HOST_EXIT id=appliance-pull-6e5ae348 qemuExit=1"
+      ],
+      "scc": "restricted-v2",
+      "node": "dl380g9-8.etl7.ocp.rht-labs.com",
+      "readErrors": [],
+      "diagnosis": "QEMU rejected serial on -drive; moved serial to virtio-blk-pci device."
+    },
+    {
+      "passed": false,
+      "podUID": "eac163d4-dcdb-4106-a165-da85c14d08ec",
+      "podName": "appliance-pull-67eac5ff",
+      "phase": "Failed",
+      "exitCode": 1,
+      "markers": [
+        "APPLIANCE_HOST_START id=appliance-pull-67eac5ff uid=1001350000",
+        "APPLIANCE_HOST_EXIT id=appliance-pull-67eac5ff qemuExit=0"
+      ],
+      "scc": "restricted-v2",
+      "node": "dl380g9-8.etl7.ocp.rht-labs.com",
+      "readErrors": [],
+      "diagnosis": "No guest boot output; operator stopped QEMU; adding explicit OS bootindex=1 enabled boot."
+    },
+    {
+      "passed": false,
+      "podUID": "681f2a48-679b-4864-8a97-152a5a0bc927",
+      "podName": "appliance-pull-16b7b453",
+      "phase": "Failed",
+      "exitCode": 1,
+      "markers": [
+        "APPLIANCE_HOST_START id=appliance-pull-16b7b453 uid=1001350000",
+        "APPLIANCE_GUEST_START id=appliance-pull-16b7b453 kernel=7.2.15-200.fc44.x86_64",
+        "APPLIANCE_FRESH_STORE id=appliance-pull-16b7b453 images=0",
+        "APPLIANCE_HOST_EXIT id=appliance-pull-16b7b453 qemuExit=0"
+      ],
+      "scc": "restricted-v2",
+      "node": "dl380g9-8.etl7.ocp.rht-labs.com",
+      "readErrors": [],
+      "diagnosis": "Guest reached registry but pull was interrupted while serial-getty initialized the shared console. Retried with serial-getty masked and pull output redirected to a file. Exact signal origin not established."
+    }
+  ],
+  "validation": {
+    "imageBuildExit": 0,
+    "imagePushExit": 0,
+    "anonymousImageDigestVerified": true,
+    "shellSyntaxExit": 0,
+    "gitDiffCheckExit": 0
+  },
+  "notProven": [
+    "Full Image Builder conversion",
+    "PVC block/filesystem output mapping and handoff",
+    "Private registry credentials",
+    "Production Go worker and trusted result transport",
+    "Minimum security profile for full conversion"
+  ],
+  "artifactDirectory": "bin/appliance-pull-probe",
+  "cleanup": {
+    "status": "complete",
+    "resources": [
+      {
+        "kind": "Pod",
+        "name": "appliance-pull-6e5ae348",
+        "uid": "dc791295-f631-46e1-8240-4351eb698054",
+        "deleted": true
+      },
+      {
+        "kind": "ConfigMap",
+        "name": "appliance-pull-6e5ae348",
+        "uid": "57e78d63-efd4-4109-ada0-b9978a1eb1d8",
+        "deleted": true
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "appliance-pull-6e5ae348",
+        "uid": "9dcd153c-ccf4-428e-b8ba-07e8a2528b7b",
+        "deleted": true
+      },
+      {
+        "kind": "Pod",
+        "name": "appliance-pull-67eac5ff",
+        "uid": "eac163d4-dcdb-4106-a165-da85c14d08ec",
+        "deleted": true
+      },
+      {
+        "kind": "ConfigMap",
+        "name": "appliance-pull-67eac5ff",
+        "uid": "23021d65-90c9-4b96-9e4a-da94e6b79ed6",
+        "deleted": true
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "appliance-pull-67eac5ff",
+        "uid": "6b7abb7b-ee54-4c9b-a03c-3f7a6a28d915",
+        "deleted": true
+      },
+      {
+        "kind": "Pod",
+        "name": "appliance-pull-16b7b453",
+        "uid": "681f2a48-679b-4864-8a97-152a5a0bc927",
+        "deleted": true
+      },
+      {
+        "kind": "ConfigMap",
+        "name": "appliance-pull-16b7b453",
+        "uid": "a01a1a34-9c31-4092-b39b-8d410ee3dd93",
+        "deleted": true
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "appliance-pull-16b7b453",
+        "uid": "a5847b88-682a-42e5-9889-218d534f6032",
+        "deleted": true
+      },
+      {
+        "kind": "Pod",
+        "name": "appliance-pull-2dc903b4",
+        "uid": "8f931c4f-8aa3-42c1-a286-7079d55179ae",
+        "deleted": true
+      },
+      {
+        "kind": "ConfigMap",
+        "name": "appliance-pull-2dc903b4",
+        "uid": "aa6c1e8b-4921-4282-a9c1-4799fa23531e",
+        "deleted": true
+      },
+      {
+        "kind": "ServiceAccount",
+        "name": "appliance-pull-2dc903b4",
+        "uid": "721811ea-33f5-4424-a23e-c08503f0855f",
+        "deleted": true
+      }
+    ]
+  },
+  "guestPodmanVersion": "5.8.9",
+  "qemuVersion": "10.1.0"
+}
