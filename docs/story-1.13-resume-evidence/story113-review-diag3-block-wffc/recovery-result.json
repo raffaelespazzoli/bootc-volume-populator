@@ -1,0 +1,14 @@
+{
+  "boot": {
+    "booted": true,
+    "architecture": "amd64",
+    "firmware": "BIOS",
+    "vmUid": "2c76dbdc-0283-404f-97fb-ea9ba3aebc1f",
+    "vmiUid": "423b509d-526d-4421-a5ac-d662a3ed75c5",
+    "pvcUid": "653be627-8216-4e7a-bd43-a0c5e47e18a4",
+    "pvUid": "4d24d0d2-ce38-47eb-8d5b-0f4f55ddaee0",
+    "proof": "serial reached Multi-User System"
+  },
+  "cessationPassed": true,
+  "diagnosticGap": "Host reboot erased local snapshots; worker/verifier cleanup completed. Full diagnostic audit not claimed."
+}

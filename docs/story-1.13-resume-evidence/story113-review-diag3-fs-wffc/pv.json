@@ -1,0 +1,55 @@
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolume",
+  "metadata": {
+    "annotations": {
+      "bootc-volume-populator.redhat-cop.com/populated-from": "bootc-volume-upload-test/story113-review-diag3-fs-wffc",
+      "pv.kubernetes.io/provisioned-by": "csi.trident.netapp.io",
+      "volume.kubernetes.io/provisioner-deletion-secret-name": "",
+      "volume.kubernetes.io/provisioner-deletion-secret-namespace": ""
+    },
+    "creationTimestamp": "2026-11-13T12:29:51Z",
+    "finalizers": [
+      "external-provisioner.volume.kubernetes.io/finalizer",
+      "kubernetes.io/pv-protection",
+      "external-attacher/csi-trident-netapp-io"
+    ],
+    "name": "pvc-4523e4c8-6523-4fe9-9eff-ab1365630e94",
+    "resourceVersion": "2521715643",
+    "uid": "a5ffa1ff-4c02-4a11-b600-d28f0d918c64"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "capacity": {
+      "storage": "30Gi"
+    },
+    "claimRef": {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "name": "story113-review-diag3-fs-wffc",
+      "namespace": "bootc-volume-upload-test",
+      "resourceVersion": "2521706401",
+      "uid": "1ff988c0-7296-4c48-9564-d6b58383fe57"
+    },
+    "csi": {
+      "driver": "csi.trident.netapp.io",
+      "volumeAttributes": {
+        "backendUUID": "da594566-b3c8-4272-9702-07f8ec78912b",
+        "internalName": "etl7_pvc_4523e4c8_6523_4fe9_9eff_ab1365630e94",
+        "name": "pvc-4523e4c8-6523-4fe9-9eff-ab1365630e94",
+        "protocol": "file",
+        "storage.kubernetes.io/csiProvisionerIdentity": "1789344234967-6049-csi.trident.netapp.io"
+      },
+      "volumeHandle": "pvc-4523e4c8-6523-4fe9-9eff-ab1365630e94"
+    },
+    "persistentVolumeReclaimPolicy": "Delete",
+    "storageClassName": "story113-review-1112-ontap-nas-wffc",
+    "volumeMode": "Filesystem"
+  },
+  "status": {
+    "lastPhaseTransitionTime": "2026-11-13T12:29:51Z",
+    "phase": "Bound"
+  }
+}

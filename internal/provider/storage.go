@@ -13,10 +13,10 @@ import (
 // checkMeasuredStorage never waits for scratch binding: the scheduler must be
 // allowed to place the worker with both claims. Bound contradictions fail closed.
 func (p *Provider) checkMeasuredStorage(ctx context.Context, r state.Record) error {
-	if r.Attempt == nil || r.Attempt.VM == nil || r.Attempt.VM.Invocation.Storage == nil {
+	if r.StorageAdmission() == nil {
 		return nil
 	}
-	a := r.Attempt.VM.Invocation.Storage
+	a := r.StorageAdmission()
 	if !a.Valid() || a.Profile == nil {
 		return state.ErrRecovery
 	}

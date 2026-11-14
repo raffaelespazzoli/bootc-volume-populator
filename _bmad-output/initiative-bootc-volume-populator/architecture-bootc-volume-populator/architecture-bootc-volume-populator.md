@@ -285,3 +285,19 @@ regression, real varied-size/non-10Gi target acceptance, independent review and
 walkthrough remain pending the parent verification run. See
 `docs/story-1.5-sizing-correction-evidence.json`; no prior final ledger proves
 this correction.
+
+### Story 1.13 measured refinement of AD-18 — 2026-11-11
+
+The opt-in new runtime is one Pod-hosted disposable QEMU appliance with packaged
+Go host/guest orchestration. Image Builder remains inside the isolated rootful
+guest. This preserves AD-18's isolation/public reusable appliance boundary while
+removing KubeVirt worker VM creation for new appliance records. See
+[appliance contracts v3](appliance-contracts-v3.md) and the updated
+[worker companion](vm-worker-architecture.md) for restricted-v2 admission,
+credential transport, FS file-mode rationale, record/result version separation,
+positive writer cessation and coexistence. Block and private Filesystem transport
+prototypes passed conversion/readback/consumer boot. Subsequently, final-3
+packaged-Go/provider acceptance passed the etl7 Block/Filesystem immediate/WFFC
+matrix, failure/rotation/security checks and mixed-runtime lifecycle through
+handoff and external boot. See `docs/story-1.13-acceptance-index.json`. This
+measured opt-in profile does not establish support for untested platforms.

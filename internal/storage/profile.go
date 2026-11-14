@@ -88,8 +88,26 @@ func parameters(m corev1.PersistentVolumeMode) map[string]string {
 
 // Select freezes either a valid policy or a durable failure before resource creation.
 func Select(o Options, builder, appliance string, claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) *Admission {
+	if builder != MeasuredBuilder || appliance != MeasuredAppliance {
+		return rejected("UnsupportedConfiguration", "", 0, 0)
+	}
+	return selectStorage(o, builder, claim, prime, sc)
+}
+
+// SelectAppliance admits only the separately versioned packaged runtime. Its
+// image pin is frozen by record v3; legacy VM admission keeps its original pin.
+func SelectAppliance(o Options, builder, image string, claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) *Admission {
+	if builder != MeasuredBuilder || !regexp.MustCompile(`^quay\.io/[^\s@]+@sha256:[a-f0-9]{64}$`).MatchString(image) {
+		return &Admission{Version: 2, Failure: &Failure{Reason: "UnsupportedConfiguration"}}
+	}
+	a := selectStorage(o, builder, claim, prime, sc)
+	a.Version = 2
+	return a
+}
+
+func selectStorage(o Options, builder string, claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) *Admission {
 	unsupported := func() *Admission { return rejected("UnsupportedConfiguration", "", 0, 0) }
-	if o.ScratchClassUID == "" || !o.Enabled || builder != MeasuredBuilder || appliance != MeasuredAppliance || claim == nil || prime == nil || sc == nil || sc.VolumeBindingMode == nil || sc.UID == "" {
+	if o.ScratchClassUID == "" || !o.Enabled || claim == nil || prime == nil || sc == nil || sc.VolumeBindingMode == nil || sc.UID == "" {
 		return unsupported()
 	}
 	m := mode(claim)

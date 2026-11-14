@@ -14,6 +14,7 @@ if helm template fixture "$chart" "${args[@]}" --set worker.image=example.test/w
 rendered=$(mktemp)
 trap 'rm -f "$rendered"' EXIT
 helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" --set 'imagePullSecrets[0].name=worker-pull-auth' > "$rendered"
+grep -q -- 'resources: \[virtualmachines\]' "$rendered"
 # Both the worker ServiceAccount and controller Pod receive the existing pull setting.
 awk '/^kind: ServiceAccount/{sa=1} /^kind: /&&$2!="ServiceAccount"{sa=0} /^---/{sa=0} sa{print}' "$rendered" | grep -A8 'name: fixture-bootc-worker' | grep -q 'worker-pull-auth'
 
@@ -34,5 +35,18 @@ grep -q -- '--candidate-scratch-bytes=42949672960' "$rendered"
 for invalid in 'worker.candidate.enabled=invalid' 'worker.candidate.sourceDigest=deprecated' 'worker.candidate.scratchBytes=513' 'worker.candidate.scratchBytes=-1' 'worker.candidate.blockWffcClassName=Invalid_Class'; do
   if helm template fixture "$chart" "${args[@]}" "${vmargs[@]}" --set "$invalid" >/dev/null 2>&1; then
     echo "Invalid candidate value accepted: $invalid" >&2; exit 1
+  fi
+done
+
+# Appliance mode retains legacy VM recovery privileges but supplies only packaged runtime data.
+applianceargs=("${vmargs[@]}" --set worker.mode=appliance --set worker.runtimeSHA256=$(printf 'f%.0s' {1..64}))
+helm template fixture "$chart" "${args[@]}" "${applianceargs[@]}" --set-string fixture.image= > "$rendered"
+grep -q -- '--worker-mode=appliance' "$rendered"
+grep -q -- '--appliance-profile=restricted-kvm-v1' "$rendered"
+grep -q -- '--appliance-resources-json=' "$rendered"
+grep -q -- 'resources: \[virtualmachines\]' "$rendered"
+for invalid in 'worker.runtimeSHA256=short' 'worker.securityProfile=privileged' 'worker.resources.requests.unknown=1' 'worker.applianceImage=quay.io/example/appliance:latest'; do
+  if helm template fixture "$chart" "${args[@]}" "${applianceargs[@]}" --set "$invalid" >/dev/null 2>&1; then
+    echo "Invalid appliance value accepted: $invalid" >&2; exit 1
   fi
 done

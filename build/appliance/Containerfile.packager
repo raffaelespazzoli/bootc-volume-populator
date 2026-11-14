@@ -1,0 +1,5 @@
+FROM quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c
+COPY --chmod=0555 hack/worker-appliance/oci-pack.py /usr/local/bin/oci-pack.py
+ENV HOME=/work TMPDIR=/work
+USER 65532:65532
+ENTRYPOINT ["python3", "/usr/local/bin/oci-pack.py"]

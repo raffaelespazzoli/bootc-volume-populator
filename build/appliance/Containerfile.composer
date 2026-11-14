@@ -1,0 +1,8 @@
+FROM quay.io/kubevirt/virt-launcher@sha256:66f02bfd67bfdbe59ea9c0139270d9efba4e1491e1ef81bccde5bd6c7794333d AS helper
+FROM quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c
+COPY --from=helper /usr/libexec/virtiofsd /composition/virtiofsd
+COPY --chmod=0555 bin/appliance-launcher /composition/appliance-launcher
+COPY --chmod=0555 hack/worker-appliance/oci-pack.py hack/worker-appliance/oci-compose.py /usr/local/bin/
+ENV HOME=/work TMPDIR=/work
+USER 65532:65532
+ENTRYPOINT ["python3", "/usr/local/bin/oci-compose.py"]

@@ -1,0 +1,19 @@
+[Unit]
+Description=One packaged bootc appliance conversion
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/sbin/modprobe qemu_fw_cfg
+ExecStart=/usr/local/bin/appliance-worker
+TimeoutStartSec=86500
+TimeoutStopSec=30
+KillMode=control-group
+StandardOutput=journal+console
+StandardError=null
+SuccessExitStatus=2
+ExecStartPost=/usr/bin/systemctl --no-block poweroff
+
+[Install]
+WantedBy=multi-user.target

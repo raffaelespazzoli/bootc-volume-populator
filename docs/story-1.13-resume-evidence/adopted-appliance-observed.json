@@ -1,0 +1,43 @@
+{
+  "phase": "succeeded",
+  "stage": "complete",
+  "reason": "Succeeded",
+  "request": {
+    "namespace": "bootc-volume-upload-test",
+    "name": "story113-review-mixed-pod",
+    "uid": "a8fc218a-b528-4ab1-b82e-39d86d6997ee"
+  },
+  "result": {
+    "appliance": {
+      "invocationId": "a0a48442-150c-48c1-8c7c-dd86ea9b5c1e",
+      "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+      "verifier": {
+        "namespace": "bootc-volume-upload",
+        "name": "verifier-4540b6b4d6b4182f70d637af3150a5c781b5ac51",
+        "uid": "2f7f3e92-3099-46a1-931c-5ec9ae145abb"
+      },
+      "scratchUid": "7667b44e-203f-4891-83f2-35f2c4a09fe6",
+      "converterExitCode": 0,
+      "verifierExitCode": 0,
+      "bytes": 10737418240,
+      "sha256": "3dbd6f4fcd9e1be25c5be14de757646bebacd2afb358d6d4820bcc798b49b900",
+      "plannedBytes": 10737418240,
+      "outputBytes": 21474836480,
+      "writersStoppedAt": "2026-11-13T16:21:31Z"
+    },
+    "attemptSequence": 1,
+    "workerUid": "b5259877-288e-45c3-b733-0b0d2d59580c",
+    "sourceUid": "b2b9902c-b983-45cd-992c-715884c9ffc5",
+    "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+    "primeUid": "44a68a77-df60-45b3-a08a-72f3a2b01439",
+    "pv": {
+      "name": "pvc-44a68a77-df60-45b3-a08a-72f3a2b01439",
+      "uid": "95d69c8e-4086-48bf-91af-3c45c8fcbfa1"
+    },
+    "verified": true,
+    "outcome": "succeeded",
+    "stage": "verifying",
+    "category": "Success",
+    "observedAt": "2026-11-13T16:29:33Z"
+  }
+}

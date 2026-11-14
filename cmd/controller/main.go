@@ -3,11 +3,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"log"
 	"os"
 	"regexp"
 	"time"
+
+	corev1 "k8s.io/api/core/v1"
 
 	machinery "github.com/kubernetes-csi/lib-volume-populator/v3/populator-machinery"
 	api "github.com/redhat-cop/bootc-volume-populator/api/v1alpha1"
@@ -33,7 +36,10 @@ import (
 
 func main() {
 	ctrl.SetLogger(klog.NewKlogr())
-	mode := flag.String("worker-mode", "fixture", "fixture or vm")
+	mode := flag.String("worker-mode", "fixture", "fixture, vm or appliance")
+	applianceResources := flag.String("appliance-resources-json", "", "frozen outer resources JSON")
+	applianceProfile := flag.String("appliance-profile", "restricted-kvm-v1", "measured outer security profile")
+	runtimeSHA256 := flag.String("appliance-runtime-sha256", "", "packaged Go guest binary SHA256")
 	appliance := flag.String("vm-appliance-image", "", "digest-pinned public containerDisk")
 	builderImage := flag.String("builder-image", "", "digest-pinned inner Image Builder")
 	verifierImage := flag.String("verifier-image", "", "digest-pinned independent verifier")
@@ -100,12 +106,15 @@ func main() {
 		log.Fatal("UnsupportedConfiguration")
 	}
 	p := &provider.Provider{Client: client, Store: state.Store{Client: client, Namespace: *namespace, InstallationID: *installation}, WorkerImage: *image, WorkerServiceAccount: *workerSA, StorageClass: *storage, SourcePullSecretName: *defaultSecret, CredentialKey: fingerprintKey, Resolver: source.Resolver{AllowedImage: *allowed, Insecure: *insecure}}
-	if *mode == "vm" {
+	// Retained VM recovery must remain available when new-admission mode changes.
+	vmClient, err := dynamic.NewForConfig(cfg)
+	if err != nil {
+		log.Fatal("UnsupportedConfiguration")
+	}
+	p.VMClient = vmClient
+	p.GuestResolver = &source.Resolver{ArbitrarySource: true}
+	if *mode == "vm" || *mode == "appliance" {
 		if *storage != "ontap-san" || *insecure || !vmImagePinsValid(*appliance, *builderImage, *verifierImage) {
-			log.Fatal("UnsupportedConfiguration")
-		}
-		vmClient, err := dynamic.NewForConfig(cfg)
-		if err != nil {
 			log.Fatal("UnsupportedConfiguration")
 		}
 		candidate := &storagepolicy.Options{Enabled: *candidateEnabled, FilesystemClass: *filesystemClass, BlockWFFCClass: *blockWFFC, FilesystemWFFCClass: *filesystemWFFC, ScratchBytes: *scratchBytes}
@@ -117,10 +126,25 @@ func main() {
 				log.Print(diagnostic)
 			}
 		}
-		p.Resolver = source.Resolver{ArbitrarySource: true}
 		p.Candidate = candidate
-		p.VMClient = vmClient
-		p.VMConfig = &state.VMInvocation{ApplianceImage: *appliance, BuilderImage: *builderImage, VerifierImage: *verifierImage, PayloadSHA256: worker.PayloadSHA256(), ServiceAccount: *workerSA, StorageClass: *storage, ScratchBytes: 40 * 1024 * 1024 * 1024, OutputBytes: 20 * 1024 * 1024 * 1024, ArtifactBytes: 10 * 1024 * 1024 * 1024, DeadlineSeconds: 3600}
+		if *mode == "appliance" {
+			if !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(*runtimeSHA256) {
+				log.Fatal("UnsupportedConfiguration")
+			}
+			resources := state.DefaultApplianceResources()
+			if *applianceResources != "" {
+				resources = corev1.ResourceRequirements{}
+				if json.Unmarshal([]byte(*applianceResources), &resources) != nil || !state.ValidApplianceResources(resources) {
+					log.Fatal("UnsupportedConfiguration")
+				}
+			}
+			if *applianceProfile != "restricted-kvm-v1" {
+				log.Fatal("UnsupportedConfiguration")
+			}
+			p.ApplianceConfig = &state.ApplianceInvocation{SecurityProfile: *applianceProfile, Resources: resources, Image: *appliance, BuilderImage: *builderImage, VerifierImage: *verifierImage, RuntimeSHA256: *runtimeSHA256, ServiceAccount: *workerSA, DeadlineSeconds: 6600}
+		} else {
+			p.VMConfig = &state.VMInvocation{ApplianceImage: *appliance, BuilderImage: *builderImage, VerifierImage: *verifierImage, PayloadSHA256: worker.PayloadSHA256(), ServiceAccount: *workerSA, StorageClass: *storage, ScratchBytes: 40 * 1024 * 1024 * 1024, OutputBytes: 20 * 1024 * 1024 * 1024, ArtifactBytes: 10 * 1024 * 1024 * 1024, DeadlineSeconds: 3600}
+		}
 	} else if *mode != "fixture" {
 		log.Fatal("UnsupportedConfiguration")
 	}
@@ -163,7 +187,7 @@ func vmImagePinsValid(images ...string) bool {
 // attempt; the durable retry policy remains authoritative. Fixture mode retains
 // the library's default queue.
 func populationLimiter(mode string) workqueue.TypedRateLimiter[any] {
-	if mode != "vm" {
+	if mode != "vm" && mode != "appliance" {
 		return nil
 	}
 	return workqueue.NewTypedItemExponentialFailureRateLimiter[any](time.Second, 30*time.Second)

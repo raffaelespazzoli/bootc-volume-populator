@@ -318,3 +318,23 @@ regression, real varied-size/non-10Gi target acceptance, independent review and
 walkthrough remain pending the parent verification run. See
 `docs/story-1.5-sizing-correction-evidence.json`; no prior final ledger proves
 this correction.
+
+## Story 1.13 runtime coexistence refinement — 2026-11-11
+
+New opt-in appliance reservations use durable record v3 and
+[appliance contracts v3](appliance-contracts-v3.md), with closed schema-4 result
+slots. The provider dispatches by the persisted record, retains legacy VM APIs
+and RBAC during coexistence, and uses one immutable data ConfigMap and one
+restricted nonroot writer Pod. The Go launcher supplies the observed Pod UID,
+starts bounded QEMU/readonly credential helper groups, and reaps them before
+exit. The packaged Go guest plans/builds/verifies using the frozen Image Builder.
+Terminal Pod identity and full container termination must be persisted before
+read-only independent verification and trusted handoff. The writer's own
+finalizer retains this evidence through stop; no library finalizer changes.
+Filesystem output uses exclusive measured-capacity disk.img with 0666 mode for
+the measured UID-107 consumer, relying on PVC authorization/namespace isolation.
+Legacy fixture/VM records, result decoders and cleanup remain distinct. The
+transport prototype alone is not proof of full Go/provider acceptance. Final-3
+subsequently passed the measured etl7 packaged-Go matrix and mixed-runtime
+lifecycle through verified handoff and external boot; see
+`docs/story-1.13-acceptance-index.json`. Untested platform profiles remain gated.

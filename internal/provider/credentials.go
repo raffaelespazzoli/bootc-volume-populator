@@ -80,7 +80,13 @@ func (p *Provider) preflight(ctx context.Context, r *state.Record, input api.Boo
 		o.Credential.State = "present"
 		cred = state.Credential{Mode: mode, Namespace: namespace, Name: name, UID: string(secret.UID), ResourceVersion: secret.ResourceVersion, Type: string(secret.Type)}
 	}
-	digest, err := p.Resolver.ResolveWithAuth(ctx, input.Spec, auth)
+	resolver := p.Resolver
+	// Runtime policy follows the reservation; changing new-admission mode must not
+	// route a retained guest attempt through fixture HTTP/allowlist configuration.
+	if (r.SchemaVersion == 2 || r.SchemaVersion == 3) && p.GuestResolver != nil {
+		resolver = *p.GuestResolver
+	}
+	digest, err := resolver.ResolveWithAuth(ctx, input.Spec, auth)
 	if err != nil {
 		return nil, err
 	}

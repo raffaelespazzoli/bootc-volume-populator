@@ -60,6 +60,7 @@ rules:
   - configmaps
   verbs:
   - create
+  - delete
   - get
   - list
   - update
@@ -68,10 +69,17 @@ rules:
   - ""
   resources:
   - persistentvolumeclaims
+  verbs:
+  - create
+  - delete
+- apiGroups:
+  - ""
+  resources:
   - pods
   verbs:
   - create
   - delete
+  - update
 - apiGroups:
   - ""
   resources:

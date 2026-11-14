@@ -13,3 +13,7 @@
 - source_plan: `tickets/epic-prove-population-path/tickets/story-measure-and-enforce-the-candidate-storage-envelope-plan.md`
   summary: Refresh optional scratch-class admission prerequisites after transient startup lookup failure without requiring a controller restart.
   evidence: Sizing correction review SB2 confirmed that configureCandidateScratch disables new admission after a failed startup read; existing recovery continues, but new admissions remain disabled until restart. This pre-existing limitation is retained and must not be represented as automatic recovery.
+
+- source_plan: `_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-run-conversion-in-a-pod-hosted-appliance-with-a-go-worker-plan.md`
+  summary: Verify directory-entry crash durability for appliance Filesystem output on the supported NAS profile (medium, unverified).
+  evidence: Launcher fsyncs disk.img but not its directory; NFS CREATE provides synchronous metadata semantics (https://datatracker.ietf.org/doc/html/rfc1813#section-4.7), so local-filesystem failure assumptions do not establish a supported-target defect. Confirm actual mount protocol/server persistence guarantees and target crash durability before extending filesystem support.

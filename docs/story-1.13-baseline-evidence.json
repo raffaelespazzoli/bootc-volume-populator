@@ -1,0 +1,280 @@
+{
+  "time": "2026-11-11T15:26:54.205252+00:00",
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "baselineRevision": "89663ee35c6fd81521526a1c23c629a8311630af",
+  "unit": {
+    "command": "make test",
+    "exit": 2,
+    "result": "129 Python tests passed; Go toolchain download blocked by read-only default module cache",
+    "log": "/tmp/bootc-story113-baseline-unit.log"
+  },
+  "cluster": {
+    "command": "make test-api test-integration test-credentials helm-test",
+    "exit": 2,
+    "result": "API prerequisite gate failed: fixture kubeconfig and values.json absent; subsequent suites did not run",
+    "log": "/tmp/bootc-story113-baseline-cluster.log"
+  },
+  "implementationStarted": false,
+  "authorizedPrerequisiteRecovery": true,
+  "recovery": "Restarted retained kind node/registry; recovered kubeconfig and retained Helm installation ID/values; writable Go/uv caches; protected Quay auth recovered from existing selected Secret and private digest inspected successfully.",
+  "reruns": [
+    {
+      "command": "GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache make test",
+      "exit": 0,
+      "result": "129 Python tests and all Go race tests passed",
+      "log": "/tmp/bootc-story113-baseline-unit-retry.log",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "logLastModifiedAt": "2026-11-11T15:32:13.889482+00:00"
+    },
+    {
+      "command": "GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache timeout 1800 make fmt-check vet lint generate-check build helm-check",
+      "exit": 0,
+      "log": "/tmp/bootc-story113-baseline-static.log",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "logLastModifiedAt": "2026-11-11T15:32:30.198562+00:00"
+    },
+    {
+      "command": "GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache timeout 900 ./hack/kind/build-images.sh",
+      "exit": 0,
+      "log": "/tmp/bootc-story113-baseline-images.log",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "logLastModifiedAt": "2026-11-11T15:30:56.698102+00:00"
+    },
+    {
+      "command": "timeout 3600 make test-api test-integration test-credentials helm-test",
+      "log": "/tmp/bootc-story113-baseline-cluster-retry.log",
+      "exit": 0,
+      "result": "API, kind handoff/readback/tenant denial, complete credential matrix, Helm upgrade/uninstall retention/reinstall passed",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "logLastModifiedAt": "2026-11-11T16:01:16.769220+00:00"
+    },
+    {
+      "command": "BOOTC_STORY15_VALUES=/tmp/bootc-story113-target-values.json BOOTC_STORY15_PREFIX=story15-s113-base-1111 BOOTC_STORY15_EVIDENCE=/tmp/bootc-story113-target-baseline timeout 21600 make test-story15",
+      "log": "/tmp/bootc-story113-target-baseline.log",
+      "passedPositiveCases": [
+        "block-immediate",
+        "filesystem-immediate",
+        "block-wffc",
+        "filesystem-wffc"
+      ],
+      "exit": 0,
+      "result": "Four real Block/Filesystem Immediate/WFFC cases, independent verification/handoff/boot/shutdown, undersized output and disabled admission all passed",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "logLastModifiedAt": "2026-11-11T16:59:33.174466+00:00"
+    },
+    {
+      "command": "BOOTC_STORY14_VALUES=/tmp/bootc-story113-legacy-values.json BOOTC_STORY14_REQUEST=story14-s113-baseline-1111 BOOTC_STORY14_EVIDENCE=/tmp/bootc-story113-legacy-baseline timeout 6000 make test-story14",
+      "log": "/tmp/bootc-story113-legacy-baseline.log",
+      "scope": "Initial standalone setup mistakenly disabled candidate admission; this switch does not select legacy creation.",
+      "exit": 2,
+      "result": "UnsupportedConfiguration, as expected for disabled admission; failed request retained without budget reset. Corrected configuration and fresh request below.",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "logLastModifiedAt": "2026-11-11T17:03:03.300244+00:00"
+    },
+    {
+      "command": "helm --kube-context etl7 upgrade --install story14 charts/bootc-volume-populator --namespace bootc-volume-upload -f /tmp/bootc-story113-target-baseline/candidate-values.json --wait --timeout 180s",
+      "exit": 0,
+      "log": "/tmp/bootc-story113-restore-candidate.log",
+      "result": "Restored valid candidate settings, unchanged installation identity.",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "logLastModifiedAt": "2026-11-11T17:03:46.874447+00:00"
+    },
+    {
+      "command": "BOOTC_STORY14_VALUES=/tmp/bootc-story113-target-baseline/candidate-values.json BOOTC_STORY14_REQUEST=story14-s113-base-1111-r2 BOOTC_STORY14_EVIDENCE=/tmp/bootc-story113-standalone-baseline timeout 6000 make test-story14",
+      "log": "/tmp/bootc-story113-standalone-baseline.log",
+      "scope": "Standalone original Story 1.4 request/observer/consumer path using current supported admission. Retained legacy schema behavior is checked by compatibility tests, not this configuration switch.",
+      "exit": 0,
+      "result": "Independent handoff, external consumer boot and shutdown passed; terminal Succeeded VMI retained, launcher removed.",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "logLastModifiedAt": "2026-11-11T17:21:48.204560+00:00"
+    }
+  ],
+  "updatedAt": "2026-11-11T16:30:23.489310+00:00",
+  "targetPositiveEvidence": [
+    {
+      "case": "block-immediate",
+      "requestUid": "06909ca2-2a4a-4135-bd9d-dc024cb79937",
+      "verified": true,
+      "consumer": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "dc13e226-e2a7-41c9-a90c-74cffec7d229",
+        "vmiUid": "dd637071-5f7e-4af5-839e-12ce00bee29e",
+        "pvcUid": "06909ca2-2a4a-4135-bd9d-dc024cb79937",
+        "pvUid": "18341674-b772-44f6-8e7d-f682ed1fc7ff",
+        "proof": "serial reached Multi-User System"
+      },
+      "shutdown": {
+        "vmiRemoved": true,
+        "launcherRemoved": true,
+        "vmUID": "dc13e226-e2a7-41c9-a90c-74cffec7d229",
+        "vmStatus": "Stopped"
+      },
+      "audit": {
+        "passed": true,
+        "selectedNode": null,
+        "rawBytes": 10737418240,
+        "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+      }
+    },
+    {
+      "case": "filesystem-immediate",
+      "requestUid": "96533db7-33de-4e5d-87fc-d90b5fa53fb2",
+      "verified": true,
+      "consumer": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "1cbbcc2c-3940-42f0-8e1b-3314c3f5670c",
+        "vmiUid": "8aa616ed-3b43-4f25-b557-58b18350cc54",
+        "pvcUid": "96533db7-33de-4e5d-87fc-d90b5fa53fb2",
+        "pvUid": "24fdcb0e-2031-44fb-bab4-f57433f570c9",
+        "proof": "serial reached Multi-User System"
+      },
+      "shutdown": {
+        "vmiRemoved": true,
+        "launcherRemoved": true,
+        "vmUID": "1cbbcc2c-3940-42f0-8e1b-3314c3f5670c",
+        "vmStatus": "Stopped"
+      },
+      "audit": {
+        "passed": true,
+        "selectedNode": null,
+        "rawBytes": 10737418240,
+        "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+      }
+    },
+    {
+      "case": "block-wffc",
+      "requestUid": "8eab86c0-9d1e-4228-a22d-672a387a2b43",
+      "verified": true,
+      "consumer": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "461a32ed-bc05-4136-8a42-c34dd565b9af",
+        "vmiUid": "0e2a92cc-219e-48ad-bbec-0ed1bb8ac00f",
+        "pvcUid": "8eab86c0-9d1e-4228-a22d-672a387a2b43",
+        "pvUid": "52543d28-3c7c-4299-8b3e-9c9bdc3fc157",
+        "proof": "serial reached Multi-User System"
+      },
+      "shutdown": {
+        "vmiRemoved": true,
+        "launcherRemoved": true,
+        "vmUID": "461a32ed-bc05-4136-8a42-c34dd565b9af",
+        "vmStatus": "Stopped"
+      },
+      "audit": {
+        "passed": true,
+        "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+        "rawBytes": 10737418240,
+        "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+      }
+    },
+    {
+      "case": "filesystem-wffc",
+      "requestUid": "50aa72c6-afc1-461c-974c-b1de8e07b6ec",
+      "verified": true,
+      "consumer": {
+        "booted": true,
+        "architecture": "amd64",
+        "firmware": "BIOS",
+        "vmUid": "9462c1f1-ce19-4031-991d-087ce77374c3",
+        "vmiUid": "ecfe944e-3be1-4a8a-8c81-4134cd2f6595",
+        "pvcUid": "50aa72c6-afc1-461c-974c-b1de8e07b6ec",
+        "pvUid": "26294124-5ead-4735-adfe-23eafb885a1a",
+        "proof": "serial reached Multi-User System"
+      },
+      "shutdown": {
+        "vmiRemoved": false,
+        "launcherRemoved": true,
+        "vmUID": "9462c1f1-ce19-4031-991d-087ce77374c3",
+        "vmStatus": "Stopped"
+      },
+      "audit": {
+        "passed": true,
+        "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+        "rawBytes": 10737418240,
+        "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+      }
+    }
+  ],
+  "targetValues": {
+    "controller": {
+      "image": "quay.io/raffaelespazzoli/bootc-volume-upload-controller@sha256:3333ad442902d4bc640da22c94c3656a55b52c7b001d042509225725f39f94e2"
+    },
+    "credentialRevisionKeySecretName": "story14-credential-revision-key",
+    "fixture": {
+      "image": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+      "insecureRegistry": false
+    },
+    "installationId": "a7190a56-7ca1-48cd-8ed9-8a59d1936cb4",
+    "retryLimit": 0,
+    "sourcePullSecretName": "story14-default-legacy-auth",
+    "storageClassName": "ontap-san",
+    "worker": {
+      "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+      "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+      "candidate": {
+        "enabled": true,
+        "filesystemClassName": "ontap-nas",
+        "blockWffcClassName": "story15-s113-base-1111-ontap-san-wffc",
+        "filesystemWffcClassName": "story15-s113-base-1111-ontap-nas-wffc",
+        "scratchBytes": 42949672960
+      },
+      "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+      "mode": "vm",
+      "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fce9885571e094397f476bf25ad783c6a8d3e5c4183785e50be9e7c884d2ce58"
+    }
+  },
+  "fixtureValues": {
+    "installationId": "6e4e161c-85f8-45ad-a001-fd92860af697",
+    "credentialRevisionKeySecretName": "bootc-revision-key",
+    "retryLimit": 0,
+    "controller": {
+      "image": "localhost:5001/controller@sha256:2a83181dab9cd49303f4ac389f0966eb18032c6e1e349d3cab8bf6e994fa0757"
+    },
+    "worker": {
+      "image": "localhost:5001/fixture@sha256:3a0679c8bf1efaedebd953aa2333fe8bbe697c1c32985031a8d3809855fc4dab"
+    },
+    "fixture": {
+      "image": "10.89.0.3:5000/fixture:v1",
+      "insecureRegistry": true
+    },
+    "storageClassName": "bootc-fixture-csi"
+  },
+  "targetMatrix": {
+    "matrixPassed": true,
+    "cases": 4,
+    "negativeCases": 2,
+    "simulated": false
+  },
+  "targetVersion": "4.22.8",
+  "limitations": "Existing VM runtime only: etl7 custom launcher, amd64 BIOS, Block ontap-san and Filesystem ontap-nas RWO, current source/tooling pins. Does not validate the proposed Pod/Go runtime or general platform support.",
+  "standaloneConsumer": {
+    "boot": {
+      "booted": true,
+      "architecture": "amd64",
+      "firmware": "BIOS",
+      "vmUid": "bb3d29c1-a7de-43c4-a959-df0d3f5b57ed",
+      "vmiUid": "07fec23f-8130-48fc-92eb-2ba06a6a2f84",
+      "pvcUid": "5b156628-8bf8-46b6-93a6-3a599c27c196",
+      "pvUid": "fafc3c12-4820-44d8-82ec-a74a5b68c476",
+      "proof": "serial reached Multi-User System"
+    },
+    "shutdown": {
+      "vmiRemoved": false,
+      "launcherRemoved": true,
+      "vmiPhase": "Succeeded",
+      "vmStatus": "Stopped"
+    }
+  },
+  "baselineCompleteAt": "2026-11-11T17:24:53.942894+00:00",
+  "status": "All applicable baseline suites passed before plan creation",
+  "ordering": "All baseline commands completed before repository planning changes; implementation has not started.",
+  "initialTargetInvocation": {
+    "result": "Rejected invalid story113-baseline-20261111 prefix before mutation; rerun with valid story15 prefix passed",
+    "exit": 2
+  }
+}

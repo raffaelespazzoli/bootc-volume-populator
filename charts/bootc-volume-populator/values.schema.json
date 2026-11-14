@@ -61,7 +61,8 @@
           "type": "string",
           "enum": [
             "fixture",
-            "vm"
+            "vm",
+            "appliance"
           ]
         },
         "applianceImage": {
@@ -113,6 +114,82 @@
               "type": "boolean"
             }
           }
+        },
+        "runtimeSHA256": {
+          "type": "string",
+          "pattern": "^$|^[a-f0-9]{64}$"
+        },
+        "securityProfile": {
+          "type": "string",
+          "enum": [
+            "restricted-kvm-v1"
+          ]
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "requests",
+            "limits"
+          ],
+          "properties": {
+            "requests": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cpu",
+                "memory",
+                "ephemeral-storage",
+                "devices.kubevirt.io/kvm"
+              ],
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "memory": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ephemeral-storage": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "devices.kubevirt.io/kvm": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cpu",
+                "memory",
+                "ephemeral-storage",
+                "devices.kubevirt.io/kvm"
+              ],
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "memory": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ephemeral-storage": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "devices.kubevirt.io/kvm": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -160,7 +237,10 @@
           "worker": {
             "properties": {
               "mode": {
-                "const": "vm"
+                "enum": [
+                  "vm",
+                  "appliance"
+                ]
               }
             },
             "required": [
@@ -206,6 +286,45 @@
           "fixture": {
             "properties": {
               "image": {
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "worker": {
+            "properties": {
+              "mode": {
+                "const": "appliance"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "worker": {
+            "required": [
+              "runtimeSHA256",
+              "applianceImage",
+              "builderImage",
+              "verifierImage"
+            ],
+            "properties": {
+              "runtimeSHA256": {
+                "minLength": 64
+              },
+              "applianceImage": {
+                "minLength": 1
+              },
+              "builderImage": {
+                "minLength": 1
+              },
+              "verifierImage": {
                 "minLength": 1
               }
             }

@@ -65,9 +65,16 @@ func run() int {
 	outputPath := flag.String("output", "/dev/output", "Read-only output block path")
 	resultPath := flag.String("result", "/dev/termination-log", "Bounded result destination")
 	expectation := flag.String("expectation", "", "Trusted invocation JSON")
+	applianceExpectation := flag.String("appliance-expectation", "", "Trusted appliance invocation JSON")
 	outputMode := flag.String("output-mode", "Block", "Block or Filesystem")
 	outputBytes := flag.Int64("output-bytes", 0, "accepted output device or file capacity; zero is legacy Block only")
 	flag.Parse()
+	if *applianceExpectation != "" {
+		if *expectation != "" {
+			return 1
+		}
+		return runAppliance(*scratchPath, *outputPath, *resultPath, *applianceExpectation, *outputMode)
+	}
 	var expected protocol.VMExpectation
 	if protocol.ValidateJSON([]byte(*expectation), 2048) != nil || json.Unmarshal([]byte(*expectation), &expected) != nil {
 		return 1

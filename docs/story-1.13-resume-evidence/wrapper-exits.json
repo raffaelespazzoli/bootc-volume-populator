@@ -1,0 +1,33 @@
+[
+  {
+    "command": "python3 docs/story-1.13-resume-evidence/inspect-retained.py",
+    "exit": 0,
+    "note": "Executed under initial name inspect.py; renamed to avoid stdlib shadowing"
+  },
+  {
+    "command": "python3 docs/story-1.13-resume-evidence/complete-matrix.py > docs/story-1.13-resume-evidence/complete-matrix.log 2>&1",
+    "exit": 1,
+    "note": "stdlib import collision before conversion creation"
+  },
+  {
+    "command": "python3 docs/story-1.13-resume-evidence/recover-consumers.py > docs/story-1.13-resume-evidence/recover-consumers.log 2>&1",
+    "exit": 1,
+    "note": "same import collision"
+  },
+  {
+    "command": "python3 docs/story-1.13-resume-evidence/recover-consumers.py > docs/story-1.13-resume-evidence/recover-consumers-resumed.log 2>&1",
+    "exit": 0
+  },
+  {
+    "command": "python3 docs/story-1.13-resume-evidence/complete-matrix.py > docs/story-1.13-resume-evidence/complete-matrix-resumed.log 2>&1",
+    "exit": 0
+  },
+  {
+    "command": "python3 docs/story-1.13-resume-evidence/watch-adopted.py > docs/story-1.13-resume-evidence/watch-adopted.log 2>&1",
+    "exit": 0
+  },
+  {
+    "command": "python3 docs/story-1.13-resume-evidence/coexistence.py > docs/story-1.13-resume-evidence/coexistence.log 2>&1",
+    "exit": 0
+  }
+]

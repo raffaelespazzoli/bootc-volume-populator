@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -12,7 +13,10 @@ import subprocess
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--evidence-dir',type=Path,required=True)
+    parser.add_argument('--image',default='quay.io/raffaelespazzoli/bootc-volume-upload-worker:story14-appliance')
     args=parser.parse_args()
+    image=args.image
+    if not re.fullmatch(r'quay\.io/raffaelespazzoli/bootc-volume-upload-worker:[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}',image):raise ValueError('worker tooling repository required')
     exported=json.loads((args.evidence_dir/'export-result.json').read_text())
     source=json.loads((args.evidence_dir/'result.json').read_text())
     raw=Path(exported['path'])
@@ -22,7 +26,6 @@ def main():
     context=raw.parent/'.containerdisk';context.mkdir(exist_ok=False)
     os.link(raw,context/'disk.raw')
     shutil.copyfile(Path(__file__).resolve().parents[2]/'build/worker-appliance/Containerfile.containerdisk',context/'Containerfile')
-    image='quay.io/raffaelespazzoli/bootc-volume-upload-worker:story14-appliance'
     def run(cmd,log):
         with (args.evidence_dir/log).open('wb') as out:subprocess.run(cmd,check=True,timeout=1800,stdout=out,stderr=subprocess.STDOUT)
     run(['podman','build','-f',str(context/'Containerfile'),'-t',image,'--label','bootc-volume-populator.redhat-cop.com/os-source='+source['source'],'--label','bootc-volume-populator.redhat-cop.com/disk-sha256='+source['sha256'],str(context)],'containerdisk-build.log')

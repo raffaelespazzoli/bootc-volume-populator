@@ -1,0 +1,10 @@
+# Existing pinned Fedora bootc worker OS: no runtime package installation.
+FROM quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:7a310c7da715c75cccd05df6d607f11cc2c46e332858f336a46fb646998a87f2
+COPY --chmod=0555 bin/appliance-worker /usr/local/bin/appliance-worker
+COPY build/appliance/appliance-worker.service /usr/lib/systemd/system/appliance-worker.service
+RUN systemctl disable cloud-init-local.service cloud-init-main.service cloud-config.service cloud-final.service && \
+    systemctl mask serial-getty@ttyS0.service && \
+    systemctl enable appliance-worker.service && \
+    sha256sum /usr/local/bin/appliance-worker > /usr/share/bootc-populator/appliance-worker.sha256 && \
+    bootc container lint
+LABEL bootc-volume-populator.redhat-cop.com.appliance-contract="3"

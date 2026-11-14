@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python3",
+    "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/consumer.py",
+    "--claim",
+    "story113-review-diag3-fs-wffc",
+    "--evidence-dir",
+    "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/story113-review-diag3-fs-wffc/consumer"
+  ],
+  "exit": 0,
+  "start": 1794583410.92701,
+  "end": 1794583528.129148
+}

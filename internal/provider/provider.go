@@ -32,10 +32,12 @@ type Provider struct {
 	Candidate                                       *storage.Options
 	VMClient                                        dynamic.Interface
 	VMConfig                                        *state.VMInvocation
+	ApplianceConfig                                 *state.ApplianceInvocation
 	Client                                          kubernetes.Interface
 	Store                                           state.Store
 	WorkerImage, WorkerServiceAccount, StorageClass string
 	Resolver                                        source.Resolver
+	GuestResolver                                   *source.Resolver
 	SourcePullSecretName                            string
 	CredentialKey                                   credentials.Key
 	locks                                           requestLocks
@@ -91,7 +93,15 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		if err := r.Reserve(); err != nil {
 			return err
 		}
-		if p.VMConfig != nil {
+		if p.ApplianceConfig != nil {
+			if p.Candidate == nil {
+				return state.ErrRecovery
+			}
+			r.SchemaVersion = 3
+			r.Attempt.Appliance = &state.ApplianceRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.ApplianceConfig}
+			i := &r.Attempt.Appliance.Invocation
+			i.Storage = storage.SelectAppliance(*p.Candidate, i.BuilderImage, i.Image, claim, prime, params.StorageClass)
+		} else if p.VMConfig != nil {
 			r.SchemaVersion = 2
 			r.Attempt.VM = &state.VMRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.VMConfig}
 			if p.Candidate != nil {
@@ -115,7 +125,7 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 			return safe(err)
 		}
 	}
-	if r.Attempt.Invocation == nil && r.Attempt.VM == nil {
+	if r.Attempt.Invocation == nil && r.Attempt.VM == nil && r.Attempt.Appliance == nil {
 		return state.ErrRecovery
 	}
 	var selected *corev1.Secret
@@ -127,8 +137,8 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		}
 		if reason == "" && !p.storageAllowed(claim, prime, params, r) {
 			reason = "UnsupportedConfiguration"
-			if r.Attempt.VM != nil && r.Attempt.VM.Invocation.Storage != nil && r.Attempt.VM.Invocation.Storage.Failure != nil {
-				reason = r.Attempt.VM.Invocation.Storage.Failure.Reason
+			if r.StorageAdmission() != nil && r.StorageAdmission().Failure != nil {
+				reason = r.StorageAdmission().Failure.Reason
 			}
 		}
 		if reason == "" {
@@ -140,8 +150,8 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 				reason = err.Error()
 			}
 		}
-		if reason == "" && r.Attempt.VM != nil && r.Attempt.VM.Invocation.Storage != nil {
-			profile := r.Attempt.VM.Invocation.Storage.Profile
+		if reason == "" && r.StorageAdmission() != nil {
+			profile := r.StorageAdmission().Profile
 			if profile == nil || r.Input == nil || profile.SizingVersion != 2 && r.Input.ResolvedDigest != profile.SourceDigest {
 				r.Input = nil
 				reason = "UnsupportedConfiguration"
@@ -209,6 +219,9 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 	if identity(liveScratch) != *r.Attempt.Scratch || liveScratch.DeletionTimestamp != nil || !p.scratchMatches(liveScratch, p.scratch(r)) {
 		return state.ErrRecovery
 	}
+	if r.SchemaVersion == 3 {
+		return p.ensureAppliance(ctx, cm, r)
+	}
 	if r.SchemaVersion == 2 {
 		if err := p.checkMeasuredStorage(ctx, r); err != nil {
 			return err
@@ -247,8 +260,8 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 }
 
 func (p *Provider) storageAllowed(claim, prime *corev1.PersistentVolumeClaim, params machinery.PopulatorParams, records ...state.Record) bool {
-	if len(records) > 0 && records[0].Attempt != nil && records[0].Attempt.VM != nil {
-		admission := records[0].Attempt.VM.Invocation.Storage
+	if len(records) > 0 && records[0].StorageAdmission() != nil {
+		admission := records[0].StorageAdmission()
 		if admission != nil {
 			return admission.Valid() && admission.Profile != nil && admission.Profile.ClaimsMatch(claim, prime, params.StorageClass)
 		}
@@ -328,6 +341,12 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 	cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
 	if err != nil {
 		return false, safe(err)
+	}
+	if r.SchemaVersion == 3 {
+		if r.Phase == "failed" {
+			return false, errors.New(r.Reason)
+		}
+		return p.completeAppliance(ctx, cm, r)
 	}
 	if r.SchemaVersion == 2 {
 		if r.Phase == "failed" {
@@ -452,7 +471,7 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 			fields["attempt"] = r.Attempt.Worker.UID
 		}
 	}
-	if r.Attempt != nil && r.Attempt.VM != nil && r.Attempt.VM.Invocation.Storage != nil {
+	if r.StorageAdmission() != nil {
 		f := r.CapacityFailure()
 		if f != nil && f.Reason == "InsufficientCapacity" {
 			fields["capacity-volume"] = f.Volume
@@ -506,6 +525,9 @@ func (p *Provider) Cleanup(ctx context.Context, params machinery.PopulatorParams
 	return p.cleanup(ctx, cm, r)
 }
 func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Record) error {
+	if r.SchemaVersion == 3 {
+		return p.cleanupAppliance(ctx, cm, r)
+	}
 	if r.SchemaVersion == 2 {
 		err := p.cleanupVM(ctx, cm, r)
 		return p.reportVMError(ctx, r, err)
@@ -600,15 +622,18 @@ func sameVolumeMode(a, b *corev1.PersistentVolumeMode) bool {
 	return av == bv
 }
 func populationMessage(r state.Record) string {
-	if r.SchemaVersion == 2 {
+	if r.SchemaVersion == 2 || r.SchemaVersion == 3 {
 		message := "VM population: " + r.Reason
-		if r.Attempt != nil && r.Attempt.VM != nil && r.Attempt.VM.Invocation.Storage != nil {
+		if r.SchemaVersion == 3 {
+			message = "Appliance population: " + r.Reason
+		}
+		if r.StorageAdmission() != nil {
 			f := r.CapacityFailure()
 			if f != nil && f.Reason == "InsufficientCapacity" {
 				message += " " + f.Volume + " requiredBytes=" + strconv.FormatInt(f.RequiredBytes, 10) + " availableBytes=" + strconv.FormatInt(f.AvailableBytes, 10)
 			}
 		}
-		if r.Reason == "UnsupportedConfiguration" && r.Attempt != nil && r.Attempt.VM != nil && r.Attempt.VM.Invocation.Storage != nil {
+		if r.Reason == "UnsupportedConfiguration" && r.StorageAdmission() != nil {
 			message += "; check supported storage mode, class, placement and pinned tooling; raw output capacity is planned from the source manifest inside the guest"
 		}
 		return message

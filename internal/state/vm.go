@@ -71,6 +71,9 @@ func (r Record) VMExpectation() protocol.VMExpectation {
 }
 
 func (r Record) validateVM() error {
+	if r.SchemaVersion == 3 {
+		return nil
+	}
 	if r.SchemaVersion == 1 {
 		if r.Attempt != nil && r.Attempt.VM != nil || r.Result != nil && r.Result.VM != nil {
 			return ErrRecovery
@@ -177,6 +180,17 @@ func requiredVMFields(fields map[string]json.RawMessage) bool {
 
 // CapacityFailure returns trusted bounded capacity diagnostics, never completion authority.
 func (r Record) CapacityFailure() *storage.Failure {
+	if r.Attempt != nil && r.Attempt.Appliance != nil {
+		a := r.Attempt.Appliance
+		if x := a.CapacityResult; x != nil {
+			return &storage.Failure{Reason: "InsufficientCapacity", Volume: "output", RequiredBytes: x.PlannedBytes, AvailableBytes: min(r.ApplianceExpectation().RequestedBytes, x.OutputBytes)}
+		}
+		if a.Invocation.Storage != nil {
+			return a.Invocation.Storage.Failure
+		}
+		return nil
+	}
+
 	if r.Attempt == nil || r.Attempt.VM == nil {
 		return nil
 	}

@@ -35,6 +35,17 @@ func (p *Provider) scratch(r state.Record) *corev1.PersistentVolumeClaim {
 			claim.Annotations[storage.SelectedNode] = a.Profile.SelectedNode
 		}
 	}
+	if r.Attempt.Appliance != nil && r.StorageAdmission() != nil && r.StorageAdmission().Profile != nil {
+		profile := r.StorageAdmission().Profile
+		claim.Spec.StorageClassName = &profile.ScratchClass
+		mode := corev1.PersistentVolumeBlock
+		claim.Spec.VolumeMode = &mode
+		claim.Spec.Resources.Requests[corev1.ResourceStorage] = *resource.NewQuantity(profile.ScratchBytes, resource.BinarySI)
+		claim.Annotations[state.Prefix+"invocation-id"] = r.Attempt.Appliance.InvocationID
+		if profile.SelectedNode != "" {
+			claim.Annotations[storage.SelectedNode] = profile.SelectedNode
+		}
+	}
 	return claim
 }
 

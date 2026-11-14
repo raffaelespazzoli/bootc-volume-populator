@@ -45,3 +45,7 @@ test-story14:
 .PHONY: test-story15
 test-story15:
 	python3 test/prototype/story15/matrix.py --values "$${BOOTC_STORY15_VALUES:?}" --prefix "$${BOOTC_STORY15_PREFIX:?}" --evidence "$${BOOTC_STORY15_EVIDENCE:?}"
+
+.PHONY: test-story113
+test-story113:
+	python3 test/prototype/story113/matrix.py --values "$${BOOTC_STORY113_VALUES:?}" --prefix "$${BOOTC_STORY113_PREFIX:?}" --evidence "$${BOOTC_STORY113_EVIDENCE:?}"

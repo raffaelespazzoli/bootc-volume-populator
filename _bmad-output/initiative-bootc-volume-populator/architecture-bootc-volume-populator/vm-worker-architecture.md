@@ -52,3 +52,27 @@ This record changes the selected architecture. It does not claim the worker appl
 ## Story 1.4 implementation contract — 2026-11-09
 
 The approved [VM contracts v2](vm-contracts-v2.md) define the initial Block/RWO 20Gi output and 40Gi scratch profile, separate bounded scratch result slot, selected Secret virtiofs transport, VM/VMI/launcher/verifier identities, independent restricted read-only verification and retained PV-binding evidence. They supersede Pod-only transport for new v2 requests while preserving v1 fixture records and completed output. Defaults remain directly mounted and may rotate; explicit credentials use authorized filtered copies. Real Filesystem support remains Story 1.5 work. Contract publication and the Block-read probe do not establish appliance, private conversion, handoff or consumer-boot acceptance.
+
+## Story 1.13 measured Pod appliance direction — 2026-11-11
+
+For new opt-in `appliance` attempts, replace the KubeVirt worker VM API transport
+with the packaged Go launcher and direct QEMU in one restricted-v2 nonroot Pod.
+The isolated guest still owns rootful Image Builder execution. KVM device-plugin
+availability remains an external prerequisite; this does not authorize host
+mounts, host namespaces, added capabilities or privileged Pods. The versioned
+[appliance contracts v3](appliance-contracts-v3.md) define fw_cfg data-only input,
+record-v3/result-v4 identities, live read-only credential virtiofs, precise
+Pod-terminal cessation, retained-writer finalizer, independent verification and
+FS disk.img 0666 compatibility rationale. Retained VM attempts keep this file's
+original VM lifecycle and their exact v2 contracts; configuration changes never
+reinterpret active work.
+
+Transport feasibility passed on etl7 for Block and Filesystem, including private
+source auth, independent full-disk readback and external boot/shutdown. Evidence
+and limitations are in [Story 1.13 evidence](../../../docs/story-1.13-evidence.md).
+Those early experiments used the legacy Python payload to isolate outer transport.
+Final-3 subsequently passed packaged-Go conversion, full provider handoff and
+external boot across the measured immediate/WFFC storage matrix, plus mixed-runtime
+adoption and completion. The sanitized final-3 index is
+[Story 1.13 acceptance](../../../docs/story-1.13-acceptance-index.json); historical
+transport-only observations do not replace that evidence.

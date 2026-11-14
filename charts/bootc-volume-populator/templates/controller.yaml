@@ -31,7 +31,7 @@ spec:
       app.kubernetes.io/instance: {{ .Release.Name }}
   template:
     metadata:
-      {{- if eq .Values.worker.mode "vm" }}
+      {{- if ne .Values.worker.mode "fixture" }}
       annotations:
         openshift.io/required-scc: restricted-v2
       {{- end }}
@@ -45,7 +45,7 @@ spec:
       {{- end }}
       securityContext:
         runAsNonRoot: true
-        {{- if ne .Values.worker.mode "vm" }}
+        {{- if eq .Values.worker.mode "fixture" }}
         runAsUser: 65532
         runAsGroup: 65532
         {{- end }}
@@ -57,7 +57,10 @@ spec:
             - --namespace={{ .Release.Namespace }}
             - --installation-id={{ .Values.installationId }}
             - --worker-mode={{ .Values.worker.mode }}
-            {{- if eq .Values.worker.mode "vm" }}
+            {{- if ne .Values.worker.mode "fixture" }}
+            - --appliance-profile={{ .Values.worker.securityProfile }}
+            - {{ printf "--appliance-resources-json=%s" (toJson .Values.worker.resources) | quote }}
+            - --appliance-runtime-sha256={{ .Values.worker.runtimeSHA256 }}
             - --vm-appliance-image={{ .Values.worker.applianceImage }}
             - --builder-image={{ .Values.worker.builderImage }}
             - --verifier-image={{ .Values.worker.verifierImage }}

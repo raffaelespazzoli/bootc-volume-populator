@@ -1,0 +1,208 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "annotations": {
+      "k8s.ovn.org/pod-networks": "{\"default\":{\"ip_addresses\":[\"10.132.1.48/24\"],\"mac_address\":\"0a:58:0a:84:01:30\",\"gateway_ips\":[\"10.132.1.1\"],\"routes\":[{\"dest\":\"10.132.0.0/14\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"172.31.0.0/16\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"169.254.0.5/32\",\"nextHop\":\"10.132.1.1\"},{\"dest\":\"100.64.0.0/16\",\"nextHop\":\"10.132.1.1\"}],\"ip_address\":\"10.132.1.48/24\",\"gateway_ip\":\"10.132.1.1\",\"role\":\"primary\"}}",
+      "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"ovn-kubernetes\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.132.1.48\"\n    ],\n    \"mac\": \"0a:58:0a:84:01:30\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+      "openshift.io/scc": "converter-root-ad7a2cf6",
+      "seccomp.security.alpha.kubernetes.io/pod": "runtime/default",
+      "security.openshift.io/validated-scc-subject-type": "user"
+    },
+    "creationTimestamp": "2026-11-13T12:29:25Z",
+    "generation": 1,
+    "labels": {
+      "bootc-volume-populator.redhat-cop.com/story113": "story113-review-diag3-fs-wffc"
+    },
+    "name": "story113-review-diag3-fs-wffc-placement",
+    "namespace": "bootc-volume-upload-test",
+    "resourceVersion": "2521845338",
+    "uid": "1ae1245c-5c4e-49eb-b097-59aaf3914af3"
+  },
+  "spec": {
+    "activeDeadlineSeconds": 4500,
+    "automountServiceAccountToken": false,
+    "containers": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "-c",
+          "import time; time.sleep(4500)"
+        ],
+        "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "imagePullPolicy": "IfNotPresent",
+        "name": "placement",
+        "resources": {
+          "limits": {
+            "cpu": "100m",
+            "memory": "64Mi"
+          },
+          "requests": {
+            "cpu": "10m",
+            "memory": "32Mi"
+          }
+        },
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          },
+          "readOnlyRootFilesystem": true,
+          "runAsNonRoot": true,
+          "runAsUser": 0
+        },
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "volumeMounts": [
+          {
+            "mountPath": "/output",
+            "name": "output",
+            "readOnly": true
+          }
+        ]
+      }
+    ],
+    "dnsPolicy": "ClusterFirst",
+    "enableServiceLinks": true,
+    "imagePullSecrets": [
+      {
+        "name": "default-dockercfg-nb689"
+      }
+    ],
+    "nodeName": "dl380g9-8.etl7.ocp.rht-labs.com",
+    "preemptionPolicy": "PreemptLowerPriority",
+    "priority": 0,
+    "restartPolicy": "Never",
+    "schedulerName": "default-scheduler",
+    "securityContext": {
+      "fsGroup": 1001360000,
+      "runAsNonRoot": true,
+      "seLinuxOptions": {
+        "level": "s0:c37,c14"
+      },
+      "seccompProfile": {
+        "type": "RuntimeDefault"
+      }
+    },
+    "serviceAccount": "default",
+    "serviceAccountName": "default",
+    "terminationGracePeriodSeconds": 30,
+    "tolerations": [
+      {
+        "effect": "NoExecute",
+        "key": "node.kubernetes.io/not-ready",
+        "operator": "Exists",
+        "tolerationSeconds": 300
+      },
+      {
+        "effect": "NoExecute",
+        "key": "node.kubernetes.io/unreachable",
+        "operator": "Exists",
+        "tolerationSeconds": 300
+      },
+      {
+        "effect": "NoSchedule",
+        "key": "node.kubernetes.io/memory-pressure",
+        "operator": "Exists"
+      }
+    ],
+    "volumes": [
+      {
+        "name": "output",
+        "persistentVolumeClaim": {
+          "claimName": "story113-review-diag3-fs-wffc",
+          "readOnly": true
+        }
+      }
+    ]
+  },
+  "status": {
+    "conditions": [
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-11-13T14:13:10Z",
+        "observedGeneration": 1,
+        "status": "False",
+        "type": "PodReadyToStartContainers"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-11-13T12:58:08Z",
+        "observedGeneration": 1,
+        "status": "True",
+        "type": "Initialized"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-11-13T12:58:08Z",
+        "observedGeneration": 1,
+        "reason": "PodFailed",
+        "status": "False",
+        "type": "Ready"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-11-13T12:58:08Z",
+        "observedGeneration": 1,
+        "reason": "PodFailed",
+        "status": "False",
+        "type": "ContainersReady"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-11-13T12:58:08Z",
+        "observedGeneration": 1,
+        "status": "True",
+        "type": "PodScheduled"
+      }
+    ],
+    "containerStatuses": [
+      {
+        "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "imageID": "",
+        "lastState": {},
+        "name": "placement",
+        "ready": false,
+        "restartCount": 0,
+        "started": false,
+        "state": {
+          "terminated": {
+            "exitCode": 137,
+            "finishedAt": null,
+            "message": "The container could not be located when the pod was terminated",
+            "reason": "ContainerStatusUnknown",
+            "startedAt": null
+          }
+        },
+        "volumeMounts": [
+          {
+            "mountPath": "/output",
+            "name": "output",
+            "readOnly": true,
+            "recursiveReadOnly": "Disabled"
+          }
+        ]
+      }
+    ],
+    "hostIP": "10.9.53.18",
+    "hostIPs": [
+      {
+        "ip": "10.9.53.18"
+      }
+    ],
+    "message": "Pod was active on the node longer than the specified deadline",
+    "observedGeneration": 1,
+    "phase": "Failed",
+    "podIP": "10.132.1.48",
+    "podIPs": [
+      {
+        "ip": "10.132.1.48"
+      }
+    ],
+    "qosClass": "Burstable",
+    "reason": "DeadlineExceeded",
+    "startTime": "2026-11-13T12:58:08Z"
+  }
+}

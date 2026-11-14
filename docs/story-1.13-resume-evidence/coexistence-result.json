@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "activeRuntimes": [
+    2,
+    3
+  ],
+  "retainedFailed": true,
+  "retainedCompleted": true,
+  "legacyHandoffAndBoot": true,
+  "applianceHandoffAndBoot": true,
+  "evidence": "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence"
+}

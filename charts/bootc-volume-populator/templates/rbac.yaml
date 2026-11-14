@@ -49,7 +49,10 @@ rules:
     verbs: [create, delete]
   - apiGroups: [""]
     resources: [configmaps]
-    verbs: [get, list, watch, create, update]
+    verbs: [get, list, watch, create, update, delete]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [update]
   # Request-owned copies and the selected local default; no Secret list/watch or writes to existing Secrets.
   - apiGroups: [""]
     resources: [secrets]
@@ -57,14 +60,13 @@ rules:
   - apiGroups: [coordination.k8s.io]
     resources: [leases]
     verbs: [get, create, update]
-  {{- if eq .Values.worker.mode "vm" }}
+  # Retained VM recovery remains available regardless of new-admission mode.
   - apiGroups: [kubevirt.io]
     resources: [virtualmachines]
     verbs: [get, list, watch, create, update, delete]
   - apiGroups: [kubevirt.io]
     resources: [virtualmachineinstances]
     verbs: [get, list, watch]
-  {{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

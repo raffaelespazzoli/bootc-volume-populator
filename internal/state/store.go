@@ -103,12 +103,18 @@ func (s Store) Save(ctx context.Context, cm *corev1.ConfigMap, r Record) (*corev
 	if old.Attempt != nil && old.Attempt.Invocation != nil && !reflect.DeepEqual(old.Attempt.Invocation, r.Attempt.Invocation) {
 		return nil, ErrRecovery
 	}
-	if old.SchemaVersion != r.SchemaVersion && !(old.SchemaVersion == 1 && old.Attempt == nil && r.SchemaVersion == 2) {
+	if old.SchemaVersion != r.SchemaVersion && !(old.SchemaVersion == 1 && old.Attempt == nil && (r.SchemaVersion == 2 || r.SchemaVersion == 3)) {
 		return nil, ErrRecovery
 	}
 	if old.Attempt != nil && old.Attempt.VM != nil {
 		a, b := old.Attempt.VM, r.Attempt.VM
 		if b == nil || a.CapacityResult != nil && !reflect.DeepEqual(a.CapacityResult, b.CapacityResult) || a.CreateRequestedAt != "" && a.CreateRequestedAt != b.CreateRequestedAt || a.StopRequestedAt != "" && a.StopRequestedAt != b.StopRequestedAt || a.InvocationID != b.InvocationID || !reflect.DeepEqual(a.Invocation, b.Invocation) || a.PayloadSecret != nil && !reflect.DeepEqual(a.PayloadSecret, b.PayloadSecret) || a.VMI != nil && !reflect.DeepEqual(a.VMI, b.VMI) || a.Verifier != nil && !reflect.DeepEqual(a.Verifier, b.Verifier) || len(a.Launchers) > 0 && !reflect.DeepEqual(a.Launchers, b.Launchers) || a.WritersStoppedAt != "" && a.WritersStoppedAt != b.WritersStoppedAt {
+			return nil, ErrRecovery
+		}
+	}
+	if old.Attempt != nil && old.Attempt.Appliance != nil {
+		a, b := old.Attempt.Appliance, r.Attempt.Appliance
+		if b == nil || a.InvocationID != b.InvocationID || !reflect.DeepEqual(a.Invocation, b.Invocation) || a.ConfigMap != nil && !reflect.DeepEqual(a.ConfigMap, b.ConfigMap) || a.CreateRequestedAt != "" && a.CreateRequestedAt != b.CreateRequestedAt || a.StopRequestedAt != "" && a.StopRequestedAt != b.StopRequestedAt || a.WritersStoppedAt != "" && a.WritersStoppedAt != b.WritersStoppedAt || a.Verifier != nil && !reflect.DeepEqual(a.Verifier, b.Verifier) || a.CapacityResult != nil && !reflect.DeepEqual(a.CapacityResult, b.CapacityResult) {
 			return nil, ErrRecovery
 		}
 	}

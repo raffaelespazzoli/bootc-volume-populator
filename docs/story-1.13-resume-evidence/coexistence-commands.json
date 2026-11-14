@@ -1,0 +1,142 @@
+[
+  {
+    "command": [
+      "helm",
+      "--kube-context",
+      "etl7",
+      "upgrade",
+      "--install",
+      "story14",
+      "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+      "-n",
+      "bootc-volume-upload",
+      "-f",
+      "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/legacy-values.json",
+      "--wait",
+      "--timeout",
+      "180s"
+    ],
+    "exit": 0,
+    "start": 1794585651.3650074,
+    "end": 1794585689.7062576
+  },
+  {
+    "command": [
+      "python3",
+      "/home/rspazzol/git/bootc-volume-populator/test/prototype/story14/request.py",
+      "--name",
+      "story113-review-mixed-vm",
+      "--credential",
+      "explicit"
+    ],
+    "exit": 0,
+    "start": 1794585721.859505,
+    "end": 1794585722.6758735
+  },
+  {
+    "command": [
+      "helm",
+      "--kube-context",
+      "etl7",
+      "upgrade",
+      "--install",
+      "story14",
+      "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+      "-n",
+      "bootc-volume-upload",
+      "-f",
+      "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/appliance-values.json",
+      "--wait",
+      "--timeout",
+      "180s"
+    ],
+    "exit": 0,
+    "start": 1794585778.2813687,
+    "end": 1794585817.080624
+  },
+  {
+    "command": [
+      "python3",
+      "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/adopt.py",
+      "--claim",
+      "story113-review-mixed-vm",
+      "--claim",
+      "story113-review-mixed-pod",
+      "--claim",
+      "story113-mixed-vm-1",
+      "--claim",
+      "story113-mixed-appliance-1",
+      "--claim",
+      "story113-review-1112-block-immediate",
+      "--values",
+      "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/appliance-values.json",
+      "--legacy-values",
+      "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/legacy-values.json",
+      "--evidence",
+      "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/adoption"
+    ],
+    "exit": 0,
+    "start": 1794585909.5297592,
+    "end": 1794586044.2777822
+  },
+  {
+    "command": [
+      "python3",
+      "/home/rspazzol/git/bootc-volume-populator/test/prototype/story14/observe.py",
+      "--name",
+      "story113-review-mixed-vm",
+      "--evidence-dir",
+      "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/legacy-population"
+    ],
+    "exit": 0,
+    "start": 1794586044.2781227,
+    "end": 1794586902.3395789
+  },
+  {
+    "command": [
+      "python3",
+      "/home/rspazzol/git/bootc-volume-populator/test/prototype/story14/consumer.py",
+      "--claim",
+      "story113-review-mixed-vm",
+      "--evidence-dir",
+      "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/legacy-consumer"
+    ],
+    "exit": 0,
+    "start": 1794586902.340044,
+    "end": 1794587366.4942436
+  },
+  {
+    "command": [
+      "python3",
+      "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/consumer.py",
+      "--claim",
+      "story113-review-mixed-pod",
+      "--evidence-dir",
+      "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/appliance/consumer"
+    ],
+    "exit": 0,
+    "start": 1794587376.4984713,
+    "end": 1794587449.1846564
+  },
+  {
+    "command": [
+      "helm",
+      "--kube-context",
+      "etl7",
+      "upgrade",
+      "--install",
+      "story14",
+      "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+      "-n",
+      "bootc-volume-upload",
+      "-f",
+      "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/appliance-values.json",
+      "--wait",
+      "--timeout",
+      "180s"
+    ],
+    "exit": 0,
+    "start": 1794587449.1852694,
+    "end": 1794587456.4658246
+  }
+]

@@ -1,0 +1,2445 @@
+{
+  "schemaVersion": 1,
+  "recordedDate": "2026-11-13",
+  "scope": "Final-3 measured etl7 acceptance, review fixes, complete post-review suites and resumed final target gates; historical failures and missing temporary logs retained explicitly",
+  "baselineGitCommit": "89663ee35c6fd81521526a1c23c629a8311630af",
+  "artifacts": {
+    "guestImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:be044a59f3e4f9dbd71b5040bd66f67551d895e9f0b2cd399cb9310665301916",
+    "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea",
+    "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+    "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+    "controllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:07ab6df3fca929bf743316f1d0a5a64e0076e9df95bcdc45ff026c2e83810239",
+    "containerDisk": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:6049654377e53d60e55499bbbdfbfacd80ab1192385312e435827e32244342c7",
+    "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+    "sourceSHA256": "0ed49e7bb4dc2b7b79112ce8cef7d6824fca250801d169a7cbe15547a4ede8ef",
+    "binarySHA256": {
+      "appliance-worker": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+      "appliance-launcher": "85c07d815b4211d58aec2062e9d7649ec037e25b35f1151f3c99f47ea62264bc",
+      "verifier": "f1a8a10442112a9776ee8a4f017cd7d8c93fdd53c575aba33f10f7411ad455df",
+      "controller": "373e7d09eda7a79fd6364ec67f8101063f0cf176cee68aafdf5682ddd734b9b9"
+    },
+    "diskSHA256": "ce8f3c86ac31bdddd71d9570c51752c68e57aceb4a518a545bd444d2e97754fb",
+    "diskBytes": 10737418240
+  },
+  "suites": [
+    {
+      "name": "local",
+      "command": "GOTOOLCHAIN=go1.27.3 GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache timeout 1800 make test fmt-check vet lint generate-check build helm-check",
+      "exit": 0,
+      "coverage": "141 Python tests; Go race, formatting, vet/lint, generation, build, Helm render"
+    },
+    {
+      "name": "fixture-build",
+      "command": "GOTOOLCHAIN=go1.27.3 GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache timeout 1200 ./hack/kind/build-images.sh",
+      "exit": 0
+    },
+    {
+      "name": "kind",
+      "command": "timeout 7200 make test-api test-integration test-credentials helm-test",
+      "exit": 0,
+      "simulated": true
+    },
+    {
+      "name": "packaging",
+      "command": "GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache GOFLAGS=-p=1 python3 hack/worker-appliance/build-go.py --evidence /tmp/story113-packaged-final-3 --authfile /tmp/bootc-story113-quay-auth.json --cluster-publication",
+      "exit": 0
+    },
+    {
+      "name": "matrix",
+      "command": "BOOTC_STORY113_VALUES=/tmp/story113-final3-values.json BOOTC_STORY113_PREFIX=story113-final3-1112 BOOTC_STORY113_EVIDENCE=/tmp/story113-final3-matrix timeout 36000 make test-story113",
+      "exit": 0
+    },
+    {
+      "name": "profile",
+      "command": "python3 test/prototype/story113/profile.py --evidence /tmp/story113-final3-profile --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --node dl380g9-8.etl7.ocp.rht-labs.com",
+      "exit": 0
+    },
+    {
+      "name": "isolation",
+      "command": "python3 test/prototype/story113/isolation.py --claim story113-final3-1112-block-immediate --tenant-service-account default --evidence /tmp/story113-final3-isolation-running",
+      "exit": 0
+    }
+  ],
+  "matrix": {
+    "result": {
+      "matrixPassed": true,
+      "cases": 4,
+      "negativeCases": 2,
+      "verifiedRawSizes": [
+        10737418240,
+        10737418240,
+        14487126016,
+        14487126016
+      ],
+      "simulated": false,
+      "runtime": "packaged-go-appliance"
+    },
+    "positiveRows": [
+      {
+        "case": "block-immediate",
+        "claim": "story113-final3-1112-block-immediate",
+        "requestUID": "deb2a7f7-1780-4ac4-9572-2f1f4e95b2b5",
+        "workerUID": "d564647d-56f9-431f-9a57-d90751c6c0a3",
+        "verifierUID": "dd602957-18a6-443a-b1ce-7a9cba0c42bc",
+        "phase": "succeeded",
+        "verified": true,
+        "rawBytes": 10737418240,
+        "sha256": "44a8a1cc99df219400b9fe89d34e593e2ea38fecaba61a6342dc7a1fd67a6aa2",
+        "converterExit": 0,
+        "verifierExit": 0,
+        "consumerBooted": true,
+        "consumerVMUID": "a436656f-58d1-47dc-a4d0-d479dd164e83",
+        "consumerCessationVerified": true,
+        "placementAuditPassed": true
+      },
+      {
+        "case": "filesystem-immediate",
+        "claim": "story113-final3-1112-filesystem-immediate",
+        "requestUID": "1d867996-91f0-4d9e-bc8a-be5c778c9079",
+        "workerUID": "61cf17b6-7049-4973-8a38-9d0b89b4facf",
+        "verifierUID": "35139250-4a8e-4d60-896c-e47bd6cb48b6",
+        "phase": "succeeded",
+        "verified": true,
+        "rawBytes": 10737418240,
+        "sha256": "5eb2cd0fa32ffcd31cb817043c9b8741ddc13ccb839426a68f2dd09345e99082",
+        "converterExit": 0,
+        "verifierExit": 0,
+        "consumerBooted": true,
+        "consumerVMUID": "1b96b02a-20fa-49be-9601-12c809e9419d",
+        "consumerCessationVerified": true,
+        "placementAuditPassed": true
+      },
+      {
+        "case": "block-wffc",
+        "claim": "story113-final3-1112-block-wffc",
+        "requestUID": "16816929-dbef-49c6-8e94-6b32593177f7",
+        "workerUID": "87d5ba9a-2289-4386-bde2-a53bea50a2c9",
+        "verifierUID": "30089730-2f01-4723-89b3-df42c2e64f7b",
+        "phase": "succeeded",
+        "verified": true,
+        "rawBytes": 14487126016,
+        "sha256": "2e3e01ad69db51e09264a570decd46d0a6a093216a3e67a0696ba615f170ebc6",
+        "converterExit": 0,
+        "verifierExit": 0,
+        "consumerBooted": true,
+        "consumerVMUID": "d0cf20cf-b19b-4db0-af48-eff075680c7a",
+        "consumerCessationVerified": true,
+        "placementAuditPassed": true
+      },
+      {
+        "case": "filesystem-wffc",
+        "claim": "story113-final3-1112-filesystem-wffc",
+        "requestUID": "2972abe3-9f97-47c6-8931-8eb487b79025",
+        "workerUID": "071e3b4b-75ad-43cc-a9ba-560302cb2aef",
+        "verifierUID": "89f4cc8a-3309-44fa-bf07-29e14d8a5616",
+        "phase": "succeeded",
+        "verified": true,
+        "rawBytes": 14487126016,
+        "sha256": "ced355ad175ce1d83dbd6fd3575b72bbe03a6edcffd30d1e2771494e2c314f7e",
+        "converterExit": 0,
+        "verifierExit": 0,
+        "consumerBooted": true,
+        "consumerVMUID": "9ece15c9-9e5b-4927-860f-848ba6cf045c",
+        "consumerCessationVerified": true,
+        "placementAuditPassed": true
+      }
+    ],
+    "negativeRows": [
+      {
+        "case": "small-output",
+        "phase": "failed",
+        "reason": "InsufficientCapacity",
+        "requestUID": "6c8bdc22-ad31-40a8-9624-4c4ca666cb01"
+      },
+      {
+        "case": "disabled-admission",
+        "phase": "failed",
+        "reason": "UnsupportedConfiguration",
+        "requestUID": "e49b2afd-ba8b-4ea5-8fb9-86bb26480a4b"
+      }
+    ]
+  },
+  "rotations": [
+    {
+      "format": "json",
+      "when": "before",
+      "command": "python3 test/prototype/story113/rotation.py --evidence /tmp/story113-final3-rotation-json-before --authfile /tmp/bootc-story113-quay-auth.json --format json --when before --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --runtime-sha256 3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6 --verifier-image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b --source quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "exit": 0
+    },
+    {
+      "format": "json",
+      "when": "during",
+      "command": "python3 test/prototype/story113/rotation.py --evidence /tmp/story113-final3-rotation-json-during --authfile /tmp/bootc-story113-quay-auth.json --format json --when during --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --runtime-sha256 3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6 --verifier-image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b --source quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "exit": 0
+    },
+    {
+      "format": "legacy",
+      "when": "before",
+      "command": "python3 test/prototype/story113/rotation.py --evidence /tmp/story113-final3-rotation-legacy-before --authfile /tmp/bootc-story113-quay-auth.json --format legacy --when before --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --runtime-sha256 3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6 --verifier-image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b --source quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "exit": 0
+    },
+    {
+      "format": "legacy",
+      "when": "during",
+      "command": "python3 test/prototype/story113/rotation.py --evidence /tmp/story113-final3-rotation-legacy-during --authfile /tmp/bootc-story113-quay-auth.json --format legacy --when during --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --runtime-sha256 3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6 --verifier-image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b --source quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "exit": 0
+    }
+  ],
+  "failures": [
+    {
+      "case": "helper",
+      "commands": [
+        "python3 test/prototype/story113/probe.py --evidence /tmp/story113-final3-failure-helper --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --runtime-sha256 3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6 --verifier-image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b --credential-secret story14-default-legacy-auth",
+        "python3 test/prototype/story113/failure.py --evidence /tmp/story113-final3-failure-helper --interrupt-stage source-pull --interrupt-process helper"
+      ],
+      "exits": [
+        0,
+        0
+      ],
+      "passed": true,
+      "writerUID": "0bfba273-988d-43fb-8102-2188670d136d",
+      "writerPhase": "Failed",
+      "writerExit": 1,
+      "independentSuccessRejected": true,
+      "failureCategory": null
+    },
+    {
+      "case": "deadline",
+      "commands": [
+        "python3 test/prototype/story113/probe.py --evidence /tmp/story113-final3-failure-deadline --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --runtime-sha256 3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6 --verifier-image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b --deadline-seconds 60",
+        "python3 test/prototype/story113/failure.py --evidence /tmp/story113-final3-failure-deadline"
+      ],
+      "exits": [
+        0,
+        0
+      ],
+      "passed": true,
+      "writerUID": "617a2e50-93c0-483d-aea4-8dd04af4ec26",
+      "writerPhase": "Failed",
+      "writerExit": 1,
+      "independentSuccessRejected": true,
+      "failureCategory": null
+    },
+    {
+      "case": "uncommitted-guest",
+      "commands": [
+        "python3 test/prototype/story113/probe.py --evidence /tmp/story113-final3-failure-uncommitted-guest --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --runtime-sha256 3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6 --verifier-image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b --runtime-sha256 0000000000000000000000000000000000000000000000000000000000000000 --deadline-seconds 90",
+        "python3 test/prototype/story113/failure.py --evidence /tmp/story113-final3-failure-uncommitted-guest"
+      ],
+      "exits": [
+        0,
+        0
+      ],
+      "passed": true,
+      "writerUID": "84e355dc-6573-4af4-ae3d-08fb5497fbda",
+      "writerPhase": "Failed",
+      "writerExit": 1,
+      "independentSuccessRejected": true,
+      "failureCategory": null
+    },
+    {
+      "case": "scratch",
+      "commands": [
+        "python3 test/prototype/story113/probe.py --evidence /tmp/story113-final3-failure-scratch --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --runtime-sha256 3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6 --verifier-image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b --scratch-gib 2",
+        "python3 test/prototype/story113/failure.py --evidence /tmp/story113-final3-failure-scratch"
+      ],
+      "exits": [
+        0,
+        0
+      ],
+      "passed": true,
+      "writerUID": "42e25eaf-ae0d-4dc5-8e16-5c8bbcd8338f",
+      "writerPhase": "Succeeded",
+      "writerExit": 0,
+      "independentSuccessRejected": true,
+      "failureCategory": "ConversionFailed"
+    },
+    {
+      "case": "output-write",
+      "commands": [
+        "python3 test/prototype/story113/probe.py --evidence /tmp/story113-final3-failure-output-write --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --runtime-sha256 3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6 --verifier-image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+        "python3 test/prototype/story113/failure.py --evidence /tmp/story113-final3-failure-output-write --interrupt-stage output-write"
+      ],
+      "exits": [
+        0,
+        0
+      ],
+      "passed": true,
+      "writerUID": "41171e34-23fc-4222-9a62-e78c46c62cb9",
+      "writerPhase": "Failed",
+      "writerExit": 1,
+      "independentSuccessRejected": true,
+      "failureCategory": null
+    },
+    {
+      "case": "output-readback",
+      "commands": [
+        "python3 test/prototype/story113/probe.py --evidence /tmp/story113-final3-failure-output-readback --image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea --runtime-sha256 3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6 --verifier-image quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+        "python3 test/prototype/story113/failure.py --evidence /tmp/story113-final3-failure-output-readback --interrupt-stage output-readback"
+      ],
+      "exits": [
+        0,
+        0
+      ],
+      "passed": true,
+      "writerUID": "c973013a-614e-4483-9699-3966d7a35e07",
+      "writerPhase": "Failed",
+      "writerExit": 1,
+      "independentSuccessRejected": true,
+      "failureCategory": null
+    }
+  ],
+  "uncommittedGuestFailure": {
+    "passed": true,
+    "writerUID": "84e355dc-6573-4af4-ae3d-08fb5497fbda",
+    "elapsedSeconds": 90.0,
+    "exitCode": 1,
+    "noCleanGuestShutdown": true
+  },
+  "coexistence": {
+    "command": "python3 /tmp/story113-final3-coexistence.py",
+    "exit": 0,
+    "result": {
+      "passed": true,
+      "activeRuntimes": [
+        2,
+        3
+      ],
+      "retainedFailed": true,
+      "retainedCompleted": true,
+      "legacyHandoffAndBoot": true,
+      "applianceHandoffAndBoot": true
+    },
+    "adoption": {
+      "passed": true,
+      "mixedRuntimeVersions": [
+        2,
+        3
+      ],
+      "claims": [
+        "story113-final3-mixed-vm",
+        "story113-final3-mixed-pod",
+        "story113-mixed-vm-1",
+        "story113-mixed-appliance-1",
+        "story113-final3-1112-block-immediate"
+      ],
+      "proof": "frozen runtime identities across mode change and uninstall/reinstall; subsequent completion remains required"
+    },
+    "finalValuesExactMatch": true,
+    "commands": [
+      {
+        "command": "helm --kube-context etl7 upgrade --install story14 charts/bootc-volume-populator --namespace bootc-volume-upload -f /tmp/story113-final3-coexistence/legacy-values.json --wait --timeout 180s",
+        "exit": 0
+      },
+      {
+        "command": "python3 test/prototype/story14/request.py --name story113-final3-mixed-vm --credential explicit",
+        "exit": 0
+      },
+      {
+        "command": "helm --kube-context etl7 upgrade --install story14 charts/bootc-volume-populator --namespace bootc-volume-upload -f /tmp/story113-final3-coexistence/appliance-values.json --wait --timeout 180s",
+        "exit": 0
+      },
+      {
+        "command": "python3 test/prototype/story113/adopt.py --claim story113-final3-mixed-vm --claim story113-final3-mixed-pod --claim story113-mixed-vm-1 --claim story113-mixed-appliance-1 --claim story113-final3-1112-block-immediate --values /tmp/story113-final3-coexistence/appliance-values.json --legacy-values /tmp/story113-final3-coexistence/legacy-values.json --evidence /tmp/story113-final3-coexistence/adoption",
+        "exit": 0
+      },
+      {
+        "command": "python3 test/prototype/story14/observe.py --name story113-final3-mixed-vm --evidence-dir /tmp/story113-final3-coexistence/legacy-population",
+        "exit": 0
+      },
+      {
+        "command": "python3 test/prototype/story14/consumer.py --claim story113-final3-mixed-vm --evidence-dir /tmp/story113-final3-coexistence/legacy-consumer",
+        "exit": 0
+      },
+      {
+        "command": "python3 test/prototype/story113/consumer.py --claim story113-final3-mixed-pod --evidence-dir /tmp/story113-final3-coexistence/appliance/consumer",
+        "exit": 0
+      },
+      {
+        "command": "helm --kube-context etl7 upgrade --install story14 charts/bootc-volume-populator --namespace bootc-volume-upload -f /tmp/story113-final3-coexistence/appliance-values.json --wait --timeout 180s",
+        "exit": 0
+      },
+      {
+        "command": "helm --kube-context etl7 upgrade --install story14 /home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator --namespace bootc-volume-upload -f /tmp/story113-final3-coexistence/adoption/changed-mode-values.json --wait --timeout 180s",
+        "exit": 0
+      },
+      {
+        "command": "helm --kube-context etl7 uninstall story14 --namespace bootc-volume-upload --wait --timeout 180s",
+        "exit": 0
+      },
+      {
+        "command": "helm --kube-context etl7 upgrade --install story14 /home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator --namespace bootc-volume-upload -f /tmp/story113-final3-coexistence/adoption/reinstall-values.json --wait --timeout 180s",
+        "exit": 0
+      },
+      {
+        "command": "helm --kube-context etl7 upgrade --install story14 /home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator --namespace bootc-volume-upload -f /tmp/story113-final3-coexistence/adoption/restored-values.json --wait --timeout 180s",
+        "exit": 0
+      }
+    ]
+  },
+  "boundaries": [
+    "Observed terminal identities, protected controller completion evidence and independent disk verification authorize the reported results; mutable PVC annotations, logs or disappearance alone do not.",
+    "Filesystem WFFC verifier was cleaned between snapshots. Protected result retains matching verifier UID and explicit zero exits; live Bound PVC and external boot were additionally observed.",
+    "Kind is simulated orchestration evidence. Real target results apply only to the measured etl7 restricted-kvm-v1, ontap-san/ontap-nas immediate/WFFC profiles and pinned inputs; not general platform certification.",
+    "Final-1 failed-launcher positive readbacks were invalidated; interrupted suites without terminal exits and obsolete final-2 packaging are excluded.",
+    "Raw logs and full observations remain in the referenced /tmp evidence folders; this sanitized repository index retains pins, commands, exits and essential identity/result facts without credentials or raw disks.",
+    "Final-3 predates review fixes that persist original pre-compilation provenance, bind resumed composition identities and pin/verify compilation targets. Those tooling changes were tested offline, not republished or target-retested; no claim of a new measured artifact is made.",
+    "A subsequent two-line Guest comment correction rebuilt all four runtime binaries byte-identically to final-3. Later provider regression additions change tests only. Parent owns formal review, full final checks and story status."
+  ],
+  "postAcceptanceReview": {
+    "scope": "Packaging tooling, provider regressions and documentation; runtime production Go unchanged",
+    "newArtifactPublished": false,
+    "fullVerification": "Passed: final local/API/kind/credentials/actual Helm lifecycle; all four real storage/binding cases and two negatives; retained-runtime mode-change/uninstall/reinstall, both verified handoffs and external boots/cessation, exact configuration and leader restoration. Original failed commands remain failures; their resolved gates are proved by separate successful continuation results.",
+    "focusedChecks": [
+      {
+        "command": "python3 -m unittest test.prototype.test_appliance_finalization test.prototype.test_appliance_publication_evidence",
+        "exit": 0,
+        "tests": 6
+      },
+      {
+        "command": "GOTOOLCHAIN=go1.27.3 GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache go test -race ./internal/provider -run 'TestAppliance|TestRetainedPreflightResolverPolicySurvivesAdmissionModeChange' -count=1",
+        "exit": 0
+      },
+      {
+        "command": "python3 -m py_compile hack/worker-appliance/build-go.py hack/worker-appliance/finalize-composed.py",
+        "exit": 0
+      },
+      {
+        "command": "git diff --check",
+        "exit": 0
+      }
+    ],
+    "localVerification": [
+      {
+        "command": [
+          "timeout",
+          "1800",
+          "make",
+          "test",
+          "fmt-check",
+          "vet",
+          "lint",
+          "generate-check",
+          "build",
+          "helm-check"
+        ],
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "exit": 0,
+        "start": 1794501359.8204422,
+        "end": 1794501412.2029355,
+        "log": "/tmp/story113-post-review-local.log"
+      },
+      {
+        "command": [
+          "timeout",
+          "1200",
+          "./hack/kind/build-images.sh"
+        ],
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "exit": 1,
+        "start": 1794501412.203166,
+        "end": 1794501413.6776462,
+        "log": "/tmp/story113-post-review-fixtures.log"
+      },
+      {
+        "command": "GOTOOLCHAIN=go1.27.3 GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache timeout 1200 ./hack/kind/build-images.sh",
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "exit": 0,
+        "observedAt": "2026-11-12T16:38:48.332591+00:00",
+        "log": "/tmp/story113-post-review-fixtures-retry.log",
+        "note": "Successful host-access retry after sandbox blocked Podman runtime chmod before build; exec session28060 terminal exit0"
+      },
+      {
+        "command": "GOTOOLCHAIN=go1.27.3 GOFLAGS=-p=1 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache timeout 7200 make test-api test-integration test-credentials helm-test",
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "exit": 0,
+        "observedAt": "2026-11-12T17:14:31.263656+00:00",
+        "log": "/tmp/story113-post-review-kind.log",
+        "ordering": "After final review patches and successful fixture rebuild",
+        "note": "Exec session48005 terminal exit0; real Helm upgrade/uninstall retention/reinstall passed"
+      }
+    ],
+    "interruptedTargetCommand": {
+      "command": [
+        "timeout",
+        "36000",
+        "make",
+        "test-story113"
+      ],
+      "environment": {
+        "BOOTC_STORY113_VALUES": "/tmp/story113-final3-values.json",
+        "BOOTC_STORY113_PREFIX": "story113-review-1112",
+        "BOOTC_STORY113_EVIDENCE": "/tmp/story113-post-review-matrix"
+      },
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "exit": 2,
+      "start": 1794501361.0020833,
+      "end": 1794505054.458318,
+      "log": "/tmp/story113-post-review-target.log"
+    },
+    "recoveredOriginalBlockWFFC": {
+      "verifiedHandoffAndBoot": true,
+      "originalRequestPreserved": true,
+      "requestUID": "b330f96f-df48-48c9-8941-230bf07b1f0a",
+      "workerUID": "4594bccc-3448-4022-bbc1-b536c7e12e6f",
+      "verifierUID": "4afc6945-709f-429e-baaa-a743c023ef87",
+      "rawBytes": 14487126016,
+      "sha256": "5aa23d538ac313f3c328dfdc0722f6431923d476c4398758763f9d740a3ad119",
+      "consumerCessation": true,
+      "diagnosticGap": "Final worker/verifier snapshots and guest measurements unavailable after automatic cleanup during host DNS outage; ordinary audit.py not claimed as passed for this row",
+      "commands": [
+        {
+          "command": [
+            "python3",
+            "test/prototype/story113/consumer.py",
+            "--claim",
+            "story113-review-1112-block-wffc",
+            "--evidence-dir",
+            "/tmp/story113-post-review-matrix/block-wffc/consumer"
+          ],
+          "exit": 0,
+          "start": 1794506130.3861163,
+          "end": 1794506207.3038502
+        }
+      ],
+      "consumer": "story14-consumer-144af98d",
+      "driverExit": 0
+    },
+    "secondConnectivityInterruption": {
+      "driver": "python3 /tmp/story113-resume-post-review-matrix.py",
+      "exit": 1,
+      "log": "/tmp/story113-resume-post-review-matrix.log",
+      "cause": "DNS lookup failed during Filesystem WFFC diagnostic capture; no negatives or supplementary diagnostic rows started",
+      "reconnectedDate": "2026-11-13",
+      "request": {
+        "namespace": "bootc-volume-upload-test",
+        "name": "story113-review-1112-filesystem-wffc",
+        "uid": "0194dc30-e5d4-4249-815a-189b32b5edc6"
+      },
+      "worker": {
+        "namespace": "bootc-volume-upload",
+        "name": "worker-642bbc2da8962dad8719b6354e09089c4c332396",
+        "uid": "6997036b-dad4-42a0-b482-ed56016b3ee2"
+      },
+      "result": {
+        "appliance": {
+          "invocationId": "01075226-4db6-4b82-8a52-b9a3918bd7cf",
+          "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+          "verifier": {
+            "namespace": "bootc-volume-upload",
+            "name": "verifier-642bbc2da8962dad8719b6354e09089c4c332396",
+            "uid": "53a19d94-1a60-4431-96d6-7180363421bf"
+          },
+          "scratchUid": "a942d18e-4d24-4466-98d4-2dfe026af4a0",
+          "converterExitCode": 0,
+          "verifierExitCode": 0,
+          "bytes": 14487126016,
+          "sha256": "7ff26fd00c0465e06ed0fb84a5684205a4be7473638e6ef48575bf0e8e84e458",
+          "plannedBytes": 14487126016,
+          "outputBytes": 32211992576,
+          "writersStoppedAt": "2026-11-12T18:18:31Z"
+        },
+        "attemptSequence": 1,
+        "workerUid": "6997036b-dad4-42a0-b482-ed56016b3ee2",
+        "sourceUid": "e2cfde71-c6ed-4071-9b7b-d775c37dcdde",
+        "resolvedDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+        "primeUid": "b918befd-68f5-405e-b811-b8b5262b8128",
+        "pv": {
+          "name": "pvc-b918befd-68f5-405e-b811-b8b5262b8128",
+          "uid": "75b071c4-4433-41b5-864e-819cdd55e725"
+        },
+        "verified": true,
+        "outcome": "succeeded",
+        "stage": "verifying",
+        "category": "Success",
+        "observedAt": "2026-11-12T18:23:33Z"
+      },
+      "diagnosticGap": "Final worker/verifier snapshots and measurements unavailable after automatic cleanup during host disconnection. Original row is not claimed to pass full audit.",
+      "consumerRecovery": {
+        "verifiedHandoffAndBoot": true,
+        "originalRequestPreserved": true,
+        "requestUID": "0194dc30-e5d4-4249-815a-189b32b5edc6",
+        "workerUID": "6997036b-dad4-42a0-b482-ed56016b3ee2",
+        "verifierUID": "53a19d94-1a60-4431-96d6-7180363421bf",
+        "rawBytes": 14487126016,
+        "sha256": "7ff26fd00c0465e06ed0fb84a5684205a4be7473638e6ef48575bf0e8e84e458",
+        "consumerCessation": true,
+        "diagnosticGap": "Final worker/verifier snapshots and guest measurements unavailable after automatic cleanup during host DNS outage; ordinary audit.py not claimed as passed for this row",
+        "commands": [
+          {
+            "command": [
+              "python3",
+              "test/prototype/story113/consumer.py",
+              "--claim",
+              "story113-review-1112-filesystem-wffc",
+              "--evidence-dir",
+              "/tmp/story113-post-review-matrix-resumed/filesystem-wffc/consumer"
+            ],
+            "exit": 0,
+            "start": 1794571885.8341837,
+            "end": 1794571988.8247497
+          }
+        ],
+        "consumer": "story14-consumer-39c33ce6",
+        "driverExit": 0
+      }
+    },
+    "latestCheckpoint": {
+      "date": "2026-11-13",
+      "status": "resolved",
+      "reason": "etl7 authentication expired; whoami and API reads Unauthorized",
+      "parallelDriver": "python3 /tmp/story113-final-resumption.py",
+      "parallelDriverExit": 1,
+      "filesystemDiagnostic": {
+        "requestUID": "2c68bb26-d2b1-47cd-9f67-8a28a35b09fa",
+        "outcome": "ConversionFailed",
+        "lastStage": "builder-pull",
+        "rootCause": "Not exposed by sanitized subprocess contract; unknown",
+        "evidence": "/tmp/story113-post-review-final-resumption/filesystem-wffc"
+      },
+      "blockDiagnostic": {
+        "requestUID": "d24a692c-d054-4dce-a27d-c682614ecbcc",
+        "lastObservedStage": "build-started",
+        "terminalOutcome": "not yet observed"
+      },
+      "replacementFilesystem": "BootcImage created; PVC creation rejected Unauthorized; no conversion started",
+      "authentication": "Restored by user; oc whoami exit0",
+      "blockDiagnosticRecovery": {
+        "verifiedHandoffAndBoot": true,
+        "originalRequestPreserved": true,
+        "requestUID": "d24a692c-d054-4dce-a27d-c682614ecbcc",
+        "workerUID": "5b88c421-4cf5-4eac-acb6-8d4eb949b0a2",
+        "verifierUID": "44d306c0-9f0a-40f1-89e2-62dda796d46e",
+        "rawBytes": 14487126016,
+        "sha256": "b68025c430e4106d3b5a1741157714909fc25dfe2ef7ed2471494ec417350f83",
+        "consumerCessation": true,
+        "diagnosticGap": "Final worker/verifier snapshots and guest measurements unavailable after automatic cleanup during host DNS outage; ordinary audit.py not claimed as passed for this row",
+        "commands": [
+          {
+            "command": [
+              "python3",
+              "test/prototype/story113/consumer.py",
+              "--claim",
+              "story113-review-diag2-block-wffc",
+              "--evidence-dir",
+              "/tmp/story113-post-review-final-resumption/block-wffc/consumer"
+            ],
+            "exit": 0,
+            "start": 1794572982.8637574,
+            "end": 1794573070.2535942
+          }
+        ],
+        "driverExit": 0,
+        "consumer": "story14-consumer-a428d5d4"
+      },
+      "resolution": "Authentication restored; later persistent matrix and retained-runtime gates passed; see finalStatus and retainedRuntimeAcceptance."
+    },
+    "hostRebootCheckpoint": {
+      "date": "2026-11-13",
+      "authentication": "oc whoami exit0",
+      "baselineHEADUnchanged": true,
+      "temporaryEvidence": "Previously referenced /tmp/story113 paths no longer present after host reboot. Historical commands/outcomes already summarized in this index remain recorded; raw temporary logs are unavailable.",
+      "latestKnownDiagnosticRequests": {
+        "block": "653be627-8216-4e7a-bd43-a0c5e47e18a4",
+        "filesystem": "1ff988c0-7296-4c48-9564-d6b58383fe57"
+      },
+      "lastObservedStageBeforeInterruption": "Both artifact-verify; terminal outcomes require live recovery",
+      "newEvidencePolicy": "Persist sanitized new evidence under workspace, never temporary directory alone"
+    },
+    "resumedTargetMatrix": {
+      "result": {
+        "matrixPassed": true,
+        "rows": [
+          {
+            "case": "block-wffc",
+            "claim": "story113-review-diag4-block-wffc",
+            "requestUID": "eccd46e6-3d0f-4d29-ad99-fde6925170a4",
+            "result": {
+              "appliance": {
+                "invocationId": "3c95ba56-711e-4d5a-9824-f7900a395011",
+                "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+                "verifier": {
+                  "namespace": "bootc-volume-upload",
+                  "name": "verifier-da7713b42ea9c8a7c2d57c78561eb954b1ba3105",
+                  "uid": "feef7c84-9ac4-44b7-928d-6c0cd336d16e"
+                },
+                "scratchUid": "998c8aaa-0bf4-4bcd-b64e-f14b9bb36127",
+                "converterExitCode": 0,
+                "verifierExitCode": 0,
+                "bytes": 14487126016,
+                "sha256": "f0079df83820b263b2e3959b316ce1bbca70bd255d2b49f61a7b3fbe9af13ac5",
+                "plannedBytes": 14487126016,
+                "outputBytes": 21474836480,
+                "writersStoppedAt": "2026-11-13T15:41:41Z"
+              },
+              "attemptSequence": 1,
+              "workerUid": "2678a9f9-71d2-48e0-b2f8-402959c4f9eb",
+              "sourceUid": "5f7d1c16-8bff-4b26-a90c-83b9f87d4826",
+              "resolvedDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+              "primeUid": "abcc9065-f301-43bf-8367-bb2f072a8fb0",
+              "pv": {
+                "name": "pvc-abcc9065-f301-43bf-8367-bb2f072a8fb0",
+                "uid": "9a583386-a066-48b2-8132-a532549dc8d0"
+              },
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "observedAt": "2026-11-13T15:43:42Z"
+            },
+            "placementAudit": {
+              "passed": true,
+              "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+              "rawBytes": 14487126016,
+              "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+            },
+            "measurement": {
+              "schemaVersion": 1,
+              "sampleIntervalSeconds": 1,
+              "samples": 1013,
+              "samplingErrors": false,
+              "elapsedSeconds": 1013.694208313,
+              "guestMemoryBytes": 8313073664,
+              "memoryUsedPeakBytes": 1292992512,
+              "scratchFilesystemBytes": 42880466944,
+              "scratchUsedPeakBytes": 9064587264,
+              "guestCPUNonIdleFraction": 0.4327818785842166
+            },
+            "consumer": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "78fd0f28-6a65-448e-b037-01308b82aa59",
+              "vmiUid": "d9f10e5e-487f-4016-8118-a72f34daa732",
+              "pvcUid": "eccd46e6-3d0f-4d29-ad99-fde6925170a4",
+              "pvUid": "9a583386-a066-48b2-8132-a532549dc8d0",
+              "proof": "serial reached Multi-User System"
+            },
+            "fullEvidence": "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/block-wffc",
+            "passed": true
+          },
+          {
+            "case": "fs-wffc",
+            "claim": "story113-review-diag4-fs-wffc",
+            "requestUID": "416c0c12-af47-435c-90cc-c3e6997a095b",
+            "result": {
+              "appliance": {
+                "invocationId": "57dbeeba-25bd-4689-8b3c-47769e5afa26",
+                "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+                "verifier": {
+                  "namespace": "bootc-volume-upload",
+                  "name": "verifier-67cdc7358f93ca81e28418e4cd274a028f731b59",
+                  "uid": "34e8531e-cd41-4afe-9135-9f7defdac7c7"
+                },
+                "scratchUid": "1280a407-6d70-4090-9b68-e60bb0e191ee",
+                "converterExitCode": 0,
+                "verifierExitCode": 0,
+                "bytes": 14487126016,
+                "sha256": "dbb290901e120d025fc70e09e3b1a10b203e0af1ed2701b5ff8c619264f3a9d7",
+                "plannedBytes": 14487126016,
+                "outputBytes": 32211992576,
+                "writersStoppedAt": "2026-11-13T15:45:04Z"
+              },
+              "attemptSequence": 1,
+              "workerUid": "562709ad-3d26-407f-841d-c75738720d61",
+              "sourceUid": "86ec0b11-2e46-4326-a7b4-b105c868beec",
+              "resolvedDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+              "primeUid": "5cc4b674-12b6-4e3c-b00e-a560ccd41502",
+              "pv": {
+                "name": "pvc-5cc4b674-12b6-4e3c-b00e-a560ccd41502",
+                "uid": "3bee8995-8ccd-43ea-9972-84b24ddb2e7a"
+              },
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "observedAt": "2026-11-13T15:50:06Z"
+            },
+            "placementAudit": {
+              "passed": true,
+              "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+              "rawBytes": 14487126016,
+              "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+            },
+            "measurement": {
+              "schemaVersion": 1,
+              "sampleIntervalSeconds": 1,
+              "samples": 1186,
+              "samplingErrors": false,
+              "elapsedSeconds": 1187.077966138,
+              "guestMemoryBytes": 8313065472,
+              "memoryUsedPeakBytes": 1300439040,
+              "scratchFilesystemBytes": 42880466944,
+              "scratchUsedPeakBytes": 9062690816,
+              "guestCPUNonIdleFraction": 0.3799077534531121
+            },
+            "consumer": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "0e14ae0b-1144-45d1-abda-7fa971af691d",
+              "vmiUid": "f3077c30-7705-4f64-9304-0c5250e72fe2",
+              "pvcUid": "416c0c12-af47-435c-90cc-c3e6997a095b",
+              "pvUid": "3bee8995-8ccd-43ea-9972-84b24ddb2e7a",
+              "proof": "serial reached Multi-User System"
+            },
+            "fullEvidence": "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/fs-wffc",
+            "passed": true
+          },
+          {
+            "case": "small-output",
+            "claim": "story113-review-1112-small-output",
+            "requestUID": "f94aebcf-8936-4d99-83e1-01088a50236f",
+            "reason": "InsufficientCapacity",
+            "passed": true
+          },
+          {
+            "case": "disabled-admission",
+            "claim": "story113-review-1112-disabled-admission",
+            "requestUID": "0bf4b360-6338-48b3-829c-46ff398bb861",
+            "reason": "UnsupportedConfiguration",
+            "passed": true
+          }
+        ],
+        "immediateRows": [
+          {
+            "case": "block-immediate",
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story113-review-1112-block-immediate",
+              "uid": "12d2cada-bb10-4633-99f6-affe66ba4a04"
+            },
+            "result": {
+              "appliance": {
+                "invocationId": "b6f20786-269e-4183-9e16-06d20cfa0a0d",
+                "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+                "verifier": {
+                  "namespace": "bootc-volume-upload",
+                  "name": "verifier-d847ec3f169037ee3fcd513823351e66a4dfc585",
+                  "uid": "41bf4104-d149-4d72-8117-7dffb4b3fc70"
+                },
+                "scratchUid": "2c559ea4-9a5b-4b09-9c86-7604a95901d6",
+                "converterExitCode": 0,
+                "verifierExitCode": 0,
+                "bytes": 10737418240,
+                "sha256": "aeea1fb69e4c85ff3c46c6aeea537f30fb1dbf92410cb0d57a4d002136974bcf",
+                "plannedBytes": 10737418240,
+                "outputBytes": 21474836480,
+                "writersStoppedAt": "2026-11-12T16:52:32Z"
+              },
+              "attemptSequence": 1,
+              "workerUid": "8e30795d-90c8-4cd3-8d1f-9186c20901c0",
+              "sourceUid": "7e4eec52-0730-46c7-b342-1e39f2642f08",
+              "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+              "primeUid": "bb073773-ca69-48e6-b0a1-d4294b866b77",
+              "pv": {
+                "name": "pvc-bb073773-ca69-48e6-b0a1-d4294b866b77",
+                "uid": "cfa9503c-e32f-4c76-9a45-82223d783a75"
+              },
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "observedAt": "2026-11-12T16:54:03Z"
+            },
+            "pvUID": "cfa9503c-e32f-4c76-9a45-82223d783a75",
+            "claimRef": {
+              "apiVersion": "v1",
+              "kind": "PersistentVolumeClaim",
+              "name": "story113-review-1112-block-immediate",
+              "namespace": "bootc-volume-upload-test",
+              "resourceVersion": "2519653823",
+              "uid": "12d2cada-bb10-4633-99f6-affe66ba4a04"
+            },
+            "pvcPhase": "Bound",
+            "priorConsumer": "story14-consumer-c060bac5",
+            "priorConsumerExit": 0,
+            "priorAuditExit": 0,
+            "boundary": "Live protected result/PVC/PV rechecked after reboot; full audit and consumer exit0 observed before reboot; original raw /tmp evidence lost. No rerun."
+          },
+          {
+            "case": "filesystem-immediate",
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story113-review-1112-filesystem-immediate",
+              "uid": "f27bceca-c478-4f5c-92af-11463dc3c6fc"
+            },
+            "result": {
+              "appliance": {
+                "invocationId": "1e85ade1-7be6-48ab-a310-58c54e1a01ec",
+                "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+                "verifier": {
+                  "namespace": "bootc-volume-upload",
+                  "name": "verifier-5bc463312b5b7c639f0e1016e59b3bc3c5adee5b",
+                  "uid": "909cd488-5d95-450e-9283-8f00d7ec4bd5"
+                },
+                "scratchUid": "f24b04ef-411f-4f86-83f7-903b6c243c0e",
+                "converterExitCode": 0,
+                "verifierExitCode": 0,
+                "bytes": 10737418240,
+                "sha256": "72b7ea7caa15aec8bf91a7df3e3cbbcf7b83fd94da484f5c0919aa0d19f6ada6",
+                "plannedBytes": 10737418240,
+                "outputBytes": 32211992576,
+                "writersStoppedAt": "2026-11-12T17:19:44Z"
+              },
+              "attemptSequence": 1,
+              "workerUid": "c1ee1bcb-7945-4ca8-90be-41fa9a597f08",
+              "sourceUid": "bbb738ec-7e6c-4fda-8346-d815c864d58e",
+              "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+              "primeUid": "4c868d90-781e-4e77-8dd3-610301962f0b",
+              "pv": {
+                "name": "pvc-4c868d90-781e-4e77-8dd3-610301962f0b",
+                "uid": "7b1191e2-068a-4263-974f-491d963b04d2"
+              },
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "observedAt": "2026-11-12T17:24:16Z"
+            },
+            "pvUID": "7b1191e2-068a-4263-974f-491d963b04d2",
+            "claimRef": {
+              "apiVersion": "v1",
+              "kind": "PersistentVolumeClaim",
+              "name": "story113-review-1112-filesystem-immediate",
+              "namespace": "bootc-volume-upload-test",
+              "resourceVersion": "2519701011",
+              "uid": "f27bceca-c478-4f5c-92af-11463dc3c6fc"
+            },
+            "pvcPhase": "Bound",
+            "priorConsumer": "story14-consumer-10fc4712",
+            "priorConsumerExit": 0,
+            "priorAuditExit": 0,
+            "boundary": "Live protected result/PVC/PV rechecked after reboot; full audit and consumer exit0 observed before reboot; original raw /tmp evidence lost. No rerun."
+          }
+        ],
+        "interruptionBoundary": "Original/diag2/diag3 WFFC conversions succeeded but final diagnostics lost through DNS/auth interruptions and host reboot; diag4 supplies unchanged full audit. FS diag2 builder-pull failure retained as unknown cause.",
+        "simulated": false
+      },
+      "positiveRows": [
+        {
+          "case": "block-wffc",
+          "claim": "story113-review-diag4-block-wffc",
+          "requestUID": "eccd46e6-3d0f-4d29-ad99-fde6925170a4",
+          "result": {
+            "appliance": {
+              "invocationId": "3c95ba56-711e-4d5a-9824-f7900a395011",
+              "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+              "verifier": {
+                "namespace": "bootc-volume-upload",
+                "name": "verifier-da7713b42ea9c8a7c2d57c78561eb954b1ba3105",
+                "uid": "feef7c84-9ac4-44b7-928d-6c0cd336d16e"
+              },
+              "scratchUid": "998c8aaa-0bf4-4bcd-b64e-f14b9bb36127",
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "bytes": 14487126016,
+              "sha256": "f0079df83820b263b2e3959b316ce1bbca70bd255d2b49f61a7b3fbe9af13ac5",
+              "plannedBytes": 14487126016,
+              "outputBytes": 21474836480,
+              "writersStoppedAt": "2026-11-13T15:41:41Z"
+            },
+            "attemptSequence": 1,
+            "workerUid": "2678a9f9-71d2-48e0-b2f8-402959c4f9eb",
+            "sourceUid": "5f7d1c16-8bff-4b26-a90c-83b9f87d4826",
+            "resolvedDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+            "primeUid": "abcc9065-f301-43bf-8367-bb2f072a8fb0",
+            "pv": {
+              "name": "pvc-abcc9065-f301-43bf-8367-bb2f072a8fb0",
+              "uid": "9a583386-a066-48b2-8132-a532549dc8d0"
+            },
+            "verified": true,
+            "outcome": "succeeded",
+            "stage": "verifying",
+            "category": "Success",
+            "observedAt": "2026-11-13T15:43:42Z"
+          },
+          "placementAudit": {
+            "passed": true,
+            "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+            "rawBytes": 14487126016,
+            "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+          },
+          "measurement": {
+            "schemaVersion": 1,
+            "sampleIntervalSeconds": 1,
+            "samples": 1013,
+            "samplingErrors": false,
+            "elapsedSeconds": 1013.694208313,
+            "guestMemoryBytes": 8313073664,
+            "memoryUsedPeakBytes": 1292992512,
+            "scratchFilesystemBytes": 42880466944,
+            "scratchUsedPeakBytes": 9064587264,
+            "guestCPUNonIdleFraction": 0.4327818785842166
+          },
+          "consumer": {
+            "booted": true,
+            "architecture": "amd64",
+            "firmware": "BIOS",
+            "vmUid": "78fd0f28-6a65-448e-b037-01308b82aa59",
+            "vmiUid": "d9f10e5e-487f-4016-8118-a72f34daa732",
+            "pvcUid": "eccd46e6-3d0f-4d29-ad99-fde6925170a4",
+            "pvUid": "9a583386-a066-48b2-8132-a532549dc8d0",
+            "proof": "serial reached Multi-User System"
+          },
+          "fullEvidence": "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/block-wffc",
+          "passed": true
+        },
+        {
+          "case": "fs-wffc",
+          "claim": "story113-review-diag4-fs-wffc",
+          "requestUID": "416c0c12-af47-435c-90cc-c3e6997a095b",
+          "result": {
+            "appliance": {
+              "invocationId": "57dbeeba-25bd-4689-8b3c-47769e5afa26",
+              "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+              "verifier": {
+                "namespace": "bootc-volume-upload",
+                "name": "verifier-67cdc7358f93ca81e28418e4cd274a028f731b59",
+                "uid": "34e8531e-cd41-4afe-9135-9f7defdac7c7"
+              },
+              "scratchUid": "1280a407-6d70-4090-9b68-e60bb0e191ee",
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "bytes": 14487126016,
+              "sha256": "dbb290901e120d025fc70e09e3b1a10b203e0af1ed2701b5ff8c619264f3a9d7",
+              "plannedBytes": 14487126016,
+              "outputBytes": 32211992576,
+              "writersStoppedAt": "2026-11-13T15:45:04Z"
+            },
+            "attemptSequence": 1,
+            "workerUid": "562709ad-3d26-407f-841d-c75738720d61",
+            "sourceUid": "86ec0b11-2e46-4326-a7b4-b105c868beec",
+            "resolvedDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+            "primeUid": "5cc4b674-12b6-4e3c-b00e-a560ccd41502",
+            "pv": {
+              "name": "pvc-5cc4b674-12b6-4e3c-b00e-a560ccd41502",
+              "uid": "3bee8995-8ccd-43ea-9972-84b24ddb2e7a"
+            },
+            "verified": true,
+            "outcome": "succeeded",
+            "stage": "verifying",
+            "category": "Success",
+            "observedAt": "2026-11-13T15:50:06Z"
+          },
+          "placementAudit": {
+            "passed": true,
+            "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+            "rawBytes": 14487126016,
+            "proof": "verified raw bytes, bounded guest measurements, external boot/cessation and retained WFFC placement agreement"
+          },
+          "measurement": {
+            "schemaVersion": 1,
+            "sampleIntervalSeconds": 1,
+            "samples": 1186,
+            "samplingErrors": false,
+            "elapsedSeconds": 1187.077966138,
+            "guestMemoryBytes": 8313065472,
+            "memoryUsedPeakBytes": 1300439040,
+            "scratchFilesystemBytes": 42880466944,
+            "scratchUsedPeakBytes": 9062690816,
+            "guestCPUNonIdleFraction": 0.3799077534531121
+          },
+          "consumer": {
+            "booted": true,
+            "architecture": "amd64",
+            "firmware": "BIOS",
+            "vmUid": "0e14ae0b-1144-45d1-abda-7fa971af691d",
+            "vmiUid": "f3077c30-7705-4f64-9304-0c5250e72fe2",
+            "pvcUid": "416c0c12-af47-435c-90cc-c3e6997a095b",
+            "pvUid": "3bee8995-8ccd-43ea-9972-84b24ddb2e7a",
+            "proof": "serial reached Multi-User System"
+          },
+          "fullEvidence": "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/fs-wffc",
+          "passed": true
+        }
+      ],
+      "postReviewImmediateRows": [
+        {
+          "case": "block-immediate",
+          "request": {
+            "namespace": "bootc-volume-upload-test",
+            "name": "story113-review-1112-block-immediate",
+            "uid": "12d2cada-bb10-4633-99f6-affe66ba4a04"
+          },
+          "result": {
+            "appliance": {
+              "invocationId": "b6f20786-269e-4183-9e16-06d20cfa0a0d",
+              "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+              "verifier": {
+                "namespace": "bootc-volume-upload",
+                "name": "verifier-d847ec3f169037ee3fcd513823351e66a4dfc585",
+                "uid": "41bf4104-d149-4d72-8117-7dffb4b3fc70"
+              },
+              "scratchUid": "2c559ea4-9a5b-4b09-9c86-7604a95901d6",
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "bytes": 10737418240,
+              "sha256": "aeea1fb69e4c85ff3c46c6aeea537f30fb1dbf92410cb0d57a4d002136974bcf",
+              "plannedBytes": 10737418240,
+              "outputBytes": 21474836480,
+              "writersStoppedAt": "2026-11-12T16:52:32Z"
+            },
+            "attemptSequence": 1,
+            "workerUid": "8e30795d-90c8-4cd3-8d1f-9186c20901c0",
+            "sourceUid": "7e4eec52-0730-46c7-b342-1e39f2642f08",
+            "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+            "primeUid": "bb073773-ca69-48e6-b0a1-d4294b866b77",
+            "pv": {
+              "name": "pvc-bb073773-ca69-48e6-b0a1-d4294b866b77",
+              "uid": "cfa9503c-e32f-4c76-9a45-82223d783a75"
+            },
+            "verified": true,
+            "outcome": "succeeded",
+            "stage": "verifying",
+            "category": "Success",
+            "observedAt": "2026-11-12T16:54:03Z"
+          },
+          "pvUID": "cfa9503c-e32f-4c76-9a45-82223d783a75",
+          "claimRef": {
+            "apiVersion": "v1",
+            "kind": "PersistentVolumeClaim",
+            "name": "story113-review-1112-block-immediate",
+            "namespace": "bootc-volume-upload-test",
+            "resourceVersion": "2519653823",
+            "uid": "12d2cada-bb10-4633-99f6-affe66ba4a04"
+          },
+          "pvcPhase": "Bound",
+          "priorConsumer": "story14-consumer-c060bac5",
+          "priorConsumerExit": 0,
+          "priorAuditExit": 0,
+          "boundary": "Live protected result/PVC/PV rechecked after reboot; full audit and consumer exit0 observed before reboot; original raw /tmp evidence lost. No rerun."
+        },
+        {
+          "case": "filesystem-immediate",
+          "request": {
+            "namespace": "bootc-volume-upload-test",
+            "name": "story113-review-1112-filesystem-immediate",
+            "uid": "f27bceca-c478-4f5c-92af-11463dc3c6fc"
+          },
+          "result": {
+            "appliance": {
+              "invocationId": "1e85ade1-7be6-48ab-a310-58c54e1a01ec",
+              "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+              "verifier": {
+                "namespace": "bootc-volume-upload",
+                "name": "verifier-5bc463312b5b7c639f0e1016e59b3bc3c5adee5b",
+                "uid": "909cd488-5d95-450e-9283-8f00d7ec4bd5"
+              },
+              "scratchUid": "f24b04ef-411f-4f86-83f7-903b6c243c0e",
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "bytes": 10737418240,
+              "sha256": "72b7ea7caa15aec8bf91a7df3e3cbbcf7b83fd94da484f5c0919aa0d19f6ada6",
+              "plannedBytes": 10737418240,
+              "outputBytes": 32211992576,
+              "writersStoppedAt": "2026-11-12T17:19:44Z"
+            },
+            "attemptSequence": 1,
+            "workerUid": "c1ee1bcb-7945-4ca8-90be-41fa9a597f08",
+            "sourceUid": "bbb738ec-7e6c-4fda-8346-d815c864d58e",
+            "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+            "primeUid": "4c868d90-781e-4e77-8dd3-610301962f0b",
+            "pv": {
+              "name": "pvc-4c868d90-781e-4e77-8dd3-610301962f0b",
+              "uid": "7b1191e2-068a-4263-974f-491d963b04d2"
+            },
+            "verified": true,
+            "outcome": "succeeded",
+            "stage": "verifying",
+            "category": "Success",
+            "observedAt": "2026-11-12T17:24:16Z"
+          },
+          "pvUID": "7b1191e2-068a-4263-974f-491d963b04d2",
+          "claimRef": {
+            "apiVersion": "v1",
+            "kind": "PersistentVolumeClaim",
+            "name": "story113-review-1112-filesystem-immediate",
+            "namespace": "bootc-volume-upload-test",
+            "resourceVersion": "2519701011",
+            "uid": "f27bceca-c478-4f5c-92af-11463dc3c6fc"
+          },
+          "pvcPhase": "Bound",
+          "priorConsumer": "story14-consumer-10fc4712",
+          "priorConsumerExit": 0,
+          "priorAuditExit": 0,
+          "boundary": "Live protected result/PVC/PV rechecked after reboot; full audit and consumer exit0 observed before reboot; original raw /tmp evidence lost. No rerun."
+        }
+      ],
+      "commands": [
+        {
+          "command": [
+            "python3",
+            "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/consumer.py",
+            "--claim",
+            "story113-review-diag4-block-wffc",
+            "--evidence-dir",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/block-wffc/consumer"
+          ],
+          "exit": 0,
+          "start": 1794584632.4800458,
+          "end": 1794584699.391203
+        },
+        {
+          "command": [
+            "python3",
+            "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/audit.py",
+            "--evidence",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/block-wffc"
+          ],
+          "exit": 0,
+          "start": 1794584699.3915005,
+          "end": 1794584699.4554608
+        },
+        {
+          "command": [
+            "python3",
+            "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/consumer.py",
+            "--claim",
+            "story113-review-diag4-fs-wffc",
+            "--evidence-dir",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/fs-wffc/consumer"
+          ],
+          "exit": 0,
+          "start": 1794585017.1772356,
+          "end": 1794585127.6205356
+        },
+        {
+          "command": [
+            "python3",
+            "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/audit.py",
+            "--evidence",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/fs-wffc"
+          ],
+          "exit": 0,
+          "start": 1794585127.620851,
+          "end": 1794585127.6848285
+        },
+        {
+          "command": [
+            "helm",
+            "--kube-context",
+            "etl7",
+            "upgrade",
+            "--install",
+            "story14",
+            "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+            "-n",
+            "bootc-volume-upload",
+            "-f",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/small-output-values.json",
+            "--wait",
+            "--timeout",
+            "180s"
+          ],
+          "exit": 0,
+          "start": 1794585127.686549,
+          "end": 1794585134.0137959
+        },
+        {
+          "command": [
+            "helm",
+            "--kube-context",
+            "etl7",
+            "upgrade",
+            "--install",
+            "story14",
+            "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+            "-n",
+            "bootc-volume-upload",
+            "-f",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/disabled-admission-values.json",
+            "--wait",
+            "--timeout",
+            "180s"
+          ],
+          "exit": 0,
+          "start": 1794585416.0994976,
+          "end": 1794585453.633411
+        },
+        {
+          "command": [
+            "helm",
+            "--kube-context",
+            "etl7",
+            "upgrade",
+            "--install",
+            "story14",
+            "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+            "-n",
+            "bootc-volume-upload",
+            "-f",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/diag4/restored-candidate-values.json",
+            "--wait",
+            "--timeout",
+            "180s"
+          ],
+          "exit": 0,
+          "start": 1794585546.1938407,
+          "end": 1794585584.0421367
+        }
+      ],
+      "restoration": {
+        "original": {
+          "passed": true
+        },
+        "restoration": {
+          "passed": true
+        }
+      }
+    },
+    "retainedRuntimeAcceptance": {
+      "result": {
+        "passed": true,
+        "activeRuntimes": [
+          2,
+          3
+        ],
+        "retainedFailed": true,
+        "retainedCompleted": true,
+        "legacyHandoffAndBoot": true,
+        "applianceHandoffAndBoot": true,
+        "evidence": "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence"
+      },
+      "proof": {
+        "passed": true,
+        "rows": [
+          {
+            "claim": "story113-review-mixed-vm",
+            "schemaVersion": 2,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story113-review-mixed-vm",
+              "uid": "3757625c-aeba-4fe7-9b80-caab620b33c1"
+            },
+            "attemptWorker": {
+              "namespace": "bootc-volume-upload",
+              "name": "worker-a0be7de5c6087460400398205a41135675145a1f",
+              "uid": "e1cd9d74-dcdf-4af0-a4f6-c44c1c2f7c74"
+            },
+            "result": {
+              "vm": {
+                "plannedBytes": 10737418240,
+                "outputBytes": 21474836480,
+                "invocationId": "33e3f6a2-3ba9-4617-b5a1-e9f74d95b7b8",
+                "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c",
+                "vmi": {
+                  "namespace": "bootc-volume-upload",
+                  "name": "worker-a0be7de5c6087460400398205a41135675145a1f",
+                  "uid": "99550d9d-bb96-4519-8803-6b29d7e82dfa"
+                },
+                "launchers": [
+                  {
+                    "namespace": "bootc-volume-upload",
+                    "name": "virt-launcher-worker-a0be7de5c6087460400398205a411356751455s75c",
+                    "uid": "d4043421-3f4b-46f5-b07c-f13d373d9cd5"
+                  }
+                ],
+                "verifier": {
+                  "namespace": "bootc-volume-upload",
+                  "name": "verifier-a0be7de5c6087460400398205a41135675145a1f",
+                  "uid": "9a3b8c99-3ec9-4e95-864b-3a0d79c77dd8"
+                },
+                "scratchUid": "9a821ff2-b397-4455-890f-90dd23649421",
+                "converterExitCode": 0,
+                "verifierExitCode": 0,
+                "bytes": 10737418240,
+                "sha256": "7d3a6ee5d0eb38a609ae28d01d1a82e899769838ef8c9f4837875e7066000dd1",
+                "writersStoppedAt": "2026-11-13T16:17:00Z"
+              },
+              "attemptSequence": 1,
+              "workerUid": "e1cd9d74-dcdf-4af0-a4f6-c44c1c2f7c74",
+              "sourceUid": "980a1096-a25d-4941-8f18-39f471b763bd",
+              "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+              "primeUid": "a2f1da86-7295-4265-a351-196b5112c4bd",
+              "pv": {
+                "name": "pvc-a2f1da86-7295-4265-a351-196b5112c4bd",
+                "uid": "f65e7ef4-f948-4b2c-a930-ca571b35d622"
+              },
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "observedAt": "2026-11-13T16:21:35Z"
+            },
+            "consumer": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "f66cfe2c-2ac0-4852-9b1f-b20c2b67f6ee",
+              "vmiUid": "4658e6a5-bd18-4c1c-8c25-887f535c6626",
+              "pvcUid": "3757625c-aeba-4fe7-9b80-caab620b33c1",
+              "pvUid": "f65e7ef4-f948-4b2c-a930-ca571b35d622",
+              "proof": "serial reached Multi-User System"
+            },
+            "cessationAuditPassed": true,
+            "shutdownProof": {
+              "vm": {
+                "identity": {
+                  "namespace": "bootc-volume-upload-test",
+                  "name": "story14-consumer-9af95c2d",
+                  "uid": "f66cfe2c-2ac0-4852-9b1f-b20c2b67f6ee"
+                },
+                "status": {
+                  "conditions": [
+                    {
+                      "lastProbeTime": "2026-11-13T16:29:23Z",
+                      "lastTransitionTime": "2026-11-13T16:29:23Z",
+                      "message": "VMI does not exist",
+                      "reason": "VMINotExists",
+                      "status": "False",
+                      "type": "Ready"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": null,
+                      "message": "cannot migrate VMI: PVC story113-review-mixed-vm is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                      "reason": "DisksNotLiveMigratable",
+                      "status": "False",
+                      "type": "LiveMigratable"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": null,
+                      "status": "True",
+                      "type": "StorageLiveMigratable"
+                    }
+                  ],
+                  "desiredGeneration": 2,
+                  "observedGeneration": 2,
+                  "printableStatus": "Stopped",
+                  "runStrategy": "Halted",
+                  "volumeSnapshotStatuses": [
+                    {
+                      "enabled": true,
+                      "name": "root"
+                    }
+                  ]
+                },
+                "generation": 2,
+                "runStrategy": "Halted"
+              },
+              "vmi": {
+                "identity": {
+                  "namespace": "bootc-volume-upload-test",
+                  "name": "story14-consumer-9af95c2d",
+                  "uid": "4658e6a5-bd18-4c1c-8c25-887f535c6626"
+                },
+                "status": {
+                  "activePods": {
+                    "d1013ef9-3b41-4a88-b0af-0e5d27a31d8b": "dl380g9-9.etl7.ocp.rht-labs.com"
+                  },
+                  "conditions": [
+                    {
+                      "lastProbeTime": "2026-11-13T16:28:40Z",
+                      "lastTransitionTime": "2026-11-13T16:28:40Z",
+                      "message": "virt-launcher pod is terminating",
+                      "reason": "PodTerminating",
+                      "status": "False",
+                      "type": "Ready"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": null,
+                      "message": "cannot migrate VMI: PVC story113-review-mixed-vm is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                      "reason": "DisksNotLiveMigratable",
+                      "status": "False",
+                      "type": "LiveMigratable"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": null,
+                      "status": "True",
+                      "type": "StorageLiveMigratable"
+                    }
+                  ],
+                  "currentCPUTopology": {
+                    "cores": 2
+                  },
+                  "guestOSInfo": {},
+                  "launcherContainerImageVersion": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                  "machine": {
+                    "type": "pc-q35-rhel9.8.0"
+                  },
+                  "memory": {
+                    "guestAtBoot": "2Gi",
+                    "guestCurrent": "2Gi",
+                    "guestRequested": "2Gi"
+                  },
+                  "migrationMethod": "BlockMigration",
+                  "migrationTransport": "Unix",
+                  "nodeName": "dl380g9-9.etl7.ocp.rht-labs.com",
+                  "phase": "Failed",
+                  "phaseTransitionTimestamps": [
+                    {
+                      "phase": "Pending",
+                      "phaseTransitionTimestamp": "2026-11-13T16:21:44Z"
+                    },
+                    {
+                      "phase": "Scheduling",
+                      "phaseTransitionTimestamp": "2026-11-13T16:21:44Z"
+                    },
+                    {
+                      "phase": "Scheduled",
+                      "phaseTransitionTimestamp": "2026-11-13T16:21:54Z"
+                    },
+                    {
+                      "phase": "Running",
+                      "phaseTransitionTimestamp": "2026-11-13T16:21:56Z"
+                    },
+                    {
+                      "phase": "Failed",
+                      "phaseTransitionTimestamp": "2026-11-13T16:29:10Z"
+                    }
+                  ],
+                  "qosClass": "Burstable",
+                  "runtimeUser": 107,
+                  "selinuxContext": "system_u:object_r:container_file_t:s0:c101,c930",
+                  "virtualMachineRevisionName": "revision-start-vm-f66cfe2c-2ac0-4852-9b1f-b20c2b67f6ee-1",
+                  "volumeStatus": [
+                    {
+                      "name": "root",
+                      "persistentVolumeClaimInfo": {
+                        "accessModes": [
+                          "ReadWriteOnce"
+                        ],
+                        "capacity": {
+                          "storage": "20Gi"
+                        },
+                        "claimName": "story113-review-mixed-vm",
+                        "filesystemOverhead": "0",
+                        "requests": {
+                          "storage": "20Gi"
+                        },
+                        "volumeMode": "Block"
+                      },
+                      "target": "vda"
+                    }
+                  ]
+                },
+                "generation": 10,
+                "runStrategy": null
+              },
+              "launcher": {
+                "identity": {
+                  "namespace": "bootc-volume-upload-test",
+                  "name": "virt-launcher-story14-consumer-9af95c2d-l2wnh",
+                  "uid": "d1013ef9-3b41-4a88-b0af-0e5d27a31d8b"
+                },
+                "status": {
+                  "conditions": [
+                    {
+                      "lastProbeTime": "2026-11-13T16:21:44Z",
+                      "lastTransitionTime": "2026-11-13T16:21:44Z",
+                      "message": "the virtual machine is not paused",
+                      "reason": "NotPaused",
+                      "status": "True",
+                      "type": "kubevirt.io/virtual-machine-unpaused"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": "2026-11-13T16:21:53Z",
+                      "observedGeneration": 2,
+                      "status": "True",
+                      "type": "PodReadyToStartContainers"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": "2026-11-13T16:21:53Z",
+                      "observedGeneration": 2,
+                      "status": "True",
+                      "type": "Initialized"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": "2026-11-13T16:21:54Z",
+                      "observedGeneration": 2,
+                      "status": "True",
+                      "type": "Ready"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": "2026-11-13T16:21:54Z",
+                      "observedGeneration": 2,
+                      "status": "True",
+                      "type": "ContainersReady"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": "2026-11-13T16:21:44Z",
+                      "observedGeneration": 2,
+                      "status": "True",
+                      "type": "PodScheduled"
+                    }
+                  ],
+                  "containerStatuses": [
+                    {
+                      "allocatedResources": {
+                        "cpu": "200m",
+                        "devices.kubevirt.io/kvm": "1",
+                        "ephemeral-storage": "50M",
+                        "memory": "788Mi"
+                      },
+                      "containerID": "cri-o://5686ea77a1c8418362ebd27f5ea36d1530cf9bf5dd0e29831cc7ca3f8ea42957",
+                      "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                      "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                      "lastState": {},
+                      "name": "compute",
+                      "ready": true,
+                      "resources": {
+                        "limits": {
+                          "devices.kubevirt.io/kvm": "1"
+                        },
+                        "requests": {
+                          "cpu": "200m",
+                          "devices.kubevirt.io/kvm": "1",
+                          "ephemeral-storage": "50M",
+                          "memory": "788Mi"
+                        }
+                      },
+                      "restartCount": 0,
+                      "started": true,
+                      "state": {
+                        "running": {
+                          "startedAt": "2026-11-13T16:21:54Z"
+                        }
+                      },
+                      "user": {
+                        "linux": {
+                          "gid": 107,
+                          "supplementalGroups": [
+                            107,
+                            36
+                          ],
+                          "uid": 107
+                        }
+                      },
+                      "volumeMounts": [
+                        {
+                          "mountPath": "/var/run/kubevirt-private",
+                          "name": "private"
+                        },
+                        {
+                          "mountPath": "/var/run/kubevirt",
+                          "name": "public"
+                        },
+                        {
+                          "mountPath": "/var/run/kubevirt-ephemeral-disks",
+                          "name": "ephemeral-disks"
+                        },
+                        {
+                          "mountPath": "/var/run/libvirt",
+                          "name": "libvirt-runtime"
+                        },
+                        {
+                          "mountPath": "/var/run/kubevirt/sockets",
+                          "name": "sockets"
+                        },
+                        {
+                          "mountPath": "/var/run/kubevirt/container-disks",
+                          "name": "container-disks"
+                        },
+                        {
+                          "mountPath": "/var/run/kubevirt/hotplug-disks",
+                          "name": "hotplug-disks"
+                        }
+                      ]
+                    }
+                  ],
+                  "hostIP": "10.9.53.19",
+                  "hostIPs": [
+                    {
+                      "ip": "10.9.53.19"
+                    }
+                  ],
+                  "initContainerStatuses": [
+                    {
+                      "allocatedResources": {
+                        "cpu": "5m",
+                        "memory": "35M"
+                      },
+                      "containerID": "cri-o://458847c6b876106f67826c115e4c8ce82e63285e2d8dfd41ba5da70e485f7e76",
+                      "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                      "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                      "lastState": {},
+                      "name": "guest-console-log",
+                      "ready": true,
+                      "resources": {
+                        "limits": {
+                          "cpu": "15m",
+                          "memory": "60M"
+                        },
+                        "requests": {
+                          "cpu": "5m",
+                          "memory": "35M"
+                        }
+                      },
+                      "restartCount": 0,
+                      "started": true,
+                      "state": {
+                        "running": {
+                          "startedAt": "2026-11-13T16:21:52Z"
+                        }
+                      },
+                      "user": {
+                        "linux": {
+                          "gid": 107,
+                          "supplementalGroups": [
+                            107,
+                            36
+                          ],
+                          "uid": 107
+                        }
+                      },
+                      "volumeMounts": [
+                        {
+                          "mountPath": "/var/run/kubevirt-private",
+                          "name": "private",
+                          "readOnly": true,
+                          "recursiveReadOnly": "Disabled"
+                        }
+                      ]
+                    }
+                  ],
+                  "observedGeneration": 2,
+                  "phase": "Running",
+                  "podIP": "10.132.2.20",
+                  "podIPs": [
+                    {
+                      "ip": "10.132.2.20"
+                    }
+                  ],
+                  "qosClass": "Burstable",
+                  "startTime": "2026-11-13T16:21:44Z"
+                },
+                "generation": 2,
+                "runStrategy": null
+              },
+              "vmiRemoved": true,
+              "launcherRemoved": true
+            }
+          },
+          {
+            "claim": "story113-review-mixed-pod",
+            "schemaVersion": 3,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story113-review-mixed-pod",
+              "uid": "a8fc218a-b528-4ab1-b82e-39d86d6997ee"
+            },
+            "attemptWorker": {
+              "namespace": "bootc-volume-upload",
+              "name": "worker-4540b6b4d6b4182f70d637af3150a5c781b5ac51",
+              "uid": "b5259877-288e-45c3-b733-0b0d2d59580c"
+            },
+            "result": {
+              "appliance": {
+                "invocationId": "a0a48442-150c-48c1-8c7c-dd86ea9b5c1e",
+                "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+                "verifier": {
+                  "namespace": "bootc-volume-upload",
+                  "name": "verifier-4540b6b4d6b4182f70d637af3150a5c781b5ac51",
+                  "uid": "2f7f3e92-3099-46a1-931c-5ec9ae145abb"
+                },
+                "scratchUid": "7667b44e-203f-4891-83f2-35f2c4a09fe6",
+                "converterExitCode": 0,
+                "verifierExitCode": 0,
+                "bytes": 10737418240,
+                "sha256": "3dbd6f4fcd9e1be25c5be14de757646bebacd2afb358d6d4820bcc798b49b900",
+                "plannedBytes": 10737418240,
+                "outputBytes": 21474836480,
+                "writersStoppedAt": "2026-11-13T16:21:31Z"
+              },
+              "attemptSequence": 1,
+              "workerUid": "b5259877-288e-45c3-b733-0b0d2d59580c",
+              "sourceUid": "b2b9902c-b983-45cd-992c-715884c9ffc5",
+              "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+              "primeUid": "44a68a77-df60-45b3-a08a-72f3a2b01439",
+              "pv": {
+                "name": "pvc-44a68a77-df60-45b3-a08a-72f3a2b01439",
+                "uid": "95d69c8e-4086-48bf-91af-3c45c8fcbfa1"
+              },
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "observedAt": "2026-11-13T16:29:33Z"
+            },
+            "consumer": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "2c50c310-191a-4bad-aa10-23f964fcd31e",
+              "vmiUid": "068a2b1d-7399-4b31-9eef-99f68abe4508",
+              "pvcUid": "a8fc218a-b528-4ab1-b82e-39d86d6997ee",
+              "pvUid": "95d69c8e-4086-48bf-91af-3c45c8fcbfa1",
+              "proof": "serial reached Multi-User System"
+            },
+            "cessationAuditPassed": true,
+            "shutdownProof": {
+              "vm": {
+                "identity": {
+                  "namespace": "bootc-volume-upload-test",
+                  "name": "story14-consumer-db5db3f1",
+                  "uid": "2c50c310-191a-4bad-aa10-23f964fcd31e"
+                },
+                "status": {
+                  "conditions": [
+                    {
+                      "lastProbeTime": "2026-11-13T16:30:35Z",
+                      "lastTransitionTime": "2026-11-13T16:30:35Z",
+                      "message": "virt-launcher pod is terminating",
+                      "reason": "PodTerminating",
+                      "status": "False",
+                      "type": "Ready"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": null,
+                      "message": "cannot migrate VMI: PVC story113-review-mixed-pod is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                      "reason": "DisksNotLiveMigratable",
+                      "status": "False",
+                      "type": "LiveMigratable"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": null,
+                      "status": "True",
+                      "type": "StorageLiveMigratable"
+                    }
+                  ],
+                  "created": true,
+                  "desiredGeneration": 2,
+                  "observedGeneration": 2,
+                  "printableStatus": "Stopped",
+                  "runStrategy": "Halted",
+                  "volumeSnapshotStatuses": [
+                    {
+                      "enabled": true,
+                      "name": "root"
+                    }
+                  ]
+                },
+                "generation": 2,
+                "runStrategy": "Halted"
+              },
+              "vmi": {
+                "identity": {
+                  "namespace": "bootc-volume-upload-test",
+                  "name": "story14-consumer-db5db3f1",
+                  "uid": "068a2b1d-7399-4b31-9eef-99f68abe4508"
+                },
+                "status": {
+                  "activePods": {
+                    "4950d4dc-c93e-4cfa-bdea-b7b6c2107dfd": "dl380g9-9.etl7.ocp.rht-labs.com"
+                  },
+                  "conditions": [
+                    {
+                      "lastProbeTime": "2026-11-13T16:30:35Z",
+                      "lastTransitionTime": "2026-11-13T16:30:35Z",
+                      "message": "virt-launcher pod is terminating",
+                      "reason": "PodTerminating",
+                      "status": "False",
+                      "type": "Ready"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": null,
+                      "message": "cannot migrate VMI: PVC story113-review-mixed-pod is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)",
+                      "reason": "DisksNotLiveMigratable",
+                      "status": "False",
+                      "type": "LiveMigratable"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": null,
+                      "status": "True",
+                      "type": "StorageLiveMigratable"
+                    }
+                  ],
+                  "currentCPUTopology": {
+                    "cores": 2
+                  },
+                  "guestOSInfo": {},
+                  "launcherContainerImageVersion": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                  "machine": {
+                    "type": "pc-q35-rhel9.8.0"
+                  },
+                  "memory": {
+                    "guestAtBoot": "2Gi",
+                    "guestCurrent": "2Gi",
+                    "guestRequested": "2Gi"
+                  },
+                  "migrationMethod": "BlockMigration",
+                  "migrationTransport": "Unix",
+                  "nodeName": "dl380g9-9.etl7.ocp.rht-labs.com",
+                  "phase": "Succeeded",
+                  "phaseTransitionTimestamps": [
+                    {
+                      "phase": "Pending",
+                      "phaseTransitionTimestamp": "2026-11-13T16:29:38Z"
+                    },
+                    {
+                      "phase": "Scheduling",
+                      "phaseTransitionTimestamp": "2026-11-13T16:29:38Z"
+                    },
+                    {
+                      "phase": "Scheduled",
+                      "phaseTransitionTimestamp": "2026-11-13T16:29:54Z"
+                    },
+                    {
+                      "phase": "Running",
+                      "phaseTransitionTimestamp": "2026-11-13T16:29:56Z"
+                    },
+                    {
+                      "phase": "Succeeded",
+                      "phaseTransitionTimestamp": "2026-11-13T16:30:38Z"
+                    }
+                  ],
+                  "qosClass": "Burstable",
+                  "runtimeUser": 107,
+                  "selinuxContext": "system_u:object_r:container_file_t:s0:c345,c942",
+                  "virtualMachineRevisionName": "revision-start-vm-2c50c310-191a-4bad-aa10-23f964fcd31e-1",
+                  "volumeStatus": [
+                    {
+                      "name": "root",
+                      "persistentVolumeClaimInfo": {
+                        "accessModes": [
+                          "ReadWriteOnce"
+                        ],
+                        "capacity": {
+                          "storage": "20Gi"
+                        },
+                        "claimName": "story113-review-mixed-pod",
+                        "filesystemOverhead": "0",
+                        "requests": {
+                          "storage": "20Gi"
+                        },
+                        "volumeMode": "Block"
+                      },
+                      "target": "vda"
+                    }
+                  ]
+                },
+                "generation": 10,
+                "runStrategy": null
+              },
+              "launcher": {
+                "identity": {
+                  "namespace": "bootc-volume-upload-test",
+                  "name": "virt-launcher-story14-consumer-db5db3f1-n7tkt",
+                  "uid": "4950d4dc-c93e-4cfa-bdea-b7b6c2107dfd"
+                },
+                "status": {
+                  "conditions": [
+                    {
+                      "lastProbeTime": "2026-11-13T16:29:38Z",
+                      "lastTransitionTime": "2026-11-13T16:29:38Z",
+                      "message": "the virtual machine is not paused",
+                      "reason": "NotPaused",
+                      "status": "True",
+                      "type": "kubevirt.io/virtual-machine-unpaused"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": "2026-11-13T16:30:48Z",
+                      "observedGeneration": 2,
+                      "status": "False",
+                      "type": "PodReadyToStartContainers"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": "2026-11-13T16:29:53Z",
+                      "observedGeneration": 2,
+                      "reason": "PodCompleted",
+                      "status": "True",
+                      "type": "Initialized"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": "2026-11-13T16:30:48Z",
+                      "observedGeneration": 2,
+                      "reason": "PodCompleted",
+                      "status": "False",
+                      "type": "Ready"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": "2026-11-13T16:30:48Z",
+                      "observedGeneration": 2,
+                      "reason": "PodCompleted",
+                      "status": "False",
+                      "type": "ContainersReady"
+                    },
+                    {
+                      "lastProbeTime": null,
+                      "lastTransitionTime": "2026-11-13T16:29:38Z",
+                      "observedGeneration": 2,
+                      "status": "True",
+                      "type": "PodScheduled"
+                    }
+                  ],
+                  "containerStatuses": [
+                    {
+                      "allocatedResources": {
+                        "cpu": "200m",
+                        "devices.kubevirt.io/kvm": "1",
+                        "ephemeral-storage": "50M",
+                        "memory": "788Mi"
+                      },
+                      "containerID": "cri-o://717dc4355265f7e9d060c72bf56171f54f9caa6a5f2c0912df4b1e674904251b",
+                      "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                      "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                      "lastState": {},
+                      "name": "compute",
+                      "ready": false,
+                      "resources": {
+                        "limits": {
+                          "devices.kubevirt.io/kvm": "1"
+                        },
+                        "requests": {
+                          "cpu": "200m",
+                          "devices.kubevirt.io/kvm": "1",
+                          "ephemeral-storage": "50M",
+                          "memory": "788Mi"
+                        }
+                      },
+                      "restartCount": 0,
+                      "started": false,
+                      "state": {
+                        "terminated": {
+                          "containerID": "cri-o://717dc4355265f7e9d060c72bf56171f54f9caa6a5f2c0912df4b1e674904251b",
+                          "exitCode": 0,
+                          "finishedAt": "2026-11-13T16:30:46Z",
+                          "reason": "Completed",
+                          "startedAt": "2026-11-13T16:29:53Z"
+                        }
+                      },
+                      "user": {
+                        "linux": {
+                          "gid": 107,
+                          "supplementalGroups": [
+                            107,
+                            36
+                          ],
+                          "uid": 107
+                        }
+                      },
+                      "volumeMounts": [
+                        {
+                          "mountPath": "/var/run/kubevirt-private",
+                          "name": "private"
+                        },
+                        {
+                          "mountPath": "/var/run/kubevirt",
+                          "name": "public"
+                        },
+                        {
+                          "mountPath": "/var/run/kubevirt-ephemeral-disks",
+                          "name": "ephemeral-disks"
+                        },
+                        {
+                          "mountPath": "/var/run/libvirt",
+                          "name": "libvirt-runtime"
+                        },
+                        {
+                          "mountPath": "/var/run/kubevirt/sockets",
+                          "name": "sockets"
+                        },
+                        {
+                          "mountPath": "/var/run/kubevirt/container-disks",
+                          "name": "container-disks"
+                        },
+                        {
+                          "mountPath": "/var/run/kubevirt/hotplug-disks",
+                          "name": "hotplug-disks"
+                        }
+                      ]
+                    }
+                  ],
+                  "hostIP": "10.9.53.19",
+                  "hostIPs": [
+                    {
+                      "ip": "10.9.53.19"
+                    }
+                  ],
+                  "initContainerStatuses": [
+                    {
+                      "allocatedResources": {
+                        "cpu": "5m",
+                        "memory": "35M"
+                      },
+                      "containerID": "cri-o://75ba1c6cc4b6ff783118c599b873a80ef0b3c198bdc88de9d546fb169501b09f",
+                      "image": "quay.io/akalenyu/virt-launcher:test-symlink-v2",
+                      "imageID": "quay.io/akalenyu/virt-launcher@sha256:a2bf374df605753c0b57f85c4669dd20e96218c595e9f16549458b66d2b836da",
+                      "lastState": {},
+                      "name": "guest-console-log",
+                      "ready": false,
+                      "resources": {
+                        "limits": {
+                          "cpu": "15m",
+                          "memory": "60M"
+                        },
+                        "requests": {
+                          "cpu": "5m",
+                          "memory": "35M"
+                        }
+                      },
+                      "restartCount": 0,
+                      "started": false,
+                      "state": {
+                        "terminated": {
+                          "containerID": "cri-o://75ba1c6cc4b6ff783118c599b873a80ef0b3c198bdc88de9d546fb169501b09f",
+                          "exitCode": 0,
+                          "finishedAt": "2026-11-13T16:30:47Z",
+                          "reason": "Completed",
+                          "startedAt": "2026-11-13T16:29:52Z"
+                        }
+                      },
+                      "user": {
+                        "linux": {
+                          "gid": 107,
+                          "supplementalGroups": [
+                            107,
+                            36
+                          ],
+                          "uid": 107
+                        }
+                      },
+                      "volumeMounts": [
+                        {
+                          "mountPath": "/var/run/kubevirt-private",
+                          "name": "private",
+                          "readOnly": true,
+                          "recursiveReadOnly": "Disabled"
+                        }
+                      ]
+                    }
+                  ],
+                  "observedGeneration": 2,
+                  "phase": "Succeeded",
+                  "podIP": "10.132.2.22",
+                  "podIPs": [
+                    {
+                      "ip": "10.132.2.22"
+                    }
+                  ],
+                  "qosClass": "Burstable",
+                  "startTime": "2026-11-13T16:29:38Z"
+                },
+                "generation": 2,
+                "runStrategy": null
+              },
+              "vmiRemoved": false,
+              "launcherRemoved": false
+            }
+          }
+        ],
+        "adoptionResult": {
+          "passed": true,
+          "mixedRuntimeVersions": [
+            2,
+            3
+          ],
+          "claims": [
+            "story113-review-mixed-vm",
+            "story113-review-mixed-pod",
+            "story113-mixed-vm-1",
+            "story113-mixed-appliance-1",
+            "story113-review-1112-block-immediate"
+          ],
+          "proof": "frozen runtime identities across mode change and uninstall/reinstall; subsequent completion remains required"
+        },
+        "adoptionCommands": [
+          {
+            "command": [
+              "helm",
+              "--kube-context",
+              "etl7",
+              "upgrade",
+              "--install",
+              "story14",
+              "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+              "--namespace",
+              "bootc-volume-upload",
+              "-f",
+              "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/adoption/changed-mode-values.json",
+              "--wait",
+              "--timeout",
+              "180s"
+            ],
+            "exit": 0
+          },
+          {
+            "command": [
+              "helm",
+              "--kube-context",
+              "etl7",
+              "uninstall",
+              "story14",
+              "--namespace",
+              "bootc-volume-upload",
+              "--wait",
+              "--timeout",
+              "180s"
+            ],
+            "exit": 0
+          },
+          {
+            "command": [
+              "helm",
+              "--kube-context",
+              "etl7",
+              "upgrade",
+              "--install",
+              "story14",
+              "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+              "--namespace",
+              "bootc-volume-upload",
+              "-f",
+              "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/adoption/reinstall-values.json",
+              "--wait",
+              "--timeout",
+              "180s"
+            ],
+            "exit": 0
+          },
+          {
+            "command": [
+              "helm",
+              "--kube-context",
+              "etl7",
+              "upgrade",
+              "--install",
+              "story14",
+              "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+              "--namespace",
+              "bootc-volume-upload",
+              "-f",
+              "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/adoption/restored-values.json",
+              "--wait",
+              "--timeout",
+              "180s"
+            ],
+            "exit": 0
+          }
+        ],
+        "restoration": {
+          "exactValuesMatch": true,
+          "mode": "appliance",
+          "leader": "story14-bootc-659bddc49b-85kxn",
+          "leaderUID": "62643300-75d3-42f0-b5da-0b63e459bb50",
+          "leaseUID": "61956b0f-689d-43a2-b8ef-5c4bc7db5efa"
+        },
+        "boundary": "No production code changed or images republished during resumed verification; all interrupted/failed attempts remain recorded."
+      },
+      "commands": [
+        {
+          "command": [
+            "helm",
+            "--kube-context",
+            "etl7",
+            "upgrade",
+            "--install",
+            "story14",
+            "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+            "-n",
+            "bootc-volume-upload",
+            "-f",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/legacy-values.json",
+            "--wait",
+            "--timeout",
+            "180s"
+          ],
+          "exit": 0,
+          "start": 1794585651.3650074,
+          "end": 1794585689.7062576
+        },
+        {
+          "command": [
+            "python3",
+            "/home/rspazzol/git/bootc-volume-populator/test/prototype/story14/request.py",
+            "--name",
+            "story113-review-mixed-vm",
+            "--credential",
+            "explicit"
+          ],
+          "exit": 0,
+          "start": 1794585721.859505,
+          "end": 1794585722.6758735
+        },
+        {
+          "command": [
+            "helm",
+            "--kube-context",
+            "etl7",
+            "upgrade",
+            "--install",
+            "story14",
+            "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+            "-n",
+            "bootc-volume-upload",
+            "-f",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/appliance-values.json",
+            "--wait",
+            "--timeout",
+            "180s"
+          ],
+          "exit": 0,
+          "start": 1794585778.2813687,
+          "end": 1794585817.080624
+        },
+        {
+          "command": [
+            "python3",
+            "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/adopt.py",
+            "--claim",
+            "story113-review-mixed-vm",
+            "--claim",
+            "story113-review-mixed-pod",
+            "--claim",
+            "story113-mixed-vm-1",
+            "--claim",
+            "story113-mixed-appliance-1",
+            "--claim",
+            "story113-review-1112-block-immediate",
+            "--values",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/appliance-values.json",
+            "--legacy-values",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/legacy-values.json",
+            "--evidence",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/adoption"
+          ],
+          "exit": 0,
+          "start": 1794585909.5297592,
+          "end": 1794586044.2777822
+        },
+        {
+          "command": [
+            "python3",
+            "/home/rspazzol/git/bootc-volume-populator/test/prototype/story14/observe.py",
+            "--name",
+            "story113-review-mixed-vm",
+            "--evidence-dir",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/legacy-population"
+          ],
+          "exit": 0,
+          "start": 1794586044.2781227,
+          "end": 1794586902.3395789
+        },
+        {
+          "command": [
+            "python3",
+            "/home/rspazzol/git/bootc-volume-populator/test/prototype/story14/consumer.py",
+            "--claim",
+            "story113-review-mixed-vm",
+            "--evidence-dir",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/legacy-consumer"
+          ],
+          "exit": 0,
+          "start": 1794586902.340044,
+          "end": 1794587366.4942436
+        },
+        {
+          "command": [
+            "python3",
+            "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/consumer.py",
+            "--claim",
+            "story113-review-mixed-pod",
+            "--evidence-dir",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/appliance/consumer"
+          ],
+          "exit": 0,
+          "start": 1794587376.4984713,
+          "end": 1794587449.1846564
+        },
+        {
+          "command": [
+            "helm",
+            "--kube-context",
+            "etl7",
+            "upgrade",
+            "--install",
+            "story14",
+            "/home/rspazzol/git/bootc-volume-populator/charts/bootc-volume-populator",
+            "-n",
+            "bootc-volume-upload",
+            "-f",
+            "/home/rspazzol/git/bootc-volume-populator/bin/story113-resume/coexistence/appliance-values.json",
+            "--wait",
+            "--timeout",
+            "180s"
+          ],
+          "exit": 0,
+          "start": 1794587449.1852694,
+          "end": 1794587456.4658246
+        }
+      ],
+      "restoration": {
+        "passed": true,
+        "valuesMatch": true,
+        "leaderMode": "appliance"
+      }
+    },
+    "resumptionWrapperExits": [
+      {
+        "command": "python3 docs/story-1.13-resume-evidence/inspect-retained.py",
+        "exit": 0,
+        "note": "Executed under initial name inspect.py; renamed to avoid stdlib shadowing"
+      },
+      {
+        "command": "python3 docs/story-1.13-resume-evidence/complete-matrix.py > docs/story-1.13-resume-evidence/complete-matrix.log 2>&1",
+        "exit": 1,
+        "note": "stdlib import collision before conversion creation"
+      },
+      {
+        "command": "python3 docs/story-1.13-resume-evidence/recover-consumers.py > docs/story-1.13-resume-evidence/recover-consumers.log 2>&1",
+        "exit": 1,
+        "note": "same import collision"
+      },
+      {
+        "command": "python3 docs/story-1.13-resume-evidence/recover-consumers.py > docs/story-1.13-resume-evidence/recover-consumers-resumed.log 2>&1",
+        "exit": 0
+      },
+      {
+        "command": "python3 docs/story-1.13-resume-evidence/complete-matrix.py > docs/story-1.13-resume-evidence/complete-matrix-resumed.log 2>&1",
+        "exit": 0
+      },
+      {
+        "command": "python3 docs/story-1.13-resume-evidence/watch-adopted.py > docs/story-1.13-resume-evidence/watch-adopted.log 2>&1",
+        "exit": 0
+      },
+      {
+        "command": "python3 docs/story-1.13-resume-evidence/coexistence.py > docs/story-1.13-resume-evidence/coexistence.log 2>&1",
+        "exit": 0
+      }
+    ],
+    "finalStatus": "built; uncommitted; awaiting user review and commit"
+  },
+  "walkthroughImprovement": {
+    "date": "2026-11-14",
+    "scope": "Optional KubeVirt VMI inspection for appliance volume exclusivity when APIs are absent",
+    "status": "Source improvement locally verified; updated controller deployment and target acceptance not performed",
+    "runtimeArtifactBoundary": "Existing final-3 image and live acceptance evidence predate this controller source change; no new image deployment or operator-free cluster acceptance claimed",
+    "remainingPlatformDependency": "Externally supplied devices.kubevirt.io/kvm resource remains required",
+    "tests": [
+      {
+        "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache GOFLAGS=-p=1 go test -race ./internal/provider -run 'TestApplianceOptionalKubeVirtExclusivity|TestApplianceDetectsKubeVirtInstalledAfterAbsentCheck' -count=1",
+        "exit": 0,
+        "coverage": "14 table cases plus late-installation regression"
+      },
+      {
+        "command": "GOTOOLCHAIN=go1.27.3 GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache GOFLAGS=-p=1 timeout 1800 make test fmt-check vet lint generate-check build helm-check",
+        "exit": 0,
+        "log": "bin/story113-optional-kubevirt-local.log",
+        "coverage": "Complete Go race and Python suites, formatting, vet/lint, generation consistency, build, Helm lint/render"
+      }
+    ],
+    "setupFailures": [
+      "Initial invocation inherited GOTOOLCHAIN=local (Go1.26.10), below pinned1.27.3",
+      "Toolchain download initially used read-only module cache; redirected GOMODCACHE",
+      "Verification initially used read-only GOPATH sumdb; redirected GOPATH; final pinned-toolchain run passed"
+    ],
+    "recordedAt": "2026-11-14T12:23:25.747320+00:00"
+  }
+}

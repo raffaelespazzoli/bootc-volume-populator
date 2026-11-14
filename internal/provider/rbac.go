@@ -8,7 +8,8 @@ package provider
 // +kubebuilder:rbac:groups=storage.k8s.io,resources=storageclasses,verbs=get;list;watch
 // +kubebuilder:rbac:groups=bootc-volume-populator.redhat-cop.com,resources=bootcimages,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=pods;persistentvolumeclaims,verbs=create;delete,namespace=controller-namespace
-// +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch;create;update,namespace=controller-namespace
+// +kubebuilder:rbac:groups="",resources=pods,verbs=update,namespace=controller-namespace
+// +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch;create;update;delete,namespace=controller-namespace
 // +kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;create;update,namespace=controller-namespace
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;create;delete,namespace=controller-namespace
 // +kubebuilder:rbac:groups=kubevirt.io,resources=virtualmachines,verbs=get;list;watch;create;update;delete,namespace=controller-namespace
