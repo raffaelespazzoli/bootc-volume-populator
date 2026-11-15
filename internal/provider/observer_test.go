@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	goruntime "runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -46,6 +47,7 @@ func TestRelatedResourceMapping(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.Prime.PV = &state.PVIdentity{Name: "pv", UID: "pv-uid"}
+	r.Retry = &state.Retry{Version: 1, ResetImage: "registry.test/reset@sha256:" + strings.Repeat("a", 64), ServiceAccount: "worker"}
 	data, _ := json.Marshal(r)
 	cm.Data["request.json"] = string(data)
 	scheme := runtime.NewScheme()
@@ -53,7 +55,7 @@ func TestRelatedResourceMapping(t *testing.T) {
 	reader := crfake.NewClientBuilder().WithScheme(scheme).WithObjects(cm).WithIndex(&corev1.ConfigMap{}, relatedResourceIndex, p.relatedResources).Build()
 	mapper := p.mapResource(reader)
 	expected := reconcile.Request{NamespacedName: types.NamespacedName{Namespace: cm.Namespace, Name: cm.Name}}
-	for _, obj := range []client.Object{params.Pvc, params.PvcPrime, pod, &corev1.PersistentVolume{ObjectMeta: metav1.ObjectMeta{Name: "pv"}}, &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "control", Name: r.Attempt.Scratch.Name}}} {
+	for _, obj := range []client.Object{params.Pvc, params.PvcPrime, pod, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: p.Store.Namespace, Name: state.Name("reset", p.Store.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)}}, &corev1.PersistentVolume{ObjectMeta: metav1.ObjectMeta{Name: "pv"}}, &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "control", Name: r.Attempt.Scratch.Name}}} {
 		actual := mapper(context.Background(), obj)
 		if len(actual) != 1 || actual[0] != expected {
 			t.Fatalf("mapping %T %s: %v", obj, obj.GetName(), actual)

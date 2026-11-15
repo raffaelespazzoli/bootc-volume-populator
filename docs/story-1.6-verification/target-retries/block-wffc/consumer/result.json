@@ -1,0 +1,10 @@
+{
+  "booted": true,
+  "architecture": "amd64",
+  "firmware": "BIOS",
+  "vmUid": "fd63bb05-61c9-416e-b4de-9e9b2552f224",
+  "vmiUid": "68b68240-ae76-4736-9c49-30f1b6b342f4",
+  "pvcUid": "a91ce73e-85b2-4063-a410-1993c62f3b5f",
+  "pvUid": "e1963e4e-2983-4539-b90d-366750d2cdb5",
+  "proof": "serial reached Multi-User System"
+}

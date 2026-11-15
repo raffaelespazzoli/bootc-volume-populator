@@ -1,0 +1,174 @@
+{
+  "retry": {
+    "version": 1,
+    "resetImage": "localhost:5001/reset@sha256:62648214a5f182c75c62c5d1fc7c1416eaae36162bb6551469a3acca9cac9b50",
+    "serviceAccount": "fixture-bootc-worker",
+    "previous": {
+      "schemaVersion": 1,
+      "attempt": {
+        "invocation": {
+          "image": "localhost:5001/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+          "serviceAccount": "fixture-bootc-worker",
+          "storageClass": "bootc-fixture-csi",
+          "insecureRegistry": true
+        },
+        "sequence": 4,
+        "ordinal": 4,
+        "state": "failed",
+        "startedAt": "2026-11-15T00:27:15.701789045Z"
+      },
+      "observation": {
+        "source": {
+          "state": "present",
+          "namespace": "bootc-fixture-tenant",
+          "name": "retry-c4af6f35e6af",
+          "uid": "5e96cd87-c256-4659-a3df-30caf659e7f7",
+          "image": "10.89.0.3:5999/fixture:v1",
+          "pullSecretName": null
+        },
+        "selection": {
+          "mode": "anonymous",
+          "defaultSecretName": null
+        },
+        "credential": {
+          "state": "anonymous"
+        },
+        "observedAt": "2026-11-15T00:27:16Z"
+      },
+      "failure": {
+        "stage": "preflight",
+        "reason": "RegistryUnavailable",
+        "retryClass": "transient",
+        "observedAt": "2026-11-15T00:27:16.702006923Z"
+      },
+      "cleanup": {
+        "worker": "complete",
+        "credentials": "not-created",
+        "scratch": "complete",
+        "prime": "retained",
+        "finalizer": "retained"
+      }
+    },
+    "correction": {
+      "source": {
+        "state": "present",
+        "namespace": "bootc-fixture-tenant",
+        "name": "retry-c4af6f35e6af",
+        "uid": "5e96cd87-c256-4659-a3df-30caf659e7f7",
+        "image": "10.89.0.3:5000/fixture:v1",
+        "pullSecretName": null
+      },
+      "selection": {
+        "mode": "anonymous",
+        "defaultSecretName": null
+      },
+      "credential": {
+        "state": "anonymous"
+      },
+      "observedAt": "2026-11-15T00:29:22Z"
+    }
+  },
+  "schemaVersion": 1,
+  "installationId": "6e4e161c-85f8-45ad-a001-fd92860af697",
+  "request": {
+    "namespace": "bootc-fixture-tenant",
+    "name": "retry-c4af6f35e6af",
+    "uid": "d07e2fa5-c01c-4448-82fb-5486b8545136"
+  },
+  "prime": {
+    "namespace": "bootc-fixture-system",
+    "name": "prime-d07e2fa5-c01c-4448-82fb-5486b8545136",
+    "uid": "1707086e-bf57-4c43-99bb-04fe0a0de600",
+    "pv": {
+      "name": "pvc-1707086e-bf57-4c43-99bb-04fe0a0de600",
+      "uid": "4c0b9453-9324-4543-bef3-9d1aa6efc60b"
+    }
+  },
+  "revision": 20,
+  "phase": "succeeded",
+  "stage": "complete",
+  "reason": "Succeeded",
+  "cycle": {
+    "number": 2,
+    "attemptsStarted": 1,
+    "retryLimit": 0,
+    "terminal": true
+  },
+  "nextAttemptSequence": 6,
+  "input": {
+    "source": {
+      "namespace": "bootc-fixture-tenant",
+      "name": "retry-c4af6f35e6af",
+      "uid": "5e96cd87-c256-4659-a3df-30caf659e7f7"
+    },
+    "image": "10.89.0.3:5000/fixture:v1",
+    "resolvedDigest": "10.89.0.3:5000/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+    "credential": {
+      "mode": "anonymous"
+    }
+  },
+  "attempt": {
+    "writersStoppedAt": "2026-11-15T00:30:10Z",
+    "invocation": {
+      "image": "localhost:5001/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+      "serviceAccount": "fixture-bootc-worker",
+      "storageClass": "bootc-fixture-csi",
+      "insecureRegistry": true
+    },
+    "sequence": 5,
+    "ordinal": 1,
+    "state": "verified",
+    "startedAt": "2026-11-15T00:29:22.593639953Z",
+    "worker": {
+      "namespace": "bootc-fixture-system",
+      "name": "worker-183cf1a6990e52ba380db7eda11562192a6c3cc4",
+      "uid": "724e4f2c-5a96-44f1-a8ea-390ee78045ec"
+    },
+    "scratch": {
+      "namespace": "bootc-fixture-system",
+      "name": "scratch-183cf1a6990e52ba380db7eda11562192a6c3cc4",
+      "uid": "0043495f-dcc6-41ec-8aeb-2a7fd04b70fe"
+    }
+  },
+  "result": {
+    "attemptSequence": 5,
+    "workerUid": "724e4f2c-5a96-44f1-a8ea-390ee78045ec",
+    "sourceUid": "5e96cd87-c256-4659-a3df-30caf659e7f7",
+    "resolvedDigest": "10.89.0.3:5000/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+    "primeUid": "1707086e-bf57-4c43-99bb-04fe0a0de600",
+    "pv": {
+      "name": "pvc-1707086e-bf57-4c43-99bb-04fe0a0de600",
+      "uid": "4c0b9453-9324-4543-bef3-9d1aa6efc60b"
+    },
+    "verified": true,
+    "outcome": "succeeded",
+    "stage": "verifying",
+    "category": "Success",
+    "observedAt": "2026-11-15T00:30:06Z"
+  },
+  "cleanup": {
+    "worker": "complete",
+    "credentials": "not-created",
+    "scratch": "pending",
+    "prime": "pending",
+    "finalizer": "pending"
+  },
+  "inputObservation": {
+    "source": {
+      "state": "present",
+      "namespace": "bootc-fixture-tenant",
+      "name": "retry-c4af6f35e6af",
+      "uid": "5e96cd87-c256-4659-a3df-30caf659e7f7",
+      "image": "10.89.0.3:5000/fixture:v1",
+      "pullSecretName": null
+    },
+    "selection": {
+      "mode": "anonymous",
+      "defaultSecretName": null
+    },
+    "credential": {
+      "state": "anonymous"
+    },
+    "observedAt": "2026-11-15T00:29:23Z"
+  }
+}

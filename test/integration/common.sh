@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-state_dir=${BOOTC_FIXTURE_STATE_DIR:-/tmp/bootc-fixture-tracer}
+source hack/dev-env.sh
+state_dir=$BOOTC_FIXTURE_STATE_DIR
 export KUBECONFIG="$state_dir/kubeconfig"
 export KIND_EXPERIMENTAL_PROVIDER=podman
 system=bootc-fixture-system
@@ -31,7 +32,10 @@ function deploy() {
 }
 function wait_annotation() {
  local name=$1 expected=$2
- for _ in $(seq 1 120); do
+ local timeout_seconds=${BOOTC_FIXTURE_WAIT_SECONDS:-240}
+ [[ "$timeout_seconds" =~ ^[0-9]+$ ]] && (( timeout_seconds >= 30 && timeout_seconds <= 1800 )) || { echo "Fixture wait must be 30–1800 seconds" >&2; return 1; }
+ local deadline=$((SECONDS + timeout_seconds))
+ while (( SECONDS < deadline )); do
   value=$(kubectl -n "$tenant" get pvc "$name" -o json | jq -r '.metadata.annotations["bootc-volume-populator.redhat-cop.com/phase"] // ""')
   [[ "$value" != "$expected" ]] || return 0
   if [[ "$expected" == succeeded && "$value" == failed ]]; then

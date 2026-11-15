@@ -1,0 +1,23 @@
+{
+  "apiVersion": "v1",
+  "data": {
+    "request.json": "{\"retry\":{\"version\":1,\"resetImage\":\"quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:ef697cc7352b0cf75eafe1d1406773bd06a6b8cc96f4e7d2ff12bbec507e2ffe\",\"serviceAccount\":\"story14-bootc-worker\"},\"schemaVersion\":2,\"installationId\":\"a7190a56-7ca1-48cd-8ed9-8a59d1936cb4\",\"request\":{\"namespace\":\"bootc-volume-upload-test\",\"name\":\"story15-s16final5-1114-disabled-admission\",\"uid\":\"4f52aa68-0b38-4c88-9183-0fd2b1e8a937\"},\"prime\":{\"namespace\":\"bootc-volume-upload\",\"name\":\"prime-4f52aa68-0b38-4c88-9183-0fd2b1e8a937\",\"uid\":\"0091d0c4-0557-4e6e-9a19-bc0f216d368a\"},\"revision\":3,\"phase\":\"failed\",\"stage\":\"provisioning\",\"reason\":\"UnsupportedConfiguration\",\"cycle\":{\"number\":1,\"attemptsStarted\":1,\"retryLimit\":0,\"terminal\":true},\"nextAttemptSequence\":2,\"attempt\":{\"vm\":{\"invocationId\":\"e9583b8f-faa0-4518-8daa-0eda47b8b35e\",\"invocation\":{\"storage\":{\"version\":1,\"failure\":{\"reason\":\"UnsupportedConfiguration\"}},\"applianceImage\":\"quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8\",\"builderImage\":\"quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c\",\"verifierImage\":\"quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b\",\"payloadSHA256\":\"372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c\",\"serviceAccount\":\"story14-bootc-worker\",\"storageClass\":\"ontap-san\",\"scratchBytes\":42949672960,\"outputBytes\":21474836480,\"artifactBytes\":10737418240,\"deadlineSeconds\":3600}},\"sequence\":1,\"ordinal\":1,\"state\":\"failed\",\"startedAt\":\"2026-11-15T02:52:46.275329063Z\"},\"failure\":{\"stage\":\"provisioning\",\"reason\":\"UnsupportedConfiguration\",\"retryClass\":\"user-action\",\"observedAt\":\"2026-11-15T02:52:46.514286773Z\"},\"cleanup\":{\"worker\":\"complete\",\"credentials\":\"not-created\",\"scratch\":\"not-created\",\"prime\":\"retained\",\"finalizer\":\"retained\"},\"inputObservation\":{\"source\":{\"state\":\"present\",\"namespace\":\"bootc-volume-upload-test\",\"name\":\"story15-s16final5-1114-disabled-admission\",\"uid\":\"236ec4d0-3309-4f60-9e8b-54fa371c5b24\",\"image\":\"quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606\",\"pullSecretName\":\"story14-source-auth\"},\"selection\":{\"mode\":\"explicit\",\"defaultSecretName\":\"story14-default-legacy-auth\"},\"credential\":{\"state\":\"present\",\"namespace\":\"bootc-volume-upload-test\",\"name\":\"story14-source-auth\",\"uid\":\"6a4f0fa9-3fe7-4f71-bdf8-7f17649c005b\",\"resourceVersion\":\"2512329936\",\"fingerprintKeyId\":\"22a7739e-63e0-483e-a969-980a3bb0f383\",\"fingerprintKeyCheck\":\"6f51fb095e09de242d0e2a88efb11c3f4852f83d9839df082a578fb451943424\",\"changeToken\":\"redacted-17\"},\"observedAt\":\"2026-11-15T02:52:46Z\"}}"
+  },
+  "kind": "ConfigMap",
+  "metadata": {
+    "annotations": {
+      "bootc-volume-populator.redhat-cop.com/request-name": "story15-s16final5-1114-disabled-admission",
+      "bootc-volume-populator.redhat-cop.com/request-namespace": "bootc-volume-upload-test"
+    },
+    "creationTimestamp": "2026-11-15T02:52:46Z",
+    "labels": {
+      "bootc-volume-populator.redhat-cop.com/component": "request-state",
+      "bootc-volume-populator.redhat-cop.com/installation-id": "a7190a56-7ca1-48cd-8ed9-8a59d1936cb4",
+      "bootc-volume-populator.redhat-cop.com/request-uid": "4f52aa68-0b38-4c88-9183-0fd2b1e8a937"
+    },
+    "name": "request-4da6e1d8b7c0eca3a6dc3ccccd0b60d2f987b818",
+    "namespace": "bootc-volume-upload",
+    "resourceVersion": "2525634919",
+    "uid": "77cc0c2a-5654-4310-9a87-7ec58d35c439"
+  }
+}

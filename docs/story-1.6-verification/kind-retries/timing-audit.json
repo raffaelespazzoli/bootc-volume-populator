@@ -1,0 +1,17 @@
+[
+  {
+    "attempt": 2,
+    "delaySeconds": 30.0,
+    "startAfterDeadlineSeconds": 134.385714
+  },
+  {
+    "attempt": 3,
+    "delaySeconds": 120.0,
+    "startAfterDeadlineSeconds": 2.450772
+  },
+  {
+    "attempt": 4,
+    "delaySeconds": 300.0,
+    "startAfterDeadlineSeconds": 2.399835
+  }
+]

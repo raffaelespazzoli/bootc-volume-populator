@@ -1,0 +1,23 @@
+{
+  "apiVersion": "v1",
+  "data": {
+    "request.json": "{\"retry\":{\"version\":1,\"resetImage\":\"localhost:5001/reset@sha256:62648214a5f182c75c62c5d1fc7c1416eaae36162bb6551469a3acca9cac9b50\",\"serviceAccount\":\"fixture-bootc-worker\"},\"schemaVersion\":1,\"installationId\":\"6e4e161c-85f8-45ad-a001-fd92860af697\",\"request\":{\"namespace\":\"bootc-fixture-tenant\",\"name\":\"retry-c4af6f35e6af-missing\",\"uid\":\"71b110c7-64a6-4ee0-b618-9ea9b9ad7a41\"},\"prime\":{\"namespace\":\"bootc-fixture-system\",\"name\":\"prime-71b110c7-64a6-4ee0-b618-9ea9b9ad7a41\",\"uid\":\"767bad93-86af-4b74-95a7-dfe5d7eeac25\"},\"revision\":2,\"phase\":\"failed\",\"stage\":\"provisioning\",\"reason\":\"UnsupportedConfiguration\",\"cycle\":{\"number\":1,\"attemptsStarted\":1,\"retryLimit\":0,\"terminal\":true},\"nextAttemptSequence\":2,\"attempt\":{\"invocation\":{\"image\":\"localhost:5001/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982\",\"serviceAccount\":\"fixture-bootc-worker\",\"storageClass\":\"bootc-fixture-csi\",\"insecureRegistry\":true},\"sequence\":1,\"ordinal\":1,\"state\":\"failed\",\"startedAt\":\"2026-11-15T00:36:03.848204229Z\"},\"failure\":{\"stage\":\"provisioning\",\"reason\":\"UnsupportedConfiguration\",\"retryClass\":\"user-action\",\"observedAt\":\"2026-11-15T00:36:04.69422537Z\"},\"cleanup\":{\"worker\":\"not-created\",\"credentials\":\"not-created\",\"scratch\":\"not-created\",\"prime\":\"retained\",\"finalizer\":\"retained\"},\"inputObservation\":{\"source\":{\"state\":\"present\",\"namespace\":\"bootc-fixture-tenant\",\"name\":\"retry-c4af6f35e6af-missing\",\"uid\":\"342ef9a7-6002-49d9-9e7f-4f67324c1cdd\",\"image\":\"registry.invalid/unsupported:v1\",\"pullSecretName\":null},\"selection\":{\"mode\":\"anonymous\",\"defaultSecretName\":null},\"credential\":{\"state\":\"anonymous\"},\"observedAt\":\"2026-11-15T00:36:04Z\"}}"
+  },
+  "kind": "ConfigMap",
+  "metadata": {
+    "annotations": {
+      "bootc-volume-populator.redhat-cop.com/request-name": "retry-c4af6f35e6af-missing",
+      "bootc-volume-populator.redhat-cop.com/request-namespace": "bootc-fixture-tenant"
+    },
+    "creationTimestamp": "2026-11-15T00:36:03Z",
+    "labels": {
+      "bootc-volume-populator.redhat-cop.com/component": "request-state",
+      "bootc-volume-populator.redhat-cop.com/installation-id": "6e4e161c-85f8-45ad-a001-fd92860af697",
+      "bootc-volume-populator.redhat-cop.com/request-uid": "71b110c7-64a6-4ee0-b618-9ea9b9ad7a41"
+    },
+    "name": "request-ace67028b547e38e6200b2948a5d18b28fa74337",
+    "namespace": "bootc-fixture-system",
+    "resourceVersion": "1019175",
+    "uid": "e923a3ba-9fdf-4cae-b68d-94a37f1ce959"
+  }
+}

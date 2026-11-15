@@ -4,6 +4,8 @@ credentialRevisionKeySecretName: ""
 # Optional mutable controller-namespace default, mounted directly and never copied or deleted.
 sourcePullSecretName: ""
 retryLimit: 3
+# Required digest-pinned output-only reset worker; retained per retry cycle.
+resetImage: ""
 controller:
   image: ""
   resources:

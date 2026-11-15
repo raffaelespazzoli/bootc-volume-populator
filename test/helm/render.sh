@@ -4,7 +4,7 @@ chart=charts/bootc-volume-populator
 if helm template default "$chart" >/dev/null 2>&1; then
   echo 'default values unexpectedly bypassed administrator prerequisites' >&2; exit 1
 fi
-args=(--set installationId=11111111-1111-1111-1111-111111111111 --set credentialRevisionKeySecretName=fixture-key --set controller.image=example.test/controller@sha256:$(printf 'a%.0s' {1..64}) --set worker.image=example.test/worker@sha256:$(printf 'b%.0s' {1..64}) --set fixture.image=registry.example.test/fixture:v1 --set storageClassName=standard)
+args=(--set resetImage=example.test/reset@sha256:$(printf 'a%.0s' {1..64}) --set installationId=11111111-1111-1111-1111-111111111111 --set credentialRevisionKeySecretName=fixture-key --set controller.image=example.test/controller@sha256:$(printf 'a%.0s' {1..64}) --set worker.image=example.test/worker@sha256:$(printf 'b%.0s' {1..64}) --set fixture.image=registry.example.test/fixture:v1 --set storageClassName=standard)
 helm lint "$chart" "${args[@]}"
 helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" >/dev/null
 helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" --set retryLimit=0 --set fixture.insecureRegistry=true >/dev/null
@@ -50,3 +50,6 @@ for invalid in 'worker.runtimeSHA256=short' 'worker.securityProfile=privileged' 
     echo "Invalid appliance value accepted: $invalid" >&2; exit 1
   fi
 done
+
+if helm template fixture "$chart" "${args[@]}" --set resetImage=example.test/reset:latest >/dev/null 2>&1; then exit 1; fi
+helm template fixture "$chart" "${args[@]}" --set retryLimit=5 >/dev/null

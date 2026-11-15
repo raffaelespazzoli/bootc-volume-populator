@@ -1,0 +1,13 @@
+{
+  "matrixPassed": true,
+  "cases": 4,
+  "negativeCases": 2,
+  "verifiedRawSizes": [
+    10737418240,
+    10737418240,
+    14487126016,
+    14487126016
+  ],
+  "simulated": false,
+  "runtime": "packaged-go-appliance"
+}

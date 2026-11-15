@@ -1,0 +1,25 @@
+python3 test/prototype/story16/retries.py --values "${BOOTC_STORY16_VALUES:?}" --prefix "${BOOTC_STORY16_PREFIX:?}" --evidence "${BOOTC_STORY16_EVIDENCE:?}" --cases "${BOOTC_STORY16_CASES:-block-immediate,filesystem-immediate,block-wffc,filesystem-wffc,interrupted-reset}"
+Passed same-prime retry/reset: block-wffc
+Traceback (most recent call last):
+  File "/home/rspazzol/git/bootc-volume-populator/test/prototype/story16/retries.py", line 328, in <module>
+    main()
+    ~~~~^^
+  File "/home/rspazzol/git/bootc-volume-populator/test/prototype/story16/retries.py", line 273, in main
+    pvc = m.request(name, mode, sc, '30Gi' if mode == 'Filesystem' else '20Gi', directory, m.SIZING_SOURCE)
+  File "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/matrix.py", line 257, in request
+    create(dict(apiVersion=PREFIX.rstrip('/')+'/v1alpha1', kind='BootcImage', metadata=meta, spec=dict(image=source, pullSecretRef=dict(name='story14-source-auth'))), directory)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rspazzol/git/bootc-volume-populator/test/prototype/story113/matrix.py", line 40, in create
+    result = subprocess.run(BASE + ['create', '-f', '-', '-o', 'json'], input=json.dumps(obj).encode(), capture_output=True, check=True, timeout=30)
+  File "/usr/lib64/python3.14/subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/subprocess.py", line 2153, in _communicate
+    ready = selector.select(timeout)
+  File "/usr/lib64/python3.14/selectors.py", line 398, in select
+    fd_event_list = self._selector.poll(timeout)
+KeyboardInterrupt
+make: *** [Makefile:62: test-story16] Interrupt

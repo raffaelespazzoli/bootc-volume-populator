@@ -136,7 +136,7 @@ func (p *Provider) expireVM(ctx context.Context, cm *corev1.ConfigMap, r state.R
 	if time.Now().Before(start.Add(time.Duration(seconds) * time.Second)) {
 		return false, nil
 	}
-	r.Fail(reason)
+	r.FailAt(reason, p.now())
 	if _, err = p.Store.Save(ctx, cm, r); err != nil {
 		return true, vmSafe(err)
 	}

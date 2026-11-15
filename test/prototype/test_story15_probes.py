@@ -80,7 +80,7 @@ class ManifestGate(unittest.TestCase):
 
     def test_changed_or_unknown_size_never_builds(self):
         for size in ('0','10737418241',10737418240,True):
-            with self.subTest(size=size), patch.object(self.measure.subprocess,'run',return_value=subprocess.CompletedProcess([],0,json.dumps(self.manifest(size)).encode(),b'')), patch.object(self.measure,'original_run') as build:
+            with self.subTest(size=size), patch.object(self.measure.subprocess,'run',return_value=subprocess.CompletedProcess([],0,json.dumps(self.manifest(size)).encode(),b'')), patch.object(self.measure,'original_run') as build, patch('builtins.open',unittest.mock.mock_open()):
                 with self.assertRaises(ValueError):
                     self.measure.run(*self.command)
                 build.assert_not_called()

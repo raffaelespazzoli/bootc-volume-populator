@@ -1,0 +1,1034 @@
+[
+  {
+    "status": " M",
+    "path": "AGENTS.md"
+  },
+  {
+    "status": " M",
+    "path": "Makefile"
+  },
+  {
+    "status": " M",
+    "path": "_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/appliance-contracts-v3.md"
+  },
+  {
+    "status": " M",
+    "path": "_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/shared-contracts-v1.md"
+  },
+  {
+    "status": " M",
+    "path": "_bmad-output/initiative-bootc-volume-populator/sprint-status.yaml"
+  },
+  {
+    "status": " M",
+    "path": "_bmad/custom/bmad-build.toml"
+  },
+  {
+    "status": " M",
+    "path": "charts/bootc-volume-populator/templates/controller.yaml"
+  },
+  {
+    "status": " M",
+    "path": "charts/bootc-volume-populator/values.schema.json"
+  },
+  {
+    "status": " M",
+    "path": "charts/bootc-volume-populator/values.yaml"
+  },
+  {
+    "status": " M",
+    "path": "cmd/controller/main.go"
+  },
+  {
+    "status": " M",
+    "path": "docs/kind-fixture.md"
+  },
+  {
+    "status": " M",
+    "path": "hack/kind/build-images.sh"
+  },
+  {
+    "status": " M",
+    "path": "hack/kind/setup-storage.sh"
+  },
+  {
+    "status": " M",
+    "path": "hack/kind/setup.sh"
+  },
+  {
+    "status": " M",
+    "path": "hack/tools.sh"
+  },
+  {
+    "status": " M",
+    "path": "internal/provider/appliance.go"
+  },
+  {
+    "status": " M",
+    "path": "internal/provider/appliance_test.go"
+  },
+  {
+    "status": " M",
+    "path": "internal/provider/credentials.go"
+  },
+  {
+    "status": " M",
+    "path": "internal/provider/observer.go"
+  },
+  {
+    "status": " M",
+    "path": "internal/provider/observer_test.go"
+  },
+  {
+    "status": " M",
+    "path": "internal/provider/provider.go"
+  },
+  {
+    "status": " M",
+    "path": "internal/provider/vm.go"
+  },
+  {
+    "status": " M",
+    "path": "internal/provider/vm_recovery.go"
+  },
+  {
+    "status": " M",
+    "path": "internal/state/record.go"
+  },
+  {
+    "status": " M",
+    "path": "internal/state/store.go"
+  },
+  {
+    "status": " M",
+    "path": "test/helm/render.sh"
+  },
+  {
+    "status": " M",
+    "path": "test/integration/common.sh"
+  },
+  {
+    "status": " M",
+    "path": "test/integration/credentials.py"
+  },
+  {
+    "status": " M",
+    "path": "test/prototype/test_story15_probes.py"
+  },
+  {
+    "status": "??",
+    "path": "Dockerfile.reset"
+  },
+  {
+    "status": "??",
+    "path": "_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-persist-retries-and-corrective-input-reopening-plan.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-persist-retries-and-corrective-input-reopening.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/manifest.json"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/plan-template.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/references/claims-check.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/references/deletion-check.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/review-prompts/edge-case-hunter.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/review-prompts/verification-gap.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/step-01-clarify-and-route.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/step-02-plan.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/step-03-implement.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/step-04-review.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/step-05-present.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/step-oneshot.md"
+  },
+  {
+    "status": "??",
+    "path": "_bmad/render/bmad-build/bootc-volume-populator-57989513a7d0/35787db6743aa0842339/workflow.md"
+  },
+  {
+    "status": "??",
+    "path": "build/reset/README.md"
+  },
+  {
+    "status": "??",
+    "path": "cmd/reset-worker/main.go"
+  },
+  {
+    "status": "??",
+    "path": "cmd/reset-worker/main_test.go"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-baseline-evidence.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-baseline/appliance.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-baseline/cluster.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-baseline/local-fixed.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-baseline/local.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-baseline/target-restore.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-baseline/vm-matrix.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-baseline/vm-single.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-implementation-evidence.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-immediate/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-immediate/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-immediate/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-immediate/pv.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-immediate/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-immediate/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-wffc/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-wffc/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-wffc/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-wffc/pv.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-wffc/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/block-wffc/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/candidate-values.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/commands.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/disabled-admission/negative-audit.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/disabled-admission/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/disabled-admission/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-immediate/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-immediate/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-immediate/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-immediate/pv.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-immediate/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-immediate/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-wffc/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-wffc/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-wffc/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-wffc/pv.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-wffc/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/filesystem-wffc/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/restored-candidate-values.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/small-output/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/small-output/negative-audit.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/small-output/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/small-output/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/appliance-regression/suite.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/changed-files.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/final-local.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/final-target-journal.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/final-target-restore.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/after-restart.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/attempt-1.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/attempt-2.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/attempt-3.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/attempt-4.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/before-restart.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/corrected.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/current.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/final-audit.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/final.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/fixture-values.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/metadata-only.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/missing-state-before.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/missing-state-delete.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/missing-state-prime.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/original-values.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/restore.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/retry-values.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/selected-credential/credential-before.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/selected-credential/credential-corrected.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/selected-credential/credential-duplicate.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/selected-credential/credential-metadata-only.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/kind-retries/timing-audit.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-callback-fix-local.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-final-kind.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-final-target-journal.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-final2-kind.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-final3-kind.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-final4-retries.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-final5-retries.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-kind-timeout-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-kind-timeout-worker.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-post-review-target-restore.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-post-review-target-retries.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-run2-target-journal.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-run2-target-restore.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-run2-target-retries.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-run3-target-journal.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-run3-target-restore.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-run3-target-retries.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-run4-target-journal.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-run4-target-restore.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-run4-target-retries.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/story16-vm-chain-tests.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-restoration-audit.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/aggregate-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/completed-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/consumer/shutdown-last.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/duplicate-correction.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/failed-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/guest-start-observation.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/held-reset.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/reset-completed-before-restart.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/story16-final3-1114-block-immediate-seed-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-immediate/story16-final3-1114-block-immediate-tail-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-wffc/completed-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-wffc/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-wffc/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-wffc/duplicate-correction.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-wffc/failed-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-wffc/guest-start-observation.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-wffc/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-wffc/placement-stopped.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-wffc/story16-final4-1114-block-wffc-seed-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/block-wffc/story16-final4-1114-block-wffc-tail-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/completed-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/consumer/shutdown-last.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/corrected-probe/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/corrected-probe/story16-final3-1114-fs-tail-full-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/corrected-probe/validated-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/duplicate-correction.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/failed-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/followup.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/guest-start-observation.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/story16-final3-1114-filesystem-immediate-seed-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/story16-final3-1114-filesystem-immediate-tail-result.failed.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-immediate/under-resourced-probe-timeout.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-wffc/completed-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-wffc/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-wffc/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-wffc/duplicate-correction.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-wffc/failed-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-wffc/guest-start-observation.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-wffc/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-wffc/placement-stopped.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-wffc/story16-final5-1114-filesystem-wffc-seed-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/filesystem-wffc/story16-final5-1114-filesystem-wffc-tail-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/interrupted-reset/held-reset.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/interrupted-reset/interrupted-reset-after-restart.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/interrupted-reset/interrupted-reset-record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/target-retries/interrupted-reset/reset-stop-options.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-immediate/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-immediate/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-immediate/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-immediate/pv.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-immediate/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-immediate/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-wffc/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-wffc/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-wffc/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-wffc/pv.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-wffc/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/block-wffc/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/candidate-values.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/commands.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/disabled-admission/negative-audit.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/disabled-admission/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/disabled-admission/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-immediate/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-immediate/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-immediate/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-immediate/pv.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-immediate/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-immediate/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-wffc/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-wffc/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-wffc/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-wffc/pv.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-wffc/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/filesystem-wffc/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/restored-candidate-values.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/small-output/measurements.txt"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/small-output/negative-audit.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/small-output/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/small-output/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-matrix/suite.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/consumer/claim.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/consumer/console.log"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/consumer/created.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/consumer/launcher.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/consumer/pv.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/consumer/result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/consumer/shutdown-last.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/consumer/shutdown-result.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/population/pv.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/population/pvc.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/population/record.json"
+  },
+  {
+    "status": "??",
+    "path": "docs/story-1.6-verification/vm-single/suite.log"
+  },
+  {
+    "status": "??",
+    "path": "hack/dev-env.sh"
+  },
+  {
+    "status": "??",
+    "path": "internal/provider/reset.go"
+  },
+  {
+    "status": "??",
+    "path": "internal/provider/reset_test.go"
+  },
+  {
+    "status": "??",
+    "path": "internal/provider/retry.go"
+  },
+  {
+    "status": "??",
+    "path": "internal/provider/retry_test.go"
+  },
+  {
+    "status": "??",
+    "path": "internal/provider/vm_retry_test.go"
+  },
+  {
+    "status": "??",
+    "path": "internal/reset/reset.go"
+  },
+  {
+    "status": "??",
+    "path": "internal/reset/reset_test.go"
+  },
+  {
+    "status": "??",
+    "path": "internal/state/retry.go"
+  },
+  {
+    "status": "??",
+    "path": "internal/state/retry_test.go"
+  },
+  {
+    "status": "??",
+    "path": "internal/worker/reset.go"
+  },
+  {
+    "status": "??",
+    "path": "test/integration/retries.sh"
+  },
+  {
+    "status": "??",
+    "path": "test/prototype/story16/retries.py"
+  },
+  {
+    "status": "??",
+    "path": "test/prototype/test_story16_credentials.py"
+  },
+  {
+    "status": "??",
+    "path": "test/prototype/test_story16_probes.py"
+  }
+]

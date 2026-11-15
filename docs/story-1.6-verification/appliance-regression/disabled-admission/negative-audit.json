@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "originalPVCUID": "98da434d-c498-4633-aa1d-fb8f34262559",
+  "reason": "UnsupportedConfiguration",
+  "admission": {
+    "version": 2,
+    "failure": {
+      "reason": "UnsupportedConfiguration"
+    }
+  },
+  "cycle": {
+    "number": 1,
+    "attemptsStarted": 1,
+    "retryLimit": 0,
+    "terminal": true
+  },
+  "scopedResources": [
+    {
+      "kind": "PersistentVolumeClaim",
+      "name": "prime-98da434d-c498-4633-aa1d-fb8f34262559",
+      "uid": "a09c1cd8-015a-472e-9cb1-dcc01d1cd611",
+      "component": "prime"
+    }
+  ],
+  "proof": "one charged admission, no completion/binding, no scoped VM/Pod/scratch PVC/Secret; no Secret values logged or retained"
+}

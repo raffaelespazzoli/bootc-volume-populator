@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Administrator-only CSI test infrastructure. Never installed by the product chart.
 set -euo pipefail
-state_dir=${BOOTC_FIXTURE_STATE_DIR:-/tmp/bootc-fixture-tracer}
+source hack/dev-env.sh
+state_dir=$BOOTC_FIXTURE_STATE_DIR
 export KUBECONFIG="$state_dir/kubeconfig"
 [[ "$(kubectl config current-context)" == kind-bootc-fixture-tracer ]]
 kubectl apply -f hack/kind/storage.yaml

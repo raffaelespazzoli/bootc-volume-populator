@@ -1,0 +1,64 @@
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "annotations": {
+      "bootc-volume-populator.redhat-cop.com/attempt": "19e2c982-27f9-47fb-9918-751d0b92ae62",
+      "bootc-volume-populator.redhat-cop.com/attempt-number": "1",
+      "bootc-volume-populator.redhat-cop.com/cleanup": "pending",
+      "bootc-volume-populator.redhat-cop.com/phase": "succeeded",
+      "bootc-volume-populator.redhat-cop.com/reason": "Succeeded",
+      "bootc-volume-populator.redhat-cop.com/retryable": "false",
+      "bootc-volume-populator.redhat-cop.com/stage": "complete",
+      "pv.kubernetes.io/bind-completed": "yes",
+      "pv.kubernetes.io/bound-by-controller": "yes",
+      "volume.beta.kubernetes.io/storage-provisioner": "csi.trident.netapp.io",
+      "volume.kubernetes.io/selected-node": "dl380g9-8.etl7.ocp.rht-labs.com",
+      "volume.kubernetes.io/storage-provisioner": "csi.trident.netapp.io"
+    },
+    "creationTimestamp": "2026-11-15T00:19:23Z",
+    "finalizers": [
+      "kubernetes.io/pvc-protection",
+      "bootc-volume-populator.redhat-cop.com/populate-target-protection"
+    ],
+    "labels": {
+      "bootc-volume-populator.redhat-cop.com/story113": "story113-s16final5-1114-block-wffc"
+    },
+    "name": "story113-s16final5-1114-block-wffc",
+    "namespace": "bootc-volume-upload-test",
+    "resourceVersion": "2525399268",
+    "uid": "3a891203-6c51-4c79-a65f-daee29b52287"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "dataSource": {
+      "apiGroup": "bootc-volume-populator.redhat-cop.com",
+      "kind": "BootcImage",
+      "name": "story113-s16final5-1114-block-wffc"
+    },
+    "dataSourceRef": {
+      "apiGroup": "bootc-volume-populator.redhat-cop.com",
+      "kind": "BootcImage",
+      "name": "story113-s16final5-1114-block-wffc"
+    },
+    "resources": {
+      "requests": {
+        "storage": "20Gi"
+      }
+    },
+    "storageClassName": "story113-s16final5-1114-ontap-san-wffc",
+    "volumeMode": "Block",
+    "volumeName": "pvc-96c2e853-fedf-4579-9c99-1c58a8dfd1a6"
+  },
+  "status": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "capacity": {
+      "storage": "20Gi"
+    },
+    "phase": "Bound"
+  }
+}

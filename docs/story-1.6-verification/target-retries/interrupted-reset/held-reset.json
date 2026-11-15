@@ -1,0 +1,199 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "annotations": {
+      "bootc-volume-populator.redhat-cop.com/attempt-sequence": "2",
+      "bootc-volume-populator.redhat-cop.com/request-name": "story16-final5-1114-interrupted-reset",
+      "bootc-volume-populator.redhat-cop.com/request-namespace": "bootc-volume-upload-test",
+      "k8s.ovn.org/pod-networks": "{\"default\":{\"ip_addresses\":[\"10.132.2.167/24\"],\"mac_address\":\"0a:58:0a:84:02:a7\",\"gateway_ips\":[\"10.132.2.1\"],\"routes\":[{\"dest\":\"10.132.0.0/14\",\"nextHop\":\"10.132.2.1\"},{\"dest\":\"172.31.0.0/16\",\"nextHop\":\"10.132.2.1\"},{\"dest\":\"169.254.0.5/32\",\"nextHop\":\"10.132.2.1\"},{\"dest\":\"100.64.0.0/16\",\"nextHop\":\"10.132.2.1\"}],\"ip_address\":\"10.132.2.167/24\",\"gateway_ip\":\"10.132.2.1\",\"role\":\"primary\"}}",
+      "openshift.io/required-scc": "restricted-v2",
+      "openshift.io/scc": "restricted-v2",
+      "seccomp.security.alpha.kubernetes.io/pod": "runtime/default",
+      "security.openshift.io/validated-scc-subject-type": "user"
+    },
+    "creationTimestamp": "2026-11-14T23:34:09Z",
+    "finalizers": [
+      "bootc-volume-populator.redhat-cop.com/retain-writer",
+      "test.bootc.example/reset-hold"
+    ],
+    "generation": 1,
+    "labels": {
+      "bootc-volume-populator.redhat-cop.com/component": "reset",
+      "bootc-volume-populator.redhat-cop.com/installation-id": "a7190a56-7ca1-48cd-8ed9-8a59d1936cb4",
+      "bootc-volume-populator.redhat-cop.com/request-uid": "f5ab72f8-5f43-4a1f-b47c-af9b83329084"
+    },
+    "name": "reset-12dfad15421cb3316f12fae02606e18744919693",
+    "namespace": "bootc-volume-upload",
+    "resourceVersion": "2525288267",
+    "uid": "d81aa2e2-4138-4e7b-9452-a93188a55261"
+  },
+  "spec": {
+    "activeDeadlineSeconds": 7200,
+    "automountServiceAccountToken": false,
+    "containers": [
+      {
+        "args": [
+          "--mode",
+          "Block",
+          "--invocation",
+          "81ace5cd-13ba-494b-b8cb-be54f0020154",
+          "--output",
+          "/output"
+        ],
+        "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:ef697cc7352b0cf75eafe1d1406773bd06a6b8cc96f4e7d2ff12bbec507e2ffe",
+        "imagePullPolicy": "IfNotPresent",
+        "name": "reset",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "memory": "64Mi"
+          },
+          "requests": {
+            "cpu": "100m",
+            "memory": "32Mi"
+          }
+        },
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          },
+          "readOnlyRootFilesystem": true,
+          "runAsUser": 1001350000
+        },
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "volumeDevices": [
+          {
+            "devicePath": "/output",
+            "name": "output"
+          }
+        ]
+      }
+    ],
+    "dnsPolicy": "ClusterFirst",
+    "enableServiceLinks": true,
+    "imagePullSecrets": [
+      {
+        "name": "story14-bootc-worker-dockercfg-rgt7x"
+      }
+    ],
+    "nodeName": "dl380g9-9.etl7.ocp.rht-labs.com",
+    "preemptionPolicy": "PreemptLowerPriority",
+    "priority": 0,
+    "restartPolicy": "Never",
+    "schedulerName": "default-scheduler",
+    "securityContext": {
+      "fsGroup": 1001350000,
+      "runAsNonRoot": true,
+      "seLinuxOptions": {
+        "level": "s0:c37,c9"
+      },
+      "seccompProfile": {
+        "type": "RuntimeDefault"
+      }
+    },
+    "serviceAccount": "story14-bootc-worker",
+    "serviceAccountName": "story14-bootc-worker",
+    "terminationGracePeriodSeconds": 30,
+    "tolerations": [
+      {
+        "effect": "NoExecute",
+        "key": "node.kubernetes.io/not-ready",
+        "operator": "Exists",
+        "tolerationSeconds": 300
+      },
+      {
+        "effect": "NoExecute",
+        "key": "node.kubernetes.io/unreachable",
+        "operator": "Exists",
+        "tolerationSeconds": 300
+      },
+      {
+        "effect": "NoSchedule",
+        "key": "node.kubernetes.io/memory-pressure",
+        "operator": "Exists"
+      }
+    ],
+    "volumes": [
+      {
+        "name": "output",
+        "persistentVolumeClaim": {
+          "claimName": "prime-f5ab72f8-5f43-4a1f-b47c-af9b83329084"
+        }
+      }
+    ]
+  },
+  "status": {
+    "conditions": [
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-11-14T23:34:09Z",
+        "observedGeneration": 1,
+        "status": "False",
+        "type": "PodReadyToStartContainers"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-11-14T23:34:09Z",
+        "observedGeneration": 1,
+        "status": "True",
+        "type": "Initialized"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-11-14T23:34:09Z",
+        "message": "containers with unready status: [reset]",
+        "observedGeneration": 1,
+        "reason": "ContainersNotReady",
+        "status": "False",
+        "type": "Ready"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-11-14T23:34:09Z",
+        "message": "containers with unready status: [reset]",
+        "observedGeneration": 1,
+        "reason": "ContainersNotReady",
+        "status": "False",
+        "type": "ContainersReady"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-11-14T23:34:09Z",
+        "observedGeneration": 1,
+        "status": "True",
+        "type": "PodScheduled"
+      }
+    ],
+    "containerStatuses": [
+      {
+        "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:ef697cc7352b0cf75eafe1d1406773bd06a6b8cc96f4e7d2ff12bbec507e2ffe",
+        "imageID": "",
+        "lastState": {},
+        "name": "reset",
+        "ready": false,
+        "restartCount": 0,
+        "started": false,
+        "state": {
+          "waiting": {
+            "reason": "ContainerCreating"
+          }
+        }
+      }
+    ],
+    "hostIP": "10.9.53.19",
+    "hostIPs": [
+      {
+        "ip": "10.9.53.19"
+      }
+    ],
+    "observedGeneration": 1,
+    "phase": "Pending",
+    "qosClass": "Burstable",
+    "startTime": "2026-11-14T23:34:09Z"
+  }
+}

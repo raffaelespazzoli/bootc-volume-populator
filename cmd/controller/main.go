@@ -51,7 +51,8 @@ func main() {
 	storage := flag.String("storage-class", "", "tested fixture storage class")
 	keyName := flag.String("credential-revision-key-secret-name", "", "administrator immutable key Secret")
 	keyDir := flag.String("key-directory", "/var/run/bootc-key", "controller-only key mount")
-	retry := flag.Int("retry-limit", 3, "tracer requires explicit zero; full policy default remains three")
+	retry := flag.Int("retry-limit", 3, "automatic retries after the initial attempt")
+	resetImage := flag.String("reset-image", "", "digest-pinned output reset worker")
 	insecure := flag.Bool("insecure-fixture-registry", false, "allow HTTP to the exact fixture registry")
 	defaultSecret := flag.String("source-pull-secret-name", "", "selected controller-namespace registry Secret")
 	candidateEnabled := flag.Bool("candidate-enabled", false, "enable new VM requests with guest manifest sizing for authenticated bootc sources")
@@ -62,7 +63,7 @@ func main() {
 	flag.Parse()
 	uuid := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	digest := regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`)
-	if !uuid.MatchString(*installation) || !digest.MatchString(*image) || *namespace == "" || *workerSA == "" || *storage == "" || *keyName == "" || *retry != 0 {
+	if !uuid.MatchString(*installation) || !digest.MatchString(*image) || *namespace == "" || *workerSA == "" || *storage == "" || *keyName == "" || *retry < 0 || !digest.MatchString(*resetImage) {
 		log.Fatal("UnsupportedConfiguration")
 	}
 	if _, err := source.Validate(api.BootcImageSpec{Image: *allowed}); *mode == "fixture" && err != nil {
@@ -105,7 +106,7 @@ func main() {
 	if err != nil {
 		log.Fatal("UnsupportedConfiguration")
 	}
-	p := &provider.Provider{Client: client, Store: state.Store{Client: client, Namespace: *namespace, InstallationID: *installation}, WorkerImage: *image, WorkerServiceAccount: *workerSA, StorageClass: *storage, SourcePullSecretName: *defaultSecret, CredentialKey: fingerprintKey, Resolver: source.Resolver{AllowedImage: *allowed, Insecure: *insecure}}
+	p := &provider.Provider{RetryLimit: *retry, ResetImage: *resetImage, Client: client, Store: state.Store{Client: client, Namespace: *namespace, InstallationID: *installation}, WorkerImage: *image, WorkerServiceAccount: *workerSA, StorageClass: *storage, SourcePullSecretName: *defaultSecret, CredentialKey: fingerprintKey, Resolver: source.Resolver{AllowedImage: *allowed, Insecure: *insecure}}
 	// Retained VM recovery must remain available when new-admission mode changes.
 	vmClient, err := dynamic.NewForConfig(cfg)
 	if err != nil {

@@ -1,0 +1,30 @@
+./test/integration/retries.sh
+Release "fixture" has been upgraded. Happy Helming!
+NAME: fixture
+LAST DEPLOYED: Sat Nov 14 18:21:46 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 4
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+bootcimage.bootc-volume-populator.redhat-cop.com/retry-e0950cde457f created
+persistentvolumeclaim/retry-e0950cde457f created
+deployment.apps/fixture-bootc restarted
+Waiting for deployment "fixture-bootc" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "fixture-bootc" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "fixture-bootc" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "fixture-bootc" rollout to finish: 0 of 1 updated replicas are available...
+deployment "fixture-bootc" successfully rolled out
+bootcimage.bootc-volume-populator.redhat-cop.com/retry-e0950cde457f annotated
+persistentvolumeclaim/retry-e0950cde457f annotated
+Release "fixture" has been upgraded. Happy Helming!
+NAME: fixture
+LAST DEPLOYED: Sat Nov 14 18:36:17 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 5
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+bootcimage.bootc-volume-populator.redhat-cop.com/retry-e0950cde457f patched
+retry-e0950cde457f reached terminal failed instead of succeeded
+make: *** [Makefile:60: test-retries] Error 1

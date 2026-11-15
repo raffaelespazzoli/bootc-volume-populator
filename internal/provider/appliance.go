@@ -46,7 +46,7 @@ func (p *Provider) completeAppliance(ctx context.Context, cm *corev1.ConfigMap, 
 	// cancellation, OOM or lost helper) cannot authorize a successful handoff,
 	// even if the guest managed to persist a success slot just before it failed.
 	if writer.Status.Phase != corev1.PodSucceeded || writer.Status.ContainerStatuses[0].State.Terminated.ExitCode != 0 {
-		r.Fail("ConversionFailed")
+		r.FailAt("ConversionFailed", p.now())
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return false, vmSafe(err)
 		}
@@ -106,7 +106,7 @@ func (p *Provider) completeAppliance(ctx context.Context, cm *corev1.ConfigMap, 
 		if valid && result.SchemaVersion == 4 && result.Outcome == "failed" && result.Category == "InsufficientCapacity" && result.ConverterExitCode != 0 && result.Bytes == 0 && result.PlannedBytes >= 1048576 && result.OutputBytes > 0 && result.PlannedBytes > min(r.ApplianceExpectation().RequestedBytes, result.OutputBytes) {
 			r.Attempt.Appliance.CapacityResult = &result
 		}
-		r.Fail(reason)
+		r.FailAt(reason, p.now())
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return false, vmSafe(err)
 		}
@@ -222,7 +222,10 @@ func (p *Provider) ensureAppliance(ctx context.Context, cm *corev1.ConfigMap, r 
 	if e != nil {
 		return vmSafe(e)
 	}
-	if len(pod.Spec.Containers) != 1 || !applianceMatches(pod, wanted) || !appliancePlacementMatches(r, pod.Spec.NodeName) || !hasWriterFinalizer(pod) || pod.DeletionTimestamp != nil {
+	// The library calls Populate before Complete. An already-bound deleting
+	// writer must reach Complete to persist its exact terminal cessation/failure.
+	// Deletion never authorizes adoption; UID/spec/finalizer checks still apply.
+	if len(pod.Spec.Containers) != 1 || !applianceMatches(pod, wanted) || !appliancePlacementMatches(r, pod.Spec.NodeName) || !hasWriterFinalizer(pod) || pod.DeletionTimestamp != nil && r.Attempt.Worker == nil {
 		return state.ErrRecovery
 	}
 	id = identity(pod)
@@ -307,7 +310,7 @@ func (p *Provider) expireAppliance(ctx context.Context, cm *corev1.ConfigMap, r 
 	if time.Now().Before(t.Add(time.Duration(seconds) * time.Second)) {
 		return false, nil
 	}
-	r.Fail(reason)
+	r.FailAt(reason, p.now())
 	if _, e = p.Store.Save(ctx, cm, r); e != nil {
 		return true, vmSafe(e)
 	}

@@ -1,0 +1,8 @@
+Release "fixture" has been upgraded. Happy Helming!
+NAME: fixture
+LAST DEPLOYED: Sat Nov 14 19:46:25 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 16
+DESCRIPTION: Upgrade complete
+TEST SUITE: None

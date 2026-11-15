@@ -1,0 +1,995 @@
+{
+  "schemaVersion": 1,
+  "baselinePassed": true,
+  "date": "2026-11-14",
+  "baselineRevision": "baa78a53a65873289eae25a740b5bd8badeb63c5",
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "authorization": [
+    "User included existing working-tree modifications in Story 1.6 and authorized continuation despite dirty tree.",
+    "User separately authorized console-mocking baseline test repair.",
+    "User explicitly approved publication of prepared controller image 415e7facc1c993dd4038c0f3bd8cebd769a56b78da82bbacb60e437acb0b5236 to quay.io/raffaelespazzoli/bootc-volume-upload-worker:story16-baseline-controller-1114.",
+    "Explicit approval of controller-only Quay publication superseded the automatic approval rejection; publication and anonymous digest verification exited 0."
+  ],
+  "startup": {
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "baseline_revision": "baa78a53a65873289eae25a740b5bd8badeb63c5",
+    "authorization": [
+      "User included existing working-tree modifications in Story 1.6 and authorized continuation despite dirty tree.",
+      "User separately authorized console-mocking baseline test repair.",
+      "User explicitly approved publication of prepared controller image 415e7facc1c993dd4038c0f3bd8cebd769a56b78da82bbacb60e437acb0b5236 to quay.io/raffaelespazzoli/bootc-volume-upload-worker:story16-baseline-controller-1114.",
+      "Explicit approval of controller-only Quay publication superseded the automatic approval rejection; publication and anonymous digest verification exited 0."
+    ],
+    "results": [
+      {
+        "command": "source hack/dev-env.sh\nmake test fmt-check vet lint generate-check build helm-check",
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "exit": 2,
+        "result": "Initial baseline: 144 Python tests, one PermissionError from unmocked /dev/console in negative manifest test; Go checks not reached. User authorized the test-only mock repair.",
+        "retainedLog": "docs/story-1.6-baseline/local.log",
+        "order": 1
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test/prototype -p test_story15_probes.py -v",
+        "exit": 0,
+        "summary": "5 tests passed",
+        "order": 2,
+        "cwd": "/home/rspazzol/git/bootc-volume-populator"
+      },
+      {
+        "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+        "exit": 0,
+        "log": "/tmp/story16-baseline-local-fixed.log",
+        "summary": "144 Python tests, Go race tests, formatting/vet/lint/generation/build/Helm lint-render passed",
+        "retainedLog": "docs/story-1.6-baseline/local-fixed.log",
+        "order": 3,
+        "cwd": "/home/rspazzol/git/bootc-volume-populator"
+      },
+      {
+        "command": "source hack/dev-env.sh; make test-api test-integration test-credentials helm-test",
+        "exit": 0,
+        "log": "/tmp/story16-baseline-cluster.log",
+        "summary": "API/integration/credential matrix and actual Helm upgrade/uninstall retention/reinstall passed",
+        "retainedLog": "docs/story-1.6-baseline/cluster.log",
+        "order": 4,
+        "cwd": "/home/rspazzol/git/bootc-volume-populator"
+      },
+      {
+        "command": "oc --context etl7 --request-timeout=15s whoami",
+        "exit": 1,
+        "summary": "Unauthorized; user asked to refresh login",
+        "order": 5,
+        "cwd": "/home/rspazzol/git/bootc-volume-populator"
+      },
+      {
+        "command": "oc --context etl7 --request-timeout=15s whoami",
+        "exit": 0,
+        "summary": "Authentication restored; identity raffa",
+        "order": 6,
+        "cwd": "/home/rspazzol/git/bootc-volume-populator"
+      }
+    ],
+    "notes": [
+      "Existing cluster and registry restarted; original installation identity and immutable key preserved.",
+      "Initial baseline failed on unmocked /dev/console access; log /tmp/story16-baseline-local.log retained."
+    ]
+  },
+  "target": {
+    "schemaVersion": 1,
+    "baselinePassed": true,
+    "context": "etl7",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "testedController": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:dfd7ea3e928af2b65853508d797c883af1451c3ec050fd48a943018330e2a3fc",
+    "controllerBinarySHA256": "39d9d805254e003faafa398ff35ad97f0b1ae2b8d19fa1b804c39db58627760a",
+    "verifier": {
+      "reuse": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+      "comparison": "Full binary identical after replacing only Git module pseudo-version, Git revision, Git timestamp strings; no executable code/data change beyond those metadata strings."
+    },
+    "runs": [
+      {
+        "command": "BOOTC_STORY113_VALUES=/tmp/story16-target-build/appliance-review-values.json BOOTC_STORY113_PREFIX=story113-s16base-1114 BOOTC_STORY113_EVIDENCE=/tmp/story16-baseline-appliance timeout 36000 make test-story113",
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "startedAt": "2026-11-14T16:14:11.852167+00:00",
+        "exit": 0,
+        "log": "/tmp/story16-baseline-appliance.log",
+        "finishedAt": "2026-11-14T17:55:22.271642+00:00",
+        "result": {
+          "matrixPassed": true,
+          "cases": 4,
+          "negativeCases": 2,
+          "verifiedRawSizes": [
+            10737418240,
+            10737418240,
+            14487126016,
+            14487126016
+          ],
+          "simulated": false,
+          "runtime": "packaged-go-appliance"
+        },
+        "order": 1,
+        "evidenceDirectory": "/tmp/story16-baseline-appliance",
+        "logLastModifiedUtc": "2026-11-14T17:54:06.445850+00:00",
+        "cases": [
+          {
+            "case": "block-immediate",
+            "schemaVersion": 3,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story113-s16base-1114-block-immediate",
+              "uid": "b514a120-c4d0-4323-b407-de73ca5c8835"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-b514a120-c4d0-4323-b407-de73ca5c8835",
+              "uid": "010a05c3-93a7-4197-8d2a-5361c4fc6f5f",
+              "pv": {
+                "name": "pvc-010a05c3-93a7-4197-8d2a-5361c4fc6f5f",
+                "uid": "77624a45-9484-443c-bd2f-30d8881c59c1"
+              }
+            },
+            "phase": "succeeded",
+            "stage": "complete",
+            "reason": "Succeeded",
+            "attemptState": "verified",
+            "attemptStartedAtUtc": "2026-11-14T16:16:12Z",
+            "resultObservedAtUtc": "2026-11-14T16:31:38Z",
+            "outputMode": "Block",
+            "bindingMode": "Immediate",
+            "result": {
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "pv": {
+                "name": "pvc-010a05c3-93a7-4197-8d2a-5361c4fc6f5f",
+                "uid": "77624a45-9484-443c-bd2f-30d8881c59c1"
+              }
+            },
+            "artifact": {
+              "bytes": 10737418240,
+              "sha256": "b3900b8074b987d3fd91eff3c7659be6a61f9591b572b0a725d5b64a2dfa5a12",
+              "plannedBytes": 10737418240,
+              "outputBytes": 21474836480,
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "writersStoppedAt": "2026-11-14T16:30:07Z"
+            },
+            "testedInvocationPins": {
+              "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6"
+            },
+            "consumerResultJson": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "20e4aa6f-d45e-4398-b005-1847e0d12885",
+              "vmiUid": "c2a18891-a9c3-4d4f-b8a3-b7aebe737d49",
+              "pvcUid": "b514a120-c4d0-4323-b407-de73ca5c8835",
+              "pvUid": "77624a45-9484-443c-bd2f-30d8881c59c1",
+              "proof": "serial reached Multi-User System"
+            },
+            "consumerShutdown": {
+              "vmiRemoved": true,
+              "launcherRemoved": true,
+              "runStrategy": "Halted",
+              "gatePassed": true,
+              "vmPrintableStatus": "Stopped",
+              "vmObservedGeneration": 2,
+              "vmGeneration": 2,
+              "lastObservedVmiPhase": "Succeeded",
+              "lastObservedLauncherPhase": "Running",
+              "gate": "VM Stopped with observed generation caught up; VMI and launcher absent or terminal Succeeded/Failed. Removal is not required."
+            },
+            "consumerShutdownEvidenceModifiedUtc": "2026-11-14T16:33:00.218680+00:00"
+          },
+          {
+            "case": "block-wffc",
+            "schemaVersion": 3,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story113-s16base-1114-block-wffc",
+              "uid": "236efa41-c7b3-44b2-aca0-2d193fc73b61"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-236efa41-c7b3-44b2-aca0-2d193fc73b61",
+              "uid": "38d41cb4-c2b3-4784-ab71-e577dd700b07",
+              "pv": {
+                "name": "pvc-38d41cb4-c2b3-4784-ab71-e577dd700b07",
+                "uid": "814555c2-ad09-4fcb-b730-67c4f3fc6208"
+              }
+            },
+            "phase": "succeeded",
+            "stage": "complete",
+            "reason": "Succeeded",
+            "attemptState": "verified",
+            "attemptStartedAtUtc": "2026-11-14T16:57:15Z",
+            "resultObservedAtUtc": "2026-11-14T17:15:57Z",
+            "outputMode": "Block",
+            "bindingMode": "WaitForFirstConsumer",
+            "result": {
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "pv": {
+                "name": "pvc-38d41cb4-c2b3-4784-ab71-e577dd700b07",
+                "uid": "814555c2-ad09-4fcb-b730-67c4f3fc6208"
+              }
+            },
+            "artifact": {
+              "bytes": 14487126016,
+              "sha256": "6782d9a3bce48bcfa920804311c3b2ce8c5cd74897c881d42e28f08f5402d7ed",
+              "plannedBytes": 14487126016,
+              "outputBytes": 21474836480,
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "writersStoppedAt": "2026-11-14T17:13:26Z"
+            },
+            "testedInvocationPins": {
+              "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6"
+            },
+            "consumerResultJson": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "19f796c7-baf5-4d48-8e4e-378ba3d38ac1",
+              "vmiUid": "c511bc52-7313-462e-8ea7-7700fa55b579",
+              "pvcUid": "236efa41-c7b3-44b2-aca0-2d193fc73b61",
+              "pvUid": "814555c2-ad09-4fcb-b730-67c4f3fc6208",
+              "proof": "serial reached Multi-User System"
+            },
+            "consumerShutdown": {
+              "vmiRemoved": true,
+              "launcherRemoved": true,
+              "runStrategy": "Halted",
+              "gatePassed": true,
+              "vmPrintableStatus": "Stopped",
+              "vmObservedGeneration": 2,
+              "vmGeneration": 2,
+              "lastObservedVmiPhase": "Succeeded",
+              "lastObservedLauncherPhase": "Running",
+              "gate": "VM Stopped with observed generation caught up; VMI and launcher absent or terminal Succeeded/Failed. Removal is not required."
+            },
+            "consumerShutdownEvidenceModifiedUtc": "2026-11-14T17:17:29.155347+00:00"
+          },
+          {
+            "case": "disabled-admission",
+            "schemaVersion": 3,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story113-s16base-1114-disabled-admission",
+              "uid": "ed64d18d-6b29-4ea0-882a-42ad155d681d"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-ed64d18d-6b29-4ea0-882a-42ad155d681d",
+              "uid": "32875e83-e19b-4ee4-8fab-80327cc11fa1"
+            },
+            "phase": "failed",
+            "stage": "provisioning",
+            "reason": "UnsupportedConfiguration",
+            "attemptState": "failed",
+            "attemptStartedAtUtc": "2026-11-14T17:53:59Z",
+            "resultObservedAtUtc": null,
+            "outputMode": null,
+            "bindingMode": null,
+            "result": {},
+            "artifact": {},
+            "testedInvocationPins": {
+              "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6"
+            }
+          },
+          {
+            "case": "filesystem-immediate",
+            "schemaVersion": 3,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story113-s16base-1114-filesystem-immediate",
+              "uid": "008ecf94-4dce-4c96-84f1-ebc157279a39"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-008ecf94-4dce-4c96-84f1-ebc157279a39",
+              "uid": "015ac36b-9930-450c-b784-5e23a792b36b",
+              "pv": {
+                "name": "pvc-015ac36b-9930-450c-b784-5e23a792b36b",
+                "uid": "c117d3f4-a7c1-4168-a75b-4eb44b9c9a35"
+              }
+            },
+            "phase": "succeeded",
+            "stage": "complete",
+            "reason": "Succeeded",
+            "attemptState": "verified",
+            "attemptStartedAtUtc": "2026-11-14T16:33:19Z",
+            "resultObservedAtUtc": "2026-11-14T16:55:33Z",
+            "outputMode": "Filesystem",
+            "bindingMode": "Immediate",
+            "result": {
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "pv": {
+                "name": "pvc-015ac36b-9930-450c-b784-5e23a792b36b",
+                "uid": "c117d3f4-a7c1-4168-a75b-4eb44b9c9a35"
+              }
+            },
+            "artifact": {
+              "bytes": 10737418240,
+              "sha256": "600e0fa904b6140f9adeb0f39f047b6aa14573216407205a72c76ff950e1a458",
+              "plannedBytes": 10737418240,
+              "outputBytes": 32211992576,
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "writersStoppedAt": "2026-11-14T16:52:02Z"
+            },
+            "testedInvocationPins": {
+              "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6"
+            },
+            "consumerResultJson": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "68f0aac0-d00e-45d6-a3ed-f3d06c57edf1",
+              "vmiUid": "79c629ef-6530-4a7f-ab4b-dcc7b33244ef",
+              "pvcUid": "008ecf94-4dce-4c96-84f1-ebc157279a39",
+              "pvUid": "c117d3f4-a7c1-4168-a75b-4eb44b9c9a35",
+              "proof": "serial reached Multi-User System"
+            },
+            "consumerShutdown": {
+              "vmiRemoved": false,
+              "launcherRemoved": false,
+              "runStrategy": "Halted",
+              "gatePassed": true,
+              "vmPrintableStatus": "Stopped",
+              "vmObservedGeneration": 2,
+              "vmGeneration": 2,
+              "lastObservedVmiPhase": "Succeeded",
+              "lastObservedLauncherPhase": "Succeeded",
+              "gate": "VM Stopped with observed generation caught up; VMI and launcher absent or terminal Succeeded/Failed. Removal is not required."
+            },
+            "consumerShutdownEvidenceModifiedUtc": "2026-11-14T16:57:12.092417+00:00"
+          },
+          {
+            "case": "filesystem-wffc",
+            "schemaVersion": 3,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story113-s16base-1114-filesystem-wffc",
+              "uid": "0f672384-72c6-4a07-9b00-ea49744f3a18"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-0f672384-72c6-4a07-9b00-ea49744f3a18",
+              "uid": "007b3f50-8fca-472f-82f5-61fbb706798c",
+              "pv": {
+                "name": "pvc-007b3f50-8fca-472f-82f5-61fbb706798c",
+                "uid": "fc01bd9f-c01b-4f5b-9bd4-fd992726293b"
+              }
+            },
+            "phase": "succeeded",
+            "stage": "complete",
+            "reason": "Succeeded",
+            "attemptState": "verified",
+            "attemptStartedAtUtc": "2026-11-14T17:17:48Z",
+            "resultObservedAtUtc": "2026-11-14T17:45:06Z",
+            "outputMode": "Filesystem",
+            "bindingMode": "WaitForFirstConsumer",
+            "result": {
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "pv": {
+                "name": "pvc-007b3f50-8fca-472f-82f5-61fbb706798c",
+                "uid": "fc01bd9f-c01b-4f5b-9bd4-fd992726293b"
+              }
+            },
+            "artifact": {
+              "bytes": 14487126016,
+              "sha256": "c2736ce87fd056c738333f70679c24eefe574887c37d21c4dad097714dd3acfb",
+              "plannedBytes": 14487126016,
+              "outputBytes": 32211992576,
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "writersStoppedAt": "2026-11-14T17:39:34Z"
+            },
+            "testedInvocationPins": {
+              "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6"
+            },
+            "consumerResultJson": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "5d2fc799-f231-439c-83d2-a603bd08097a",
+              "vmiUid": "782c49a4-d9b1-43b0-8c67-c73fb5445128",
+              "pvcUid": "0f672384-72c6-4a07-9b00-ea49744f3a18",
+              "pvUid": "fc01bd9f-c01b-4f5b-9bd4-fd992726293b",
+              "proof": "serial reached Multi-User System"
+            },
+            "consumerShutdown": {
+              "vmiRemoved": false,
+              "launcherRemoved": false,
+              "runStrategy": "Halted",
+              "gatePassed": true,
+              "vmPrintableStatus": "Stopped",
+              "vmObservedGeneration": 2,
+              "vmGeneration": 2,
+              "lastObservedVmiPhase": "Succeeded",
+              "lastObservedLauncherPhase": "Succeeded",
+              "gate": "VM Stopped with observed generation caught up; VMI and launcher absent or terminal Succeeded/Failed. Removal is not required."
+            },
+            "consumerShutdownEvidenceModifiedUtc": "2026-11-14T17:46:57.945430+00:00"
+          },
+          {
+            "case": "small-output",
+            "schemaVersion": 3,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story113-s16base-1114-small-output",
+              "uid": "0f2b1942-e3f1-40fe-90a2-2288d0eebc9f"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-0f2b1942-e3f1-40fe-90a2-2288d0eebc9f",
+              "uid": "79a6b98c-c1df-4d8a-899b-1066f5f5c5b8"
+            },
+            "phase": "failed",
+            "stage": "verifying",
+            "reason": "InsufficientCapacity",
+            "attemptState": "failed",
+            "attemptStartedAtUtc": "2026-11-14T17:47:07Z",
+            "resultObservedAtUtc": null,
+            "outputMode": "Block",
+            "bindingMode": "Immediate",
+            "result": {},
+            "artifact": {},
+            "testedInvocationPins": {
+              "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6"
+            }
+          }
+        ],
+        "resultJson": {
+          "matrixPassed": true,
+          "cases": 4,
+          "negativeCases": 2,
+          "verifiedRawSizes": [
+            10737418240,
+            10737418240,
+            14487126016,
+            14487126016
+          ],
+          "simulated": false,
+          "runtime": "packaged-go-appliance"
+        },
+        "resultFileLastModifiedUtc": "2026-11-14T17:54:46.396873+00:00",
+        "retainedLog": "docs/story-1.6-baseline/appliance.log"
+      },
+      {
+        "command": "BOOTC_STORY15_VALUES=/tmp/story16-target-build/legacy-review-values.json BOOTC_STORY15_PREFIX=story15-s16base-1114 BOOTC_STORY15_EVIDENCE=/tmp/story16-baseline-vm-matrix timeout 36000 make test-story15",
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "startedAt": "2026-11-14T17:55:22.271687+00:00",
+        "exit": 0,
+        "log": "/tmp/story16-baseline-vm-matrix.log",
+        "result": {
+          "matrixPassed": true,
+          "cases": 4,
+          "negativeCases": 2,
+          "simulated": false
+        },
+        "order": 2,
+        "evidenceDirectory": "/tmp/story16-baseline-vm-matrix",
+        "logLastModifiedUtc": "2026-11-14T19:28:26.023108+00:00",
+        "cases": [
+          {
+            "case": "block-immediate",
+            "schemaVersion": 2,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story15-s16base-1114-block-immediate",
+              "uid": "f646ce7b-0f70-43cf-bec4-fa0bcc312434"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-f646ce7b-0f70-43cf-bec4-fa0bcc312434",
+              "uid": "89222558-0669-45d9-a022-a1b97fa87fb8",
+              "pv": {
+                "name": "pvc-89222558-0669-45d9-a022-a1b97fa87fb8",
+                "uid": "1544fedd-d999-49cc-9883-81ca9d023e0b"
+              }
+            },
+            "phase": "succeeded",
+            "stage": "complete",
+            "reason": "Succeeded",
+            "attemptState": "verified",
+            "attemptStartedAtUtc": "2026-11-14T17:57:36Z",
+            "resultObservedAtUtc": "2026-11-14T18:12:28Z",
+            "outputMode": "Block",
+            "bindingMode": "Immediate",
+            "result": {
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "pv": {
+                "name": "pvc-89222558-0669-45d9-a022-a1b97fa87fb8",
+                "uid": "1544fedd-d999-49cc-9883-81ca9d023e0b"
+              }
+            },
+            "artifact": {
+              "bytes": 10737418240,
+              "sha256": "8af67bb6fd2bf830bb7c701d0ff79808b9d5e9019f71486f5399137d8a5ae8ab",
+              "plannedBytes": 10737418240,
+              "outputBytes": 21474836480,
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "writersStoppedAt": "2026-11-14T18:10:57Z"
+            },
+            "testedInvocationPins": {
+              "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c"
+            },
+            "consumerResultJson": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "4fb2ea86-6668-4013-8027-275b0fc3affa",
+              "vmiUid": "ce3de588-caa6-4347-8cdf-a2ca1510b1f7",
+              "pvcUid": "f646ce7b-0f70-43cf-bec4-fa0bcc312434",
+              "pvUid": "1544fedd-d999-49cc-9883-81ca9d023e0b",
+              "proof": "serial reached Multi-User System"
+            },
+            "consumerShutdown": {
+              "vmiRemoved": true,
+              "launcherRemoved": true,
+              "runStrategy": "Halted",
+              "gatePassed": true,
+              "vmPrintableStatus": "Stopped",
+              "vmObservedGeneration": 2,
+              "vmGeneration": 2,
+              "lastObservedVmiPhase": "Succeeded",
+              "lastObservedLauncherPhase": "Running",
+              "gate": "VM Stopped with observed generation caught up; VMI and launcher absent or terminal Succeeded/Failed. Removal is not required."
+            },
+            "consumerShutdownEvidenceModifiedUtc": "2026-11-14T18:13:53.821176+00:00"
+          },
+          {
+            "case": "block-wffc",
+            "schemaVersion": 2,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story15-s16base-1114-block-wffc",
+              "uid": "9b739298-3aa9-4626-be41-d8a56b16b06e"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-9b739298-3aa9-4626-be41-d8a56b16b06e",
+              "uid": "e8130247-3515-4233-aad4-1aa2cb1516a3",
+              "pv": {
+                "name": "pvc-e8130247-3515-4233-aad4-1aa2cb1516a3",
+                "uid": "ff46a877-346c-4252-9ace-e67fc7f99709"
+              }
+            },
+            "phase": "succeeded",
+            "stage": "complete",
+            "reason": "Succeeded",
+            "attemptState": "verified",
+            "attemptStartedAtUtc": "2026-11-14T18:37:37Z",
+            "resultObservedAtUtc": "2026-11-14T18:53:10Z",
+            "outputMode": "Block",
+            "bindingMode": "WaitForFirstConsumer",
+            "result": {
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "pv": {
+                "name": "pvc-e8130247-3515-4233-aad4-1aa2cb1516a3",
+                "uid": "ff46a877-346c-4252-9ace-e67fc7f99709"
+              }
+            },
+            "artifact": {
+              "bytes": 10737418240,
+              "sha256": "88735061abc60220507c65333c8680a62de513c66d5adc0634e33c0902f093eb",
+              "plannedBytes": 10737418240,
+              "outputBytes": 21474836480,
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "writersStoppedAt": "2026-11-14T18:51:09Z"
+            },
+            "testedInvocationPins": {
+              "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c"
+            },
+            "consumerResultJson": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "6c2bf14a-93da-4ec3-a31c-acaefca71a93",
+              "vmiUid": "bcb2bbcc-e3a3-4edc-bcf1-f22c1a895e7e",
+              "pvcUid": "9b739298-3aa9-4626-be41-d8a56b16b06e",
+              "pvUid": "ff46a877-346c-4252-9ace-e67fc7f99709",
+              "proof": "serial reached Multi-User System"
+            },
+            "consumerShutdown": {
+              "vmiRemoved": false,
+              "launcherRemoved": true,
+              "runStrategy": "Halted",
+              "gatePassed": true,
+              "vmPrintableStatus": "Stopped",
+              "vmObservedGeneration": 2,
+              "vmGeneration": 2,
+              "lastObservedVmiPhase": "Succeeded",
+              "lastObservedLauncherPhase": "Running",
+              "gate": "VM Stopped with observed generation caught up; VMI and launcher absent or terminal Succeeded/Failed. Removal is not required."
+            },
+            "consumerShutdownEvidenceModifiedUtc": "2026-11-14T18:54:33.546328+00:00"
+          },
+          {
+            "case": "disabled-admission",
+            "schemaVersion": 2,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story15-s16base-1114-disabled-admission",
+              "uid": "e043ddae-a718-48db-9f6e-7a12638b81b3"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-e043ddae-a718-48db-9f6e-7a12638b81b3",
+              "uid": "c46033c9-24ae-446e-ab1e-b0c6d31ccc8f"
+            },
+            "phase": "failed",
+            "stage": "provisioning",
+            "reason": "UnsupportedConfiguration",
+            "attemptState": "failed",
+            "attemptStartedAtUtc": "2026-11-14T19:28:17Z",
+            "resultObservedAtUtc": null,
+            "outputMode": null,
+            "bindingMode": null,
+            "result": {},
+            "artifact": {},
+            "testedInvocationPins": {
+              "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c"
+            }
+          },
+          {
+            "case": "filesystem-immediate",
+            "schemaVersion": 2,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story15-s16base-1114-filesystem-immediate",
+              "uid": "94a42900-475f-43c0-a3d4-5d700d99f74d"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-94a42900-475f-43c0-a3d4-5d700d99f74d",
+              "uid": "b2795c8d-58b7-4b0d-94bc-616c6b7d60d2",
+              "pv": {
+                "name": "pvc-b2795c8d-58b7-4b0d-94bc-616c6b7d60d2",
+                "uid": "87d0a8c8-efab-4b46-a2c1-2f838e59e72d"
+              }
+            },
+            "phase": "succeeded",
+            "stage": "complete",
+            "reason": "Succeeded",
+            "attemptState": "verified",
+            "attemptStartedAtUtc": "2026-11-14T18:14:04Z",
+            "resultObservedAtUtc": "2026-11-14T18:35:44Z",
+            "outputMode": "Filesystem",
+            "bindingMode": "Immediate",
+            "result": {
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "pv": {
+                "name": "pvc-b2795c8d-58b7-4b0d-94bc-616c6b7d60d2",
+                "uid": "87d0a8c8-efab-4b46-a2c1-2f838e59e72d"
+              }
+            },
+            "artifact": {
+              "bytes": 10737418240,
+              "sha256": "43b446a5cf1d77a7259131d2959aafa52f1d897f0102f506c11a7d174fac6cd0",
+              "plannedBytes": 10737418240,
+              "outputBytes": 32211861504,
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "writersStoppedAt": "2026-11-14T18:31:42Z"
+            },
+            "testedInvocationPins": {
+              "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c"
+            },
+            "consumerResultJson": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "e716d016-2d1b-43be-a662-5c1196e426a0",
+              "vmiUid": "aa4225a4-67ae-4f2e-9e66-46b8487e6f00",
+              "pvcUid": "94a42900-475f-43c0-a3d4-5d700d99f74d",
+              "pvUid": "87d0a8c8-efab-4b46-a2c1-2f838e59e72d",
+              "proof": "serial reached Multi-User System"
+            },
+            "consumerShutdown": {
+              "vmiRemoved": true,
+              "launcherRemoved": true,
+              "runStrategy": "Halted",
+              "gatePassed": true,
+              "vmPrintableStatus": "Stopped",
+              "vmObservedGeneration": 2,
+              "vmGeneration": 2,
+              "lastObservedVmiPhase": "Succeeded",
+              "lastObservedLauncherPhase": "Running",
+              "gate": "VM Stopped with observed generation caught up; VMI and launcher absent or terminal Succeeded/Failed. Removal is not required."
+            },
+            "consumerShutdownEvidenceModifiedUtc": "2026-11-14T18:37:35.402023+00:00"
+          },
+          {
+            "case": "filesystem-wffc",
+            "schemaVersion": 2,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story15-s16base-1114-filesystem-wffc",
+              "uid": "9602be8d-31a6-46a3-948e-7f92efaed1e0"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-9602be8d-31a6-46a3-948e-7f92efaed1e0",
+              "uid": "5765741f-955b-4127-b690-e379051e1333",
+              "pv": {
+                "name": "pvc-5765741f-955b-4127-b690-e379051e1333",
+                "uid": "0279ea30-d3dc-457a-b4ad-a492e2a842d5"
+              }
+            },
+            "phase": "succeeded",
+            "stage": "complete",
+            "reason": "Succeeded",
+            "attemptState": "verified",
+            "attemptStartedAtUtc": "2026-11-14T18:54:47Z",
+            "resultObservedAtUtc": "2026-11-14T19:19:03Z",
+            "outputMode": "Filesystem",
+            "bindingMode": "WaitForFirstConsumer",
+            "result": {
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "pv": {
+                "name": "pvc-5765741f-955b-4127-b690-e379051e1333",
+                "uid": "0279ea30-d3dc-457a-b4ad-a492e2a842d5"
+              }
+            },
+            "artifact": {
+              "bytes": 10737418240,
+              "sha256": "f6c921a86e35980b75877a8e8d2a7830497dff9f0590d4f7cf2f7264002fb5be",
+              "plannedBytes": 10737418240,
+              "outputBytes": 32211861504,
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "writersStoppedAt": "2026-11-14T19:14:30Z"
+            },
+            "testedInvocationPins": {
+              "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c"
+            },
+            "consumerResultJson": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "0308d18c-953b-4759-a2db-785858fae32d",
+              "vmiUid": "25d412a0-6347-4640-9162-50c6f9f5956e",
+              "pvcUid": "9602be8d-31a6-46a3-948e-7f92efaed1e0",
+              "pvUid": "0279ea30-d3dc-457a-b4ad-a492e2a842d5",
+              "proof": "serial reached Multi-User System"
+            },
+            "consumerShutdown": {
+              "vmiRemoved": false,
+              "launcherRemoved": false,
+              "runStrategy": "Halted",
+              "gatePassed": true,
+              "vmPrintableStatus": "Stopped",
+              "vmObservedGeneration": 2,
+              "vmGeneration": 2,
+              "lastObservedVmiPhase": "Succeeded",
+              "lastObservedLauncherPhase": "Succeeded",
+              "gate": "VM Stopped with observed generation caught up; VMI and launcher absent or terminal Succeeded/Failed. Removal is not required."
+            },
+            "consumerShutdownEvidenceModifiedUtc": "2026-11-14T19:20:48.833609+00:00"
+          },
+          {
+            "case": "small-output",
+            "schemaVersion": 2,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story15-s16base-1114-small-output",
+              "uid": "61c80371-e274-46c0-93f8-f662b613b557"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-61c80371-e274-46c0-93f8-f662b613b557",
+              "uid": "a2bdbe36-7c4e-4237-b5cd-757316aeccfe"
+            },
+            "phase": "failed",
+            "stage": "verifying",
+            "reason": "InsufficientCapacity",
+            "attemptState": "failed",
+            "attemptStartedAtUtc": "2026-11-14T19:20:57Z",
+            "resultObservedAtUtc": null,
+            "outputMode": "Block",
+            "bindingMode": "Immediate",
+            "result": {},
+            "artifact": {},
+            "testedInvocationPins": {
+              "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c"
+            }
+          }
+        ],
+        "resultJson": {
+          "matrixPassed": true,
+          "cases": 4,
+          "negativeCases": 2,
+          "simulated": false
+        },
+        "resultFileLastModifiedUtc": "2026-11-14T19:29:04.121879+00:00",
+        "retainedLog": "docs/story-1.6-baseline/vm-matrix.log"
+      },
+      {
+        "suite": "test-story14",
+        "command": "BOOTC_STORY14_VALUES=/tmp/story16-baseline-vm-matrix/restored-candidate-values.json BOOTC_STORY14_REQUEST=story14-s16base-1114 BOOTC_STORY14_EVIDENCE=/tmp/story16-baseline-vm-single timeout 6000 make test-story14",
+        "log": "/tmp/story16-baseline-vm-single.log",
+        "exit": 0,
+        "cwd": "/home/rspazzol/git/bootc-volume-populator",
+        "order": 3,
+        "evidenceDirectory": "/tmp/story16-baseline-vm-single",
+        "logLastModifiedUtc": "2026-11-14T19:47:46.038005+00:00",
+        "cases": [
+          {
+            "case": "population",
+            "schemaVersion": 2,
+            "request": {
+              "namespace": "bootc-volume-upload-test",
+              "name": "story14-s16base-1114",
+              "uid": "0f55c439-f1ae-4eff-b06e-677463baebb5"
+            },
+            "prime": {
+              "namespace": "bootc-volume-upload",
+              "name": "prime-0f55c439-f1ae-4eff-b06e-677463baebb5",
+              "uid": "175d06c9-2b78-4616-82ee-f3440d54267e",
+              "pv": {
+                "name": "pvc-175d06c9-2b78-4616-82ee-f3440d54267e",
+                "uid": "3c462bef-6b76-436c-a1e0-3bc176d2b823"
+              }
+            },
+            "phase": "succeeded",
+            "stage": "complete",
+            "reason": "Succeeded",
+            "attemptState": "verified",
+            "attemptStartedAtUtc": "2026-11-14T19:30:42Z",
+            "resultObservedAtUtc": "2026-11-14T19:46:06Z",
+            "outputMode": "Block",
+            "bindingMode": "Immediate",
+            "result": {
+              "verified": true,
+              "outcome": "succeeded",
+              "stage": "verifying",
+              "category": "Success",
+              "pv": {
+                "name": "pvc-175d06c9-2b78-4616-82ee-f3440d54267e",
+                "uid": "3c462bef-6b76-436c-a1e0-3bc176d2b823"
+              }
+            },
+            "artifact": {
+              "bytes": 10737418240,
+              "sha256": "118bd191537e0d89a799627ad1553ffb251c3f722a8b652941d262bf02dd6261",
+              "plannedBytes": 10737418240,
+              "outputBytes": 21474836480,
+              "converterExitCode": 0,
+              "verifierExitCode": 0,
+              "writersStoppedAt": "2026-11-14T19:44:04Z"
+            },
+            "testedInvocationPins": {
+              "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+              "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+              "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+              "payloadSHA256": "372527e7cd1e04b0119b94e25b217fdcb71bf074a1bb5a744d70d1c1b6195f6c"
+            },
+            "consumerResultJson": {
+              "booted": true,
+              "architecture": "amd64",
+              "firmware": "BIOS",
+              "vmUid": "4bbcc2bf-b261-4dd7-add4-749c9e2ba2d6",
+              "vmiUid": "cb281b80-f176-4183-86a0-868502e37c27",
+              "pvcUid": "0f55c439-f1ae-4eff-b06e-677463baebb5",
+              "pvUid": "3c462bef-6b76-436c-a1e0-3bc176d2b823",
+              "proof": "serial reached Multi-User System"
+            },
+            "consumerShutdown": {
+              "vmiRemoved": true,
+              "launcherRemoved": true,
+              "runStrategy": "Halted",
+              "gatePassed": true,
+              "vmPrintableStatus": "Stopped",
+              "vmObservedGeneration": 2,
+              "vmGeneration": 2,
+              "lastObservedVmiPhase": "Succeeded",
+              "lastObservedLauncherPhase": "Running",
+              "gate": "VM Stopped with observed generation caught up; VMI and launcher absent or terminal Succeeded/Failed. Removal is not required."
+            },
+            "consumerShutdownEvidenceModifiedUtc": "2026-11-14T19:47:46.038005+00:00"
+          }
+        ],
+        "retainedLog": "docs/story-1.6-baseline/vm-single.log"
+      }
+    ],
+    "limitations": [
+      "Current source controller compiled and published for this baseline. Existing digest-pinned appliance and VM OS images were reused; these runs exercise those artifacts and do not prove a rebuild of their current source.",
+      "Existing verifier was reused after full-binary comparison differed only in Git module pseudo-version, Git revision, and Git timestamp metadata. No new verifier publication.",
+      "These existing suites use retryLimit=0 and do not establish Story 1.6 retry/reopening acceptance.",
+      "File modification timestamps are evidence-write times, not inferred process start/end times.",
+      "Consumer cessation gate allows absent or terminal VMI/launcher. Per-case removal booleans are retained and must not be summarized as universal deletion."
+    ],
+    "restoration": {
+      "command": "helm --kube-context etl7 upgrade --install story14 charts/bootc-volume-populator --namespace bootc-volume-upload -f /tmp/story16-target-original-values.json --wait --timeout 180s",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "exit": 0,
+      "log": "/tmp/story16-target-restore.log",
+      "logLastModifiedUtc": "2026-11-14T19:49:25.049378+00:00",
+      "verification": {
+        "valuesEqual": true,
+        "installationId": "a7190a56-7ca1-48cd-8ed9-8a59d1936cb4",
+        "keySecretUid": "db327f55-5382-4560-bbe3-6aea66e3f40b",
+        "sourceSecretUid": "6a4f0fa9-3fe7-4f71-bdf8-7f17649c005b",
+        "restoredController": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:07ab6df3fca929bf743316f1d0a5a64e0076e9df95bcdc45ff026c2e83810239",
+        "restoredMode": "appliance"
+      },
+      "retainedLog": "docs/story-1.6-baseline/target-restore.log"
+    }
+  },
+  "finalVerification": {
+    "status": "recorded-separately",
+    "evidence": "docs/story-1.6-implementation-evidence.json",
+    "note": "This file retains pre-story baseline results; final implementation verification passed separately."
+  },
+  "review": {
+    "selection": "thorough",
+    "status": "completed-separately",
+    "evidence": "Story 1.6 plan Review Triage Log"
+  },
+  "notes": [
+    "Local and kind suites completed before target suites; initial failure was preserved and repaired with explicit authorization.",
+    "Existing dirty environment files were included by explicit user exception; no commit or Git push was made.",
+    "No retry/reset implementation yet. This evidence proves the pre-story baseline only.",
+    "Story1.13 plan remains in-review; this run supplies current-controller target baseline evidence without marking another story accepted."
+  ]
+}

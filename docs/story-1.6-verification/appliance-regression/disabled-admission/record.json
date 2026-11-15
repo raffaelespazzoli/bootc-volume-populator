@@ -1,0 +1,23 @@
+{
+  "apiVersion": "v1",
+  "data": {
+    "request.json": "{\"retry\":{\"version\":1,\"resetImage\":\"quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:ef697cc7352b0cf75eafe1d1406773bd06a6b8cc96f4e7d2ff12bbec507e2ffe\",\"serviceAccount\":\"story14-bootc-worker\"},\"schemaVersion\":3,\"installationId\":\"a7190a56-7ca1-48cd-8ed9-8a59d1936cb4\",\"request\":{\"namespace\":\"bootc-volume-upload-test\",\"name\":\"story113-s16final5-1114-disabled-admission\",\"uid\":\"98da434d-c498-4633-aa1d-fb8f34262559\"},\"prime\":{\"namespace\":\"bootc-volume-upload\",\"name\":\"prime-98da434d-c498-4633-aa1d-fb8f34262559\",\"uid\":\"a09c1cd8-015a-472e-9cb1-dcc01d1cd611\"},\"revision\":3,\"phase\":\"failed\",\"stage\":\"provisioning\",\"reason\":\"UnsupportedConfiguration\",\"cycle\":{\"number\":1,\"attemptsStarted\":1,\"retryLimit\":0,\"terminal\":true},\"nextAttemptSequence\":2,\"attempt\":{\"appliance\":{\"invocationId\":\"8269fea7-0e54-4c00-9dd1-6cb4654190ba\",\"invocation\":{\"securityProfile\":\"restricted-kvm-v1\",\"resources\":{\"limits\":{\"cpu\":\"2\",\"devices.kubevirt.io/kvm\":\"1\",\"ephemeral-storage\":\"24Gi\",\"memory\":\"12Gi\"},\"requests\":{\"cpu\":\"1\",\"devices.kubevirt.io/kvm\":\"1\",\"ephemeral-storage\":\"16Gi\",\"memory\":\"9Gi\"}},\"image\":\"quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea\",\"builderImage\":\"quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c\",\"verifierImage\":\"quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b\",\"runtimeSHA256\":\"3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6\",\"serviceAccount\":\"story14-bootc-worker\",\"deadlineSeconds\":6600,\"storage\":{\"version\":2,\"failure\":{\"reason\":\"UnsupportedConfiguration\"}}}},\"sequence\":1,\"ordinal\":1,\"state\":\"failed\",\"startedAt\":\"2026-11-15T01:18:26.833515978Z\"},\"failure\":{\"stage\":\"provisioning\",\"reason\":\"UnsupportedConfiguration\",\"retryClass\":\"user-action\",\"observedAt\":\"2026-11-15T01:18:27.222628345Z\"},\"cleanup\":{\"worker\":\"complete\",\"credentials\":\"not-created\",\"scratch\":\"complete\",\"prime\":\"retained\",\"finalizer\":\"retained\"},\"inputObservation\":{\"source\":{\"state\":\"present\",\"namespace\":\"bootc-volume-upload-test\",\"name\":\"story113-s16final5-1114-disabled-admission\",\"uid\":\"ca63f4f9-d21b-4c88-93f4-7e09abaccba3\",\"image\":\"quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606\",\"pullSecretName\":\"story14-source-auth\"},\"selection\":{\"mode\":\"explicit\",\"defaultSecretName\":\"story14-default-legacy-auth\"},\"credential\":{\"state\":\"present\",\"namespace\":\"bootc-volume-upload-test\",\"name\":\"story14-source-auth\",\"uid\":\"6a4f0fa9-3fe7-4f71-bdf8-7f17649c005b\",\"resourceVersion\":\"2512329936\",\"fingerprintKeyId\":\"22a7739e-63e0-483e-a969-980a3bb0f383\",\"fingerprintKeyCheck\":\"6f51fb095e09de242d0e2a88efb11c3f4852f83d9839df082a578fb451943424\",\"changeToken\":\"redacted-3\"},\"observedAt\":\"2026-11-15T01:18:27Z\"}}"
+  },
+  "kind": "ConfigMap",
+  "metadata": {
+    "annotations": {
+      "bootc-volume-populator.redhat-cop.com/request-name": "story113-s16final5-1114-disabled-admission",
+      "bootc-volume-populator.redhat-cop.com/request-namespace": "bootc-volume-upload-test"
+    },
+    "creationTimestamp": "2026-11-15T01:18:26Z",
+    "labels": {
+      "bootc-volume-populator.redhat-cop.com/component": "request-state",
+      "bootc-volume-populator.redhat-cop.com/installation-id": "a7190a56-7ca1-48cd-8ed9-8a59d1936cb4",
+      "bootc-volume-populator.redhat-cop.com/request-uid": "98da434d-c498-4633-aa1d-fb8f34262559"
+    },
+    "name": "request-0f4c71880d198b6a6fc47fdb0e3a65fb6f865e2a",
+    "namespace": "bootc-volume-upload",
+    "resourceVersion": "2525470477",
+    "uid": "3ce5886e-5059-4be7-a0c1-8aef55fdc641"
+  }
+}

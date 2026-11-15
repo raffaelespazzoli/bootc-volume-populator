@@ -1,0 +1,12 @@
+python3 test/prototype/story16/retries.py --values "${BOOTC_STORY16_VALUES:?}" --prefix "${BOOTC_STORY16_PREFIX:?}" --evidence "${BOOTC_STORY16_EVIDENCE:?}"
+Traceback (most recent call last):
+  File "/home/rspazzol/git/bootc-volume-populator/test/prototype/story16/retries.py", line 303, in <module>
+    main()
+    ~~~~^^
+  File "/home/rspazzol/git/bootc-volume-populator/test/prototype/story16/retries.py", line 271, in main
+    probe(name+'-seed', failed['prime']['name'], m.SYSTEM, mode, values['worker']['builderImage'], directory, True)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rspazzol/git/bootc-volume-populator/test/prototype/story16/retries.py", line 114, in probe
+    raise ValueError('output probe failed')
+ValueError: output probe failed
+make: *** [Makefile:62: test-story16] Error 1

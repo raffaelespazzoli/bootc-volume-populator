@@ -4,8 +4,9 @@ set -euo pipefail
 export KIND_EXPERIMENTAL_PROVIDER=podman
 name=bootc-fixture-tracer
 registry=bootc-fixture-registry
-state_dir=${BOOTC_FIXTURE_STATE_DIR:-/tmp/bootc-fixture-tracer}
-mkdir -p "$state_dir"
+source hack/dev-env.sh
+state_dir=$BOOTC_FIXTURE_STATE_DIR
+mkdir -p -m 700 "$state_dir"
 if kind get clusters | grep -Fxq "$name"; then echo "Cluster $name already exists; preserve it and reuse its state directory." >&2; exit 1; fi
 if podman container exists "$registry"; then echo "Registry $registry already exists; inspect it instead of replacing retained data." >&2; exit 1; fi
 kind version | grep -F 'v0.31.0'

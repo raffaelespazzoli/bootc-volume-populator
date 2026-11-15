@@ -1,0 +1,74 @@
+{
+  "retry": {
+    "version": 1,
+    "resetImage": "localhost:5001/reset@sha256:62648214a5f182c75c62c5d1fc7c1416eaae36162bb6551469a3acca9cac9b50",
+    "serviceAccount": "fixture-bootc-worker"
+  },
+  "schemaVersion": 1,
+  "installationId": "6e4e161c-85f8-45ad-a001-fd92860af697",
+  "request": {
+    "namespace": "bootc-fixture-tenant",
+    "name": "retry-c4af6f35e6af",
+    "uid": "d07e2fa5-c01c-4448-82fb-5486b8545136"
+  },
+  "prime": {
+    "namespace": "bootc-fixture-system",
+    "name": "prime-d07e2fa5-c01c-4448-82fb-5486b8545136",
+    "uid": "1707086e-bf57-4c43-99bb-04fe0a0de600"
+  },
+  "revision": 3,
+  "phase": "pending",
+  "stage": "provisioning",
+  "reason": "RetryScheduled",
+  "cycle": {
+    "number": 1,
+    "attemptsStarted": 1,
+    "retryLimit": 3,
+    "terminal": false,
+    "nextRetryAt": "2026-11-15T00:17:54.61762254Z"
+  },
+  "nextAttemptSequence": 2,
+  "attempt": {
+    "invocation": {
+      "image": "localhost:5001/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+      "serviceAccount": "fixture-bootc-worker",
+      "storageClass": "bootc-fixture-csi",
+      "insecureRegistry": true
+    },
+    "sequence": 1,
+    "ordinal": 1,
+    "state": "failed",
+    "startedAt": "2026-11-15T00:17:23.820572097Z"
+  },
+  "failure": {
+    "stage": "provisioning",
+    "reason": "RegistryUnavailable",
+    "retryClass": "transient",
+    "observedAt": "2026-11-15T00:17:24.61762254Z"
+  },
+  "cleanup": {
+    "worker": "complete",
+    "credentials": "not-created",
+    "scratch": "complete",
+    "prime": "retained",
+    "finalizer": "retained"
+  },
+  "inputObservation": {
+    "source": {
+      "state": "present",
+      "namespace": "bootc-fixture-tenant",
+      "name": "retry-c4af6f35e6af",
+      "uid": "5e96cd87-c256-4659-a3df-30caf659e7f7",
+      "image": "10.89.0.3:5999/fixture:v1",
+      "pullSecretName": null
+    },
+    "selection": {
+      "mode": "anonymous",
+      "defaultSecretName": null
+    },
+    "credential": {
+      "state": "anonymous"
+    },
+    "observedAt": "2026-11-15T00:17:24Z"
+  }
+}

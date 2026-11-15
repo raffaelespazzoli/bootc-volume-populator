@@ -122,3 +122,48 @@ For each story, require unit checks of changed decisions and real-controller kin
 ## Story 1.4 implementation contract — 2026-11-09
 
 The approved [VM contracts v2](vm-contracts-v2.md) define the initial Block/RWO 20Gi output and 40Gi scratch profile, separate bounded scratch result slot, selected Secret virtiofs transport, VM/VMI/launcher/verifier identities, independent restricted read-only verification and retained PV-binding evidence. They supersede Pod-only transport for new v2 requests while preserving v1 fixture records and completed output. Defaults remain directly mounted and may rotate; explicit credentials use authorized filtered copies. Real Filesystem support remains Story 1.5 work. Contract publication and the Block-read probe do not establish appliance, private conversion, handoff or consumer-boot acceptance.
+
+## Retry/reset extension v1 — Story 1.6
+
+New admissions carry `retry.version: 1` independently of runtime schema 1/2/3.
+Retained records without it keep their zero-retry contract. The extension freezes
+reset image/service account per cycle. Failure classification and timestamps are
+persisted once; duplicate failure observations never move the deadline.
+After positive cessation and completed owned cleanup, a CAS reserves the next
+sequence and retains the preceding attempt/input/observation/failure/cleanup in
+`retry.previous`. A terminal correction is consumed in that same CAS through
+`retry.correction`; the new cycle snapshots the current administrator limit.
+No runtime schema or accepted result is migrated. The next reservation runs fresh
+authorized preflight and an output-only reset before conversion. Reset belongs to
+and consumes that reservation; cleanup waits consume none.
+
+`retry.reset` binds a version-1 reset invocation to the request, prime/PV, prior
+sequence, fresh sequence and exact Pod UID. Persist create intent before create,
+retain a finalizer until exact terminal container/Pod evidence is saved, then
+remove only that finalizer and delete the reset Pod with UID/resourceVersion
+preconditions. Missing or interrupted reset requires recovery; it is never
+recreated from absence. Successful reset and confirmed disappearance precede
+conversion. No credentials, scratch, host paths or API token are mounted.
+Filesystem reset removes only canonical regular single-link `disk.raw`/`disk.img`
+using a retained directory descriptor, no-follow opens, identity checks and
+directory sync; unexpected entries fail closed. Block reset clears and syncs
+the entire usable device, including stale tail, before guest disk guards run.
+Verified results, bound claims and ambiguous ownership prohibit reset.
+
+`retry.outputOwner` retains the last failed writer and cessation/cleanup evidence across intervening preflight-only failures. Such failures never erase the outstanding output-reset obligation. A completed reset clears that inherited obligation only when advancing from a reservation that never launched another writer.
+
+Reset recovery refinement: `retry.reset.recoveryRequired` is a monotonic terminal
+guard for missing/replaced reset identity, interrupted reset, or original-request
+abandonment during reset. Persist and project `StateRecoveryRequired` without
+replacing the ambiguous Pod UID or authorizing another reset. `stoppedAt` and
+`exitCode` record exact terminal reset cessation independently of successful
+`completedAt`. Cleanup may set `removed` after positive cessation and observed
+absence even when reset failed; this permits owned-resource cleanup only.
+`removed` without `completedAt`, or any `recoveryRequired`, never authorizes
+conversion or a fresh retry. Retain the reset Pod's owned finalizer until its
+exact terminal evidence is persisted; cleanup touches no prime/PV/library finalizer.
+
+Retry failure and eligibility timestamps retain RFC3339 fractional seconds, so
+no reservation begins before the full policy delay. Explicit credential
+selection excludes unselected default-Secret configuration from its correction
+projection; selected default changes still participate normally.

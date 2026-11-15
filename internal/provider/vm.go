@@ -462,7 +462,7 @@ func (p *Provider) completeVM(ctx context.Context, cm *corev1.ConfigMap, r state
 		if valid && result.SchemaVersion == 3 && result.Outcome == "failed" && result.Category == "InsufficientCapacity" && result.ConverterExitCode != 0 && result.Bytes == 0 && result.PlannedBytes >= 1048576 && result.OutputBytes > 0 && result.PlannedBytes > min(r.Attempt.VM.Invocation.OutputBytes, result.OutputBytes) {
 			r.Attempt.VM.CapacityResult = &result
 		}
-		r.Fail(reason)
+		r.FailAt(reason, p.now())
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return false, vmSafe(err)
 		}

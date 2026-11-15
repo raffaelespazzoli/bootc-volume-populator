@@ -1,0 +1,53 @@
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "annotations": {
+      "bootc-volume-populator.redhat-cop.com/attempt-number": "1",
+      "bootc-volume-populator.redhat-cop.com/cleanup": "manual-intervention",
+      "bootc-volume-populator.redhat-cop.com/phase": "failed",
+      "bootc-volume-populator.redhat-cop.com/reason": "UnsupportedConfiguration",
+      "bootc-volume-populator.redhat-cop.com/retryable": "false",
+      "bootc-volume-populator.redhat-cop.com/stage": "provisioning",
+      "volume.beta.kubernetes.io/storage-provisioner": "csi.trident.netapp.io",
+      "volume.kubernetes.io/storage-provisioner": "csi.trident.netapp.io"
+    },
+    "creationTimestamp": "2026-11-15T02:50:21Z",
+    "finalizers": [
+      "kubernetes.io/pvc-protection",
+      "bootc-volume-populator.redhat-cop.com/populate-target-protection"
+    ],
+    "labels": {
+      "bootc-volume-populator.redhat-cop.com/story15": "story15-s16final5-1114-disabled-admission"
+    },
+    "name": "story15-s16final5-1114-disabled-admission",
+    "namespace": "bootc-volume-upload-test",
+    "resourceVersion": "2525634835",
+    "uid": "4f52aa68-0b38-4c88-9183-0fd2b1e8a937"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "dataSource": {
+      "apiGroup": "bootc-volume-populator.redhat-cop.com",
+      "kind": "BootcImage",
+      "name": "story15-s16final5-1114-disabled-admission"
+    },
+    "dataSourceRef": {
+      "apiGroup": "bootc-volume-populator.redhat-cop.com",
+      "kind": "BootcImage",
+      "name": "story15-s16final5-1114-disabled-admission"
+    },
+    "resources": {
+      "requests": {
+        "storage": "20Gi"
+      }
+    },
+    "storageClassName": "ontap-san",
+    "volumeMode": "Block"
+  },
+  "status": {
+    "phase": "Pending"
+  }
+}

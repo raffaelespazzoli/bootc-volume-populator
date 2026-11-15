@@ -1,0 +1,10 @@
+bootc-converter stage=devices
+bootc-converter stage=scratch-layout
+bootc-converter stage=scratch-filesystem
+bootc-converter stage=credentials
+bootc-converter stage=source-pull
+bootc-converter stage=builder-pull
+bootc-converter stage=build
+bootc-converter stage=planning
+bootc-converter stage=capacity-rejected
+BOOTC_STORAGE_MEASUREMENT {"schemaVersion":1,"sampleIntervalSeconds":1,"samples":162,"scratchUsedPeakBytes":5624590336,"memoryUsedPeakBytes":1197494272,"samplingErrors":false,"guestMemoryBytes":8312360960,"scratchFilesystemBytes":42880466944,"elapsedSeconds":161.394,"guestCPUNonIdleFraction":0.494384}

@@ -74,6 +74,7 @@ spec:
             - --worker-service-account={{ include "bootc.name" . }}-worker
             - --fixture-image={{ .Values.fixture.image }}
             - --storage-class={{ .Values.storageClassName }}
+            - --reset-image={{ .Values.resetImage }}
             - --retry-limit={{ .Values.retryLimit }}
             - --credential-revision-key-secret-name={{ .Values.credentialRevisionKeySecretName }}
             - --source-pull-secret-name={{ .Values.sourcePullSecretName }}

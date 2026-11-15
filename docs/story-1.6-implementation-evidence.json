@@ -1,0 +1,278 @@
+{
+  "schemaVersion": 1,
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "baselineRevision": "baa78a53a65873289eae25a740b5bd8badeb63c5",
+  "scope": "Completed Story 1.6 implementation, thorough review and required final verification; built for human review, not accepted/done",
+  "commands": [
+    {
+      "order": 1,
+      "command": "source hack/dev-env.sh; gofmt -w internal/state/retry.go internal/state/record.go internal/state/store.go; go test ./internal/state",
+      "exit": 0,
+      "result": "Initial state tests passed."
+    },
+    {
+      "order": 2,
+      "command": "source hack/dev-env.sh; go test ./internal/reset ./internal/worker ./cmd/reset-worker",
+      "exit": 1,
+      "result": "Sandbox persistent-cache write denied; no product failure. Rerun with authorized cache access."
+    },
+    {
+      "order": 3,
+      "command": "source hack/dev-env.sh; go test ./internal/reset ./internal/worker ./cmd/reset-worker",
+      "exit": 0,
+      "result": "Authorized cache rerun passed."
+    },
+    {
+      "order": 4,
+      "command": "source hack/dev-env.sh; gofmt -w internal/provider internal/worker/reset.go; go test ./internal/provider ./internal/state ./internal/worker",
+      "exit": 1,
+      "result": "Missing time import in credentials.go; fixed before next run."
+    },
+    {
+      "order": 5,
+      "command": "source hack/dev-env.sh; gofmt -w internal/provider/credentials.go; go test ./internal/provider ./internal/state ./internal/worker",
+      "exit": 0,
+      "result": "Compilation fix verified."
+    },
+    {
+      "order": 6,
+      "command": "source hack/dev-env.sh; gofmt -w cmd/controller/main.go; ./test/helm/render.sh; go test ./cmd/controller ./internal/provider ./internal/state ./internal/worker",
+      "exit": 0,
+      "result": "Controller and chart wiring verified."
+    },
+    {
+      "order": 7,
+      "command": "source hack/dev-env.sh; gofmt -w internal/state/retry_test.go internal/reset/reset_test.go; go test ./internal/state ./internal/reset",
+      "exit": 0,
+      "result": "Fake-clock limits/deadlines/corrections and hostile filesystem/full-tail tests passed."
+    },
+    {
+      "order": 8,
+      "command": "source hack/dev-env.sh; gofmt -w internal/provider/retry_test.go; go test ./internal/provider -run TestPreflightRetryRestartAndCorrection -v",
+      "exit": 0,
+      "result": "Provider fake-client restart, exhaustion and correction passed."
+    },
+    {
+      "order": 9,
+      "command": "source hack/dev-env.sh; gofmt -w internal/provider/reset_test.go; go test ./internal/provider -run 'TestReset|TestPreflightRetry' -v",
+      "exit": 0,
+      "result": "Reset identity/termination/deletion cases passed."
+    },
+    {
+      "order": 10,
+      "command": "source hack/dev-env.sh; make fmt; go test ./...; go vet ./...",
+      "exit": 0,
+      "result": "All Go packages and vet passed at intermediate implementation checkpoint; later focused changes rerun separately."
+    },
+    {
+      "order": 11,
+      "command": "python3 -m py_compile test/prototype/story16/retries.py; bash -n test/integration/retries.sh",
+      "exit": 0,
+      "result": "Harness syntax checks only; not execution evidence."
+    },
+    {
+      "order": 12,
+      "command": "source hack/dev-env.sh; make fmt >/tmp/story16-format.log; go test ./internal/provider ./internal/state ./internal/reset ./internal/worker; ./test/helm/render.sh; git diff --check; git rev-parse HEAD",
+      "exit": 0,
+      "result": "Final focused checkpoint passed; HEAD unchanged."
+    }
+  ],
+  "verificationOutstanding": [],
+  "targetHarnessDesign": "Four measured profiles interrupt real appliance then seed controlled external prefix/tail partial bytes on exact retained prime; smaller corrected source, reset, tail readback, handoff and external boot. Additional interrupted reset negative and controller restart after reset completion. Executed evidence is linked under parentVerification.targetRetryAcceptance; earlier design checkpoints below are historical.",
+  "limitations": [
+    "Key-loss/replacement is covered by unit and existing credential tests; harness does not rotate or delete the administrator installation key.",
+    "Prior environment changes remain included under parent authorization; implementer did not overwrite their evidence."
+  ],
+  "git": {
+    "head": "baa78a53a65873289eae25a740b5bd8badeb63c5",
+    "committed": false,
+    "pushed": false
+  },
+  "probeAuditFollowup": {
+    "changes": [
+      "Filesystem probe opens only an existing regular single-link canonical partial file, records its measured size and resizes it to an explicit 18 GiB seed within the 30 GiB test request.",
+      "Final corrected Filesystem probe checks capacity-sized length against trusted outputBytes and scans every byte beyond artifactBytes for zeros; Block scans its complete unused tail. The backup GPT inside the artifact is preserved.",
+      "Generated probe code is executed locally against sparse files; only the Block device-type predicate is mocked.",
+      "Populate integration unit test proves no scratch/conversion creation before exact terminal reset evidence and observed deletion, followed by one fresh worker; verified and bound output is not reset."
+    ],
+    "commands": [
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test/prototype -p test_story16_probes.py -v",
+        "exit": 0,
+        "result": "3 tests passed"
+      },
+      {
+        "command": "source hack/dev-env.sh; ./hack/tools.sh goimports -w internal/provider/reset_test.go; go test ./internal/provider -run 'TestPopulateWaitsForReset|TestReset' -count=1; git diff --check",
+        "exit": 0,
+        "result": "Focused tests and diff check passed"
+      }
+    ],
+    "wffcAudit": "Placement Pod is in the tenant namespace and references the original unbound claim; reset Pod references the retained prime in the controller namespace. Library handoff occurs after verified conversion, so placement cannot mount this output during reset. Placement is stopped after handoff before tail/consumer checks.",
+    "clusterSuitesRun": true
+  },
+  "reviewFixes": {
+    "changes": [
+      "Explicit selection excludes unused default configuration; failure/deadline and reservation timestamps preserve fractional seconds.",
+      "Filesystem reset observes cancellation during mutation; reset CLI refuses cancelled success publication.",
+      "Missing/replaced reset persists bounded recovery without changing retained UID; cleanup of deleted originals observes/stops exact reset and awaits positive cessation/removal. Recovery or unsuccessful removal never authorizes conversion.",
+      "Reset Pod deterministic name is indexed; direct active-VMI/no-active-Pod coverage added.",
+      "Kind retry harness captures live Helm restoration values separately and invokes isolated existing private-registry/selected-secret correction fixtures.",
+      "Target Block fixture seeds interior tail markers and checks all bytes beyond verified artifact. Exact-current-Pod guest-start marker times interruption after output creation; durable state remains result authority."
+    ],
+    "verification": [
+      {
+        "command": "source hack/dev-env.sh; go test ./internal/state ./internal/reset ./cmd/reset-worker ./internal/provider",
+        "exit": 0
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test/prototype -p 'test_story16_*.py' -v",
+        "exit": 0,
+        "tests": 6
+      },
+      {
+        "command": "source hack/dev-env.sh; go test ./internal/provider -run 'TestReset|TestOriginalDeletion|TestRelatedResource|TestPopulateWaits' -count=1",
+        "exit": 0,
+        "note": "After final explicit reset readiness guard"
+      },
+      {
+        "command": "bash -n test/integration/retries.sh; git diff --check",
+        "exit": 0
+      }
+    ],
+    "clusterExecution": "Historical delegated checkpoint; completed parent execution is recorded under parentVerification.",
+    "images": "Controller and reset-worker images were rebuilt and published with explicit authorization; final target aggregate records their digests. Existing guest/appliance artifacts were reused."
+  },
+  "parentVerification": {
+    "localFullGate": {
+      "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+      "exit": 0,
+      "log": "docs/story-1.6-verification/final-local.log"
+    },
+    "providerWithVMRetryChain": {
+      "command": "source hack/dev-env.sh; go test ./internal/provider",
+      "exit": 0,
+      "log": "docs/story-1.6-verification/story16-vm-chain-tests.log"
+    },
+    "harnessTests": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test/prototype -p 'test_story16_*.py' -v",
+      "exit": 0,
+      "count": 6
+    },
+    "targetUnsuccessfulRuns": [
+      {
+        "run": 1,
+        "reason": "already-bound deleting appliance blocked Populate before Complete",
+        "restorationExit": 0,
+        "journal": "docs/story-1.6-verification/story16-final-target-journal.json"
+      },
+      {
+        "run": 2,
+        "reason": "external Block fixture device path collided with image directory",
+        "restorationExit": 0,
+        "journal": "docs/story-1.6-verification/story16-run2-target-journal.json"
+      }
+    ],
+    "currentTargetRun": "Completed: all six run5 commands exited zero, including original release restoration",
+    "intermediateKind": {
+      "exit": 2,
+      "log": "docs/story-1.6-verification/story16-final-kind.log",
+      "reason": "default-legacy observation exceeded 300 seconds; retained worker terminal Succeeded with exit 0, controller result still pending",
+      "diagnostics": [
+        "docs/story-1.6-verification/story16-kind-timeout-record.json",
+        "docs/story-1.6-verification/story16-kind-timeout-worker.json"
+      ],
+      "followup": "Rebuilt latest images; final complete suite runs with documented BOOTC_CREDENTIAL_TIMEOUT_SECONDS=900. No result/assertion skipped."
+    },
+    "completedTargetProfiles": [
+      "block-immediate: run3",
+      "filesystem-immediate: run3 plus corrected read-only followup2 and boot",
+      "block-wffc: run4",
+      "filesystem-wffc: run5",
+      "interrupted-reset: run5"
+    ],
+    "targetLimitations": "Aggregate acceptance cites separate successful cases across runs; failed and deliberately interrupted harness runs remain recorded. Appliance same-prime retry/reset is target-tested. VM retry callback sequencing is component-tested; VM target suites prove existing conversion regressions, not a second same-prime retry matrix. Seeded partial bytes are external test fixtures after real writer cessation.",
+    "kindRetryTimingAudit": {
+      "evidenceDirectory": "/home/rspazzol/.local/state/bootc-volume-populator/fixture/retries-2dc80736e1dd",
+      "delaysSeconds": [
+        30,
+        120,
+        300
+      ],
+      "startAfterDeadlineSeconds": [
+        63.556247,
+        0.399505,
+        6.350415
+      ],
+      "restartPreservedDeadline": true,
+      "attemptsAtExhaustion": 4,
+      "correctedCycle": 2,
+      "correctedSequence": 5,
+      "correctedRetryLimit": 0,
+      "requestAndPrimeIdentityStable": true,
+      "duplicatePreservedResult": true,
+      "scope": "Earlier independent snapshot audit; final successful suite timing and cleanup audits supersede it.",
+      "finalAudit": "docs/story-1.6-verification/kind-retries/timing-audit.json"
+    },
+    "targetRetryAcceptance": {
+      "passed": true,
+      "aggregate": "docs/story-1.6-verification/target-retries/aggregate-result.json",
+      "profiles": 4,
+      "interruptedResetCases": 1,
+      "scope": "Actual appliance same-prime reset/correction, verified handoff, full unused-tail scans, boot/shutdown; mixed runs and failed harness attempts disclosed"
+    },
+    "kindRetryHarnessFindings": [
+      "Initial wait shorter than measured retained-fixture admission; bounded configurable override added.",
+      "Source correction must await cycle2 instead of treating stale cycle1 RetryExhausted as new failure.",
+      "Duplicate successful attempt may add writersStoppedAt during cleanup; permit only this monotonic field while preserving immutable attempt/result."
+    ],
+    "kindFinal": {
+      "passed": true,
+      "apiLog": "docs/story-1.6-verification/story16-final2-kind.log",
+      "integrationCredentialHelmLog": "docs/story-1.6-verification/story16-final3-kind.log",
+      "retryLog": "docs/story-1.6-verification/kind-retries.log",
+      "evidenceDirectory": "docs/story-1.6-verification/kind-retries",
+      "retryExit": 0,
+      "restorationAndCleanupAuditPassed": true,
+      "commands": [
+        "make test-api",
+        "BOOTC_FIXTURE_WAIT_SECONDS=900 BOOTC_CREDENTIAL_TIMEOUT_SECONDS=900 make test-integration test-credentials helm-test",
+        "BOOTC_FIXTURE_WAIT_SECONDS=900 BOOTC_RETRY_WAIT_SECONDS=1800 BOOTC_CREDENTIAL_TIMEOUT_SECONDS=900 make test-retries"
+      ],
+      "note": "Earlier combined-command failures and reruns are retained; API/integration/credentials/Helm gates individually passed before the final successful retry command."
+    },
+    "applianceRegression": {
+      "command": "make test-story113",
+      "exit": 0,
+      "evidenceDirectory": "docs/story-1.6-verification/appliance-regression",
+      "cases": 4,
+      "negativeCases": 2,
+      "simulated": false
+    },
+    "vmMatrixRegression": {
+      "command": "make test-story15",
+      "exit": 0,
+      "evidenceDirectory": "docs/story-1.6-verification/vm-matrix",
+      "cases": 4,
+      "negativeCases": 2,
+      "simulated": false
+    },
+    "vmSingleRegression": {
+      "command": "make test-story14",
+      "exit": 0,
+      "evidenceDirectory": "docs/story-1.6-verification/vm-single",
+      "simulated": false
+    },
+    "targetRestoration": {
+      "passed": true,
+      "audit": "docs/story-1.6-verification/target-restoration-audit.json",
+      "journal": "docs/story-1.6-verification/final-target-journal.json"
+    }
+  },
+  "completedAt": "2026-11-15T03:14:27.541041+00:00",
+  "evidenceSanitization": {
+    "field": "changeToken",
+    "reason": "Commit secret scanner flagged opaque credential-change fingerprints; replaced with consistent labels across retained snapshots. Equality comparisons remain possible; sanitized snapshots are not state-replay fixtures.",
+    "occurrences": 77,
+    "distinctLabels": 21
+  }
+}

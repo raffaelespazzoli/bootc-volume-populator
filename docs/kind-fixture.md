@@ -31,7 +31,8 @@ is intentionally not bootable. Scratch and output are separate PVC mounts.
   binaries; generated controller/worker image digests go in local values.json.
 
 The administrator owns cluster, registry, storage, namespace protection and key
-setup. Review `hack/kind/setup.sh` and execute it explicitly before deployment.
+setup. Agents have standing authorization in `AGENTS.md` for routine preparation
+of this dedicated fixture. Review `hack/kind/setup.sh` before running it.
 It never reuses existing `vco-*` clusters. It creates only the named
 `bootc-fixture-tracer` cluster and `bootc-fixture-registry` container, binds the
 registry host port to loopback, and refuses to replace an existing setup.
@@ -58,18 +59,39 @@ chart and does not relax either product namespace's restricted policy.
 
 ## Explicit setup and commands
 
-From the repository root, after administrator approval/setup ownership is
-settled:
+From the repository root:
 
 ```sh
-export BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-fixture-tracer
-# Optional writable cache locations for a restricted workstation:
-export GOPATH=/tmp/bootc-go GOMODCACHE=/tmp/bootc-gomod GOCACHE=/tmp/bootc-gocache
+source hack/dev-env.sh
 ./hack/kind/setup.sh
 ./hack/kind/build-images.sh
 make fmt-check vet lint generate-check build test helm-check
 make test-api test-integration helm-test
 ```
+
+
+`hack/dev-env.sh` and the fixture scripts default to persistent locations:
+
+- Fixture state: `${XDG_STATE_HOME:-$HOME/.local/state}/bootc-volume-populator/fixture`.
+- Go workspace/toolchain/module downloads: `${XDG_CACHE_HOME:-$HOME/.cache}/bootc-volume-populator/go`.
+- Go build cache: `${XDG_CACHE_HOME:-$HOME/.cache}/bootc-volume-populator/go-build`.
+
+Explicit `BOOTC_FIXTURE_STATE_DIR`, `GOPATH`, `GOMODCACHE` and `GOCACHE`
+overrides are preserved. Make targets use the same Go cache defaults and pin
+`GOTOOLCHAIN=go1.27.3`; replacing Fedora's system Go is unnecessary when its
+Go launcher can obtain and run that toolchain. The state directory contains
+kubeconfig credentials and installation metadata: keep it private and retain it
+across reboots. `/tmp` is suitable only for disposable output, not fixture identity.
+
+For an existing fixture, inspect Podman resources before running setup. If the
+old `/tmp/bootc-fixture-tracer` directory still exists, preserve its entire contents
+in the persistent state directory (only if the destination is absent), or explicitly
+set `BOOTC_FIXTURE_STATE_DIR` to the old location temporarily. Changing the path
+does not migrate containers or restore missing files. If local state is missing
+but the cluster remains, recover its kubeconfig and existing installation identity
+and rebuild image values without replacing the immutable Secret. Never blindly
+rerun setup against retained resources or rotate the key to repair missing files.
+Destructive recovery requires user approval; baseline tests remain mandatory.
 
 Setup creates a random stable installation UUID and an immutable Secret with a
 32-byte random `key` and UUID `keyId`. The chart never creates, changes or deletes
@@ -77,15 +99,22 @@ this Secret. The controller alone mounts it read-only; the worker never receives
 it. Keep its namespace and installation ID across reinstall; don't reuse an
 installation ID for another controller namespace. Protect the system namespace
 from all tenant workloads and metadata mutation. Anonymous operation does not consume credential fingerprints. Selected
-credentials use the keyed observations described below; key migration and
-corrective-input reopening remain deferred.
+credentials use the keyed observations described below; key migration remains deferred; the retry extension compares authorized correction projections.
 
 The chart deliberately has incomplete default values: stable installation ID,
 existing key, digest-pinned controller/worker images and fixture/storage settings
-must be supplied. `retryLimit` remains 3 by default for the shared configuration
-contract; this tracer requires an explicit value of 0 and rejects other values
-at startup. No automatic retry or corrective-input reopening is implemented;
-failed requests retain their consumed reservation and require intervention.
+must be supplied. `retryLimit` defaults to 3 and accepts nonnegative administrator overrides.
+New records snapshot that limit per cycle and use the version-1 retry extension;
+retained records without it preserve their original single-attempt semantics.
+`resetImage` is a required digest-pinned output-only worker. Build it with
+`Dockerfile.reset`; `hack/kind/build-images.sh` supplies the fixture digest.
+Automatic retries persist 30s/2m/5m deadlines (5m thereafter), and corrected
+readable source/selected-credential projections can reopen terminal requests.
+Metadata changes and remote tag movement do not reopen requests. The controller
+polls only named selected Secrets; it adds no user Secret list/watch permission.
+A retry waits for exact cessation and provider cleanup before charging a fresh
+reservation, then resets partial output before conversion. Verified output is
+never reset. Missing cessation or interrupted reset requires recovery.
 
 All network preflight is restricted to the exact administrator fixture reference,
 with no ambient credentials or redirects. HTTP is permitted only with the explicit
@@ -295,3 +324,37 @@ the accepted bytes. Restore the accepted contents on the same source Secret UID
 a new UID does not recover that identity. Otherwise abandon the request under
 the existing retained-storage rules. Do not reset its budget or delete trusted
 records or retained prime/PV evidence to force a retry.
+
+## Story 1.6 verification
+
+`make test-retries` exercises the real dedicated kind controller with a transient
+registry refusal, persisted backoff across restart, four-attempt exhaustion,
+metadata-only events and one corrected-input cycle. It restores fixture values
+and retains scoped evidence and failure diagnostics. Fake-clock unit tests cover
+zero/above-three limits without shortening the production schedule.
+
+`make test-story16` requires `BOOTC_STORY16_VALUES`, a fresh
+`BOOTC_STORY16_PREFIX` and `BOOTC_STORY16_EVIDENCE`. Upgrade the reviewed controller
+and reset image values first. The etl7 harness deliberately interrupts fresh
+appliance requests, waits for positive cessation and cleanup, seeds recognizable
+partial prefix/tail bytes in that same retained test prime, corrects the source
+to the smaller image, and checks reset evidence, independent verification, exact
+handoff, cleared tail and external consumer boot for Block/Filesystem and
+Immediate/WFFC. Seeded bytes are explicit test fixtures, not converter-produced
+artifacts. Target results remain unverified until this suite actually passes.
+
+Credential matrix waits default to 300 seconds. On a retained fixture with a large reconciliation backlog, set `BOOTC_CREDENTIAL_TIMEOUT_SECONDS=900` (allowed range 30–1800) for `make test-credentials` or `make test-retries`. This changes only the bounded observation deadline; all identity, result, credential and cleanup assertions remain required. Registry projection retains its separate 150-second deadline.
+
+The shared handoff/phase wait defaults to 240 seconds and accepts `BOOTC_FIXTURE_WAIT_SECONDS=900` for the same retained-fixture backlog (range 30–1800). It uses an elapsed-time deadline and retains all result assertions and failure diagnostics.
+
+Story 1.6 target runs default to all five cases. Set `BOOTC_STORY16_CASES`
+to a comma-separated subset of `block-immediate`, `filesystem-immediate`,
+`block-wffc`, `filesystem-wffc`, and `interrupted-reset` to run selected fresh
+cases. `result.json` records the selected names/count and reports `matrixPassed`
+only when all five cases pass in that run; partial runs require separately retained
+evidence for omitted cases. The tail probe checks Filesystem backing-file length
+against trusted verified `outputBytes`, then scans every byte after the verified
+artifact through output capacity for zeros in both modes, preserving the artifact's
+backup GPT.
+
+The retry harness also uses `BOOTC_FIXTURE_WAIT_SECONDS` for initial admission (default 120 seconds). Its exhaustion observation defaults to 900 seconds and accepts `BOOTC_RETRY_WAIT_SECONDS=1800` (range 30–3600). These are harness observation bounds; persisted retry delays and attempt-count assertions do not change.

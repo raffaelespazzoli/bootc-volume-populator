@@ -1,0 +1,64 @@
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "annotations": {
+      "bootc-volume-populator.redhat-cop.com/attempt": "c593299f-9383-4f3b-83f8-1931db1c010e",
+      "bootc-volume-populator.redhat-cop.com/attempt-number": "1",
+      "bootc-volume-populator.redhat-cop.com/cleanup": "pending",
+      "bootc-volume-populator.redhat-cop.com/phase": "succeeded",
+      "bootc-volume-populator.redhat-cop.com/reason": "Succeeded",
+      "bootc-volume-populator.redhat-cop.com/retryable": "false",
+      "bootc-volume-populator.redhat-cop.com/stage": "complete",
+      "pv.kubernetes.io/bind-completed": "yes",
+      "pv.kubernetes.io/bound-by-controller": "yes",
+      "volume.beta.kubernetes.io/storage-provisioner": "csi.trident.netapp.io",
+      "volume.kubernetes.io/selected-node": "dl380g9-8.etl7.ocp.rht-labs.com",
+      "volume.kubernetes.io/storage-provisioner": "csi.trident.netapp.io"
+    },
+    "creationTimestamp": "2026-11-15T00:39:34Z",
+    "finalizers": [
+      "kubernetes.io/pvc-protection",
+      "bootc-volume-populator.redhat-cop.com/populate-target-protection"
+    ],
+    "labels": {
+      "bootc-volume-populator.redhat-cop.com/story113": "story113-s16final5-1114-filesystem-wffc"
+    },
+    "name": "story113-s16final5-1114-filesystem-wffc",
+    "namespace": "bootc-volume-upload-test",
+    "resourceVersion": "2525453090",
+    "uid": "08b8b428-150c-4c1b-a657-03a9bce6ec48"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "dataSource": {
+      "apiGroup": "bootc-volume-populator.redhat-cop.com",
+      "kind": "BootcImage",
+      "name": "story113-s16final5-1114-filesystem-wffc"
+    },
+    "dataSourceRef": {
+      "apiGroup": "bootc-volume-populator.redhat-cop.com",
+      "kind": "BootcImage",
+      "name": "story113-s16final5-1114-filesystem-wffc"
+    },
+    "resources": {
+      "requests": {
+        "storage": "30Gi"
+      }
+    },
+    "storageClassName": "story113-s16final5-1114-ontap-nas-wffc",
+    "volumeMode": "Filesystem",
+    "volumeName": "pvc-b4dbdcc6-feaf-42fc-a603-4091f4ef0987"
+  },
+  "status": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "capacity": {
+      "storage": "30Gi"
+    },
+    "phase": "Bound"
+  }
+}

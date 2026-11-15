@@ -92,6 +92,9 @@ func (p *Provider) relatedResources(obj client.Object) []string {
 		keys = append(keys, resourceKey("pv", "", r.Prime.PV.Name))
 	}
 	if r.Attempt != nil {
+		if r.Retry != nil {
+			keys = append(keys, resourceKey("pod", p.Store.Namespace, state.Name("reset", p.Store.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)))
+		}
 		if r.Attempt.Appliance != nil {
 			keys = append(keys, resourceKey("pod", p.Store.Namespace, state.Name("verifier", p.Store.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)))
 		}
@@ -136,6 +139,15 @@ func (p *Provider) reconcileRequest(ctx context.Context, request reconcile.Reque
 	err := p.observeRequest(ctx, request.Name)
 	// Return only bounded safe errors to controller-runtime logs; failed reads
 	// retry this key with backoff and never fabricate durable failure state.
+	if err == nil {
+		cm, e := p.Client.CoreV1().ConfigMaps(p.Store.Namespace).Get(ctx, request.Name, metav1.GetOptions{})
+		if e == nil {
+			r, e := state.Decode([]byte(cm.Data["request.json"]))
+			if e == nil && r.Retry != nil && r.Result == nil {
+				return reconcile.Result{RequeueAfter: 5 * time.Second}, nil
+			}
+		}
+	}
 	return reconcile.Result{}, safe(err)
 }
 
@@ -201,6 +213,21 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 		if e != nil {
 			return e
 		}
+	}
+	if r.Retry != nil && r.Result == nil && r.Attempt != nil && (r.Attempt.State == "failed" || r.Attempt.State == "reserved") {
+		prime, e := p.Client.CoreV1().PersistentVolumeClaims(r.Prime.Namespace).Get(ctx, r.Prime.Name, metav1.GetOptions{})
+		if e != nil {
+			return safe(e)
+		}
+		params, e := p.liveParams(ctx, claim, prime)
+		if e != nil {
+			return e
+		}
+		e = p.populateLocked(ctx, params)
+		if e != nil && (e.Error() == "RetryScheduled" || e.Error() == "RetryExhausted" || e.Error() == r.Reason) {
+			return p.project(ctx, r)
+		}
+		return e
 	}
 	if r.SchemaVersion == 3 && r.Phase != "failed" && r.Result == nil {
 		if expired, e := p.expireAppliance(ctx, cm, r); expired || e != nil {

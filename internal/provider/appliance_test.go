@@ -14,6 +14,7 @@ import (
 
 	"context"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -456,5 +457,81 @@ func TestApplianceStopIntentWriteFailurePreservesRunningResources(t *testing.T) 
 	afterCM, after, err := p.Store.Load(ctx, identity(params.Pvc))
 	if err != nil || afterCM.Data["request.json"] != durableBefore || after.Attempt.Appliance.StopRequestedAt != "" {
 		t.Fatal("durable cleanup state changed", err)
+	}
+}
+
+func TestPopulateThenCompleteObservesDeletingApplianceWriter(t *testing.T) {
+	for _, which := range []string{"bound", "unbound", "replaced"} {
+		t.Run(which, func(t *testing.T) {
+			ctx := context.Background()
+			p, params, pod, _ := applianceFixture(t)
+			cm, before, err := p.Store.Load(ctx, identity(params.Pvc))
+			if err != nil {
+				t.Fatal(err)
+			}
+			originalUID := before.Attempt.Worker.UID
+			if which == "unbound" {
+				before.Attempt.Worker = nil
+				before.Attempt.State = "reserved"
+				data, e := json.Marshal(before)
+				if e != nil {
+					t.Fatal(e)
+				}
+				cm.Data["request.json"] = string(data)
+				if _, e = p.Client.CoreV1().ConfigMaps(cm.Namespace).Update(ctx, cm, metav1.UpdateOptions{}); e != nil {
+					t.Fatal(e)
+				}
+			}
+			stamp := metav1.Now()
+			pod.DeletionTimestamp = &stamp
+			pod.Status.Phase = corev1.PodFailed
+			pod.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "appliance", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 143}}}}
+			if which == "replaced" {
+				pod.UID = "44444444-4444-4444-4444-444444444444"
+			}
+			if _, err = p.Client.CoreV1().Pods(pod.Namespace).Update(ctx, pod, metav1.UpdateOptions{}); err != nil {
+				t.Fatal(err)
+			}
+			client := p.Client.(*fake.Clientset)
+			eventCount := 0
+			client.PrependReactor("create", "events", func(a ktesting.Action) (bool, runtime.Object, error) {
+				eventCount++
+				a.(ktesting.CreateAction).GetObject().(*corev1.Event).Name = fmt.Sprintf("event-%d", eventCount)
+				return false, nil, nil
+			})
+			client.ClearActions()
+			err = p.Populate(ctx, params)
+			if which != "bound" {
+				if err == nil {
+					t.Fatal("deleting unbound/replaced writer accepted")
+				}
+				_, after, e := p.Store.Load(ctx, identity(params.Pvc))
+				if e != nil {
+					t.Fatal(e)
+				}
+				if !reflect.DeepEqual(before.Attempt, after.Attempt) || after.Result != nil {
+					t.Fatal("deleting writer was adopted or reinterpreted")
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("Populate blocked exact retained deleting writer: %v", err)
+				}
+				if done, e := p.Complete(ctx, params); done || e != nil {
+					t.Fatalf("Complete failed to observe terminal failure: done=%v err=%v", done, e)
+				}
+				_, after, e := p.Store.Load(ctx, identity(params.Pvc))
+				if e != nil {
+					t.Fatal(e)
+				}
+				if after.Attempt.Worker.UID != originalUID || after.Attempt.Appliance.WritersStoppedAt == "" || after.Phase != "failed" || after.Failure == nil || after.Failure.Reason != "ConversionFailed" || after.Result != nil {
+					t.Fatal("terminal deleting writer lost cessation/failure identity")
+				}
+			}
+			for _, a := range client.Actions() {
+				if a.GetVerb() == "create" && (a.GetResource().Resource == "pods" || a.GetResource().Resource == "persistentvolumeclaims" || a.GetResource().Resource == "configmaps") {
+					t.Fatalf("callback recreated resources: %v", a)
+				}
+			}
+		})
 	}
 }

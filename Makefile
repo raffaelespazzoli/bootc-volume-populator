@@ -1,5 +1,10 @@
 SHELL := /bin/bash
 export GOTOOLCHAIN := go1.27.3
+# Match hack/dev-env.sh; callers may explicitly override cache locations.
+BOOTC_CACHE_ROOT := $(if $(XDG_CACHE_HOME),$(XDG_CACHE_HOME),$(HOME)/.cache)/bootc-volume-populator
+export GOPATH ?= $(BOOTC_CACHE_ROOT)/go
+export GOMODCACHE ?= $(GOPATH)/pkg/mod
+export GOCACHE ?= $(BOOTC_CACHE_ROOT)/go-build
 GO_FILES := $(shell find api cmd internal -name '*.go' -type f)
 .PHONY: fmt fmt-check vet lint generate generate-check build test test-prototype test-api test-integration helm-check helm-test test-credentials
 fmt:
@@ -49,3 +54,9 @@ test-story15:
 .PHONY: test-story113
 test-story113:
 	python3 test/prototype/story113/matrix.py --values "$${BOOTC_STORY113_VALUES:?}" --prefix "$${BOOTC_STORY113_PREFIX:?}" --evidence "$${BOOTC_STORY113_EVIDENCE:?}"
+
+.PHONY: test-retries test-story16
+test-retries:
+	./test/integration/retries.sh
+test-story16:
+	python3 test/prototype/story16/retries.py --values "$${BOOTC_STORY16_VALUES:?}" --prefix "$${BOOTC_STORY16_PREFIX:?}" --evidence "$${BOOTC_STORY16_EVIDENCE:?}" --cases "$${BOOTC_STORY16_CASES:-block-immediate,filesystem-immediate,block-wffc,filesystem-wffc,interrupted-reset}"

@@ -1,0 +1,11 @@
+bootc-appliance stage=guest-start
+bootc-appliance stage=devices
+bootc-appliance stage=scratch-layout
+bootc-appliance stage=scratch-filesystem
+bootc-appliance stage=source-pull
+bootc-appliance stage=builder-pull
+bootc-appliance stage=planning
+bootc-appliance stage=capacity-rejected
+bootc-appliance elapsedSeconds=171
+BOOTC_APPLIANCE_MEASUREMENT {"schemaVersion":1,"sampleIntervalSeconds":1,"samples":171,"samplingErrors":false,"elapsedSeconds":171.968204473,"guestMemoryBytes":8313069568,"memoryUsedPeakBytes":1061416960,"scratchFilesystemBytes":42880466944,"scratchUsedPeakBytes":5558845440,"guestCPUNonIdleFraction":0.818118748915997}
+bootc-appliance stage=guest-stopped

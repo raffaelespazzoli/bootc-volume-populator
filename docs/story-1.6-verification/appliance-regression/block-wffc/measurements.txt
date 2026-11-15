@@ -1,0 +1,15 @@
+bootc-appliance stage=guest-start
+bootc-appliance stage=devices
+bootc-appliance stage=scratch-layout
+bootc-appliance stage=scratch-filesystem
+bootc-appliance stage=credentials
+bootc-appliance stage=source-pull
+bootc-appliance stage=builder-pull
+bootc-appliance stage=planning
+bootc-appliance stage=build-started
+bootc-appliance stage=artifact-verify
+bootc-appliance stage=output-write
+bootc-appliance stage=output-readback
+bootc-appliance elapsedSeconds=885
+BOOTC_APPLIANCE_MEASUREMENT {"schemaVersion":1,"sampleIntervalSeconds":1,"samples":885,"samplingErrors":false,"elapsedSeconds":885.856532558,"guestMemoryBytes":8313073664,"memoryUsedPeakBytes":1323802624,"scratchFilesystemBytes":42880466944,"scratchUsedPeakBytes":9069477888,"guestCPUNonIdleFraction":0.48706920019600375}
+bootc-appliance stage=guest-stopped

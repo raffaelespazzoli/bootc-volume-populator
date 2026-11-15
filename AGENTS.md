@@ -44,6 +44,23 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
 
 ## Running and verifying
 
+### Standing authorization for development environment preparation
+
+- Before baseline tests, agents may prepare the pinned Go toolchain, writable
+  caches, and the dedicated `bootc-fixture-tracer` kind cluster and
+  `bootc-fixture-registry` Podman registry, including fixture storage setup,
+  image rebuilds and baseline reruns. This is standing user authorization;
+  no separate confirmation is required for routine preparation.
+- Source `hack/dev-env.sh` from the repository root for persistent fixture state
+  and caches. Honor explicit environment overrides. Inspect existing resources
+  before recovery; preserve credentials, installation identity and retained data.
+- Ask before destructive recovery, deleting/replacing existing infrastructure,
+  rotating credentials or modifying unrelated clusters. Sandbox controls still apply.
+- Environment preparation does not waive the clean-start gate or any test gate.
+  Actual baseline test failures still block story development; repairing product
+  failures requires separate authorization.
+
+
 - TODO during scaffolding: establish reproducible Makefile and CI targets for
   formatting, vet/lint, generation consistency, build, unit tests, kind
   integration tests and Helm validation. Verify targets before documenting

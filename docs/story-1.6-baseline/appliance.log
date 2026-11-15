@@ -1,0 +1,11 @@
+python3 test/prototype/story113/matrix.py --values "${BOOTC_STORY113_VALUES:?}" --prefix "${BOOTC_STORY113_PREFIX:?}" --evidence "${BOOTC_STORY113_EVIDENCE:?}"
+External consumer boot reached multi-user target: story14-consumer-d7b1b4d3
+Passed candidate case: block-immediate
+External consumer boot reached multi-user target: story14-consumer-f89d9446
+Passed candidate case: filesystem-immediate
+External consumer boot reached multi-user target: story14-consumer-99f6816a
+Passed candidate case: block-wffc
+External consumer boot reached multi-user target: story14-consumer-0b0a70c2
+Passed candidate case: filesystem-wffc
+Passed candidate rejection: small-output
+Passed candidate rejection: disabled-admission

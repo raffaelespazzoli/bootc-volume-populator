@@ -1,0 +1,97 @@
+package provider
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	machinery "github.com/kubernetes-csi/lib-volume-populator/v3/populator-machinery"
+	"github.com/redhat-cop/bootc-volume-populator/internal/source"
+	"github.com/redhat-cop/bootc-volume-populator/internal/state"
+	corev1 "k8s.io/api/core/v1"
+	storagev1 "k8s.io/api/storage/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
+	dynamicfake "k8s.io/client-go/dynamic/fake"
+	"k8s.io/client-go/kubernetes/fake"
+	ktesting "k8s.io/client-go/testing"
+)
+
+func TestPreflightRetryRestartAndCorrection(t *testing.T) {
+	ctx := context.Background()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusServiceUnavailable) }))
+	defer server.Close()
+	image := strings.TrimPrefix(server.URL, "http://") + "/fixture:v1"
+	class := "standard"
+	group := sourceResource.Group
+	claim := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Name: "claim", Namespace: "tenant", UID: "claim"}, Spec: corev1.PersistentVolumeClaimSpec{StorageClassName: &class, AccessModes: []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce}, Resources: corev1.VolumeResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceStorage: resource.MustParse("1Gi")}}, DataSourceRef: &corev1.TypedObjectReference{APIGroup: &group, Kind: "BootcImage", Name: "source"}}}
+	prime := claim.DeepCopy()
+	prime.Namespace = "control"
+	prime.Name = "prime"
+	prime.UID = "prime"
+	prime.Spec.DataSourceRef = nil
+	input := &unstructured.Unstructured{Object: map[string]any{"apiVersion": group + "/v1alpha1", "kind": "BootcImage", "metadata": map[string]any{"name": "source", "namespace": "tenant", "uid": "source"}, "spec": map[string]any{"image": image}}}
+	client := fake.NewClientset(claim, prime, &storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: class}})
+	client.PrependReactor("create", "configmaps", func(a ktesting.Action) (bool, runtime.Object, error) {
+		o := a.(ktesting.CreateAction).GetObject().(*corev1.ConfigMap)
+		o.UID = types.UID(o.Name)
+		return false, nil, nil
+	})
+	dyn := dynamicfake.NewSimpleDynamicClient(runtime.NewScheme(), input)
+	now := time.Date(2026, 11, 14, 12, 0, 0, 0, time.UTC)
+	p := &Provider{Client: client, VMClient: dyn, Store: state.Store{Client: client, Namespace: "control", InstallationID: installation}, StorageClass: class, WorkerServiceAccount: "worker", WorkerImage: "registry.test/worker@sha256:" + strings.Repeat("a", 64), ResetImage: "registry.test/reset@sha256:" + strings.Repeat("b", 64), RetryLimit: 3, Resolver: source.Resolver{AllowedImage: image, Insecure: true}, Now: func() time.Time { return now }}
+	params := machinery.PopulatorParams{Pvc: claim, PvcPrime: prime, StorageClass: &storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: class}}, Unstructured: input}
+	for ordinal := 1; ordinal <= 4; ordinal++ {
+		_ = p.Populate(ctx, params)
+		_, r, e := p.Store.Load(ctx, identity(claim))
+		if e != nil {
+			t.Fatal(e)
+		}
+		if r.Cycle.AttemptsStarted != ordinal || r.Failure == nil {
+			b, _ := json.Marshal(r)
+			t.Fatalf("attempt %d: %s", ordinal, b)
+		}
+		deadline := r.Cycle.NextRetryAt
+		for poll := 0; poll < 3; poll++ {
+			_ = p.Populate(ctx, params)
+		}
+		_, again, e := p.Store.Load(ctx, identity(claim))
+		if e != nil || again.Cycle.AttemptsStarted != ordinal || again.Cycle.NextRetryAt != deadline {
+			t.Fatal("poll changed budget")
+		}
+		if ordinal < 4 {
+			now, _ = time.Parse(time.RFC3339, deadline)
+		} else if r.Reason != "RetryExhausted" || !r.Cycle.Terminal {
+			t.Fatal("not exhausted")
+		}
+		// Recreate the provider to model loss of every controller-local retry variable.
+		p = &Provider{Client: client, VMClient: dyn, Store: p.Store, StorageClass: class, WorkerServiceAccount: p.WorkerServiceAccount, WorkerImage: p.WorkerImage, ResetImage: p.ResetImage, RetryLimit: 3, Resolver: p.Resolver, Now: func() time.Time { return now }}
+	}
+	obj, _ := dyn.Resource(sourceResource).Namespace("tenant").Get(ctx, "source", metav1.GetOptions{})
+	obj.SetAnnotations(map[string]string{"metadata-only": "true"})
+	_, _ = dyn.Resource(sourceResource).Namespace("tenant").Update(ctx, obj, metav1.UpdateOptions{})
+	_ = p.Populate(ctx, params)
+	_, r, _ := p.Store.Load(ctx, identity(claim))
+	if r.Cycle.Number != 1 {
+		t.Fatal("metadata reopened")
+	}
+	_ = unstructured.SetNestedField(obj.Object, "registry.test/invalid:v2", "spec", "image")
+	_, _ = dyn.Resource(sourceResource).Namespace("tenant").Update(ctx, obj, metav1.UpdateOptions{})
+	_ = p.Populate(ctx, params)
+	_, r, e := p.Store.Load(ctx, identity(claim))
+	if e != nil || r.Cycle.Number != 2 || r.Cycle.AttemptsStarted != 1 || r.Attempt.Sequence != 5 {
+		t.Fatalf("correction: %+v %v", r.Cycle, e)
+	}
+	_ = p.Populate(ctx, params)
+	_, r, _ = p.Store.Load(ctx, identity(claim))
+	if r.Cycle.Number != 2 || r.Cycle.AttemptsStarted != 1 {
+		t.Fatal("duplicate correction")
+	}
+}

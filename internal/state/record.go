@@ -39,7 +39,7 @@ type Prime struct {
 	PV *PVIdentity `json:"pv,omitempty"`
 }
 
-// Cycle snapshots retry policy. This tracer accepts only retryLimit zero.
+// Cycle snapshots the retry limit and durable eligibility for one input cycle.
 type Cycle struct {
 	Number          int    `json:"number"`
 	AttemptsStarted int    `json:"attemptsStarted"`
@@ -76,16 +76,17 @@ type Invocation struct {
 }
 
 type Attempt struct {
-	Appliance      *ApplianceRuntime `json:"appliance,omitempty"`
-	VM             *VMRuntime        `json:"vm,omitempty"`
-	Invocation     *Invocation       `json:"invocation,omitempty"`
-	Sequence       int               `json:"sequence"`
-	Ordinal        int               `json:"ordinal"`
-	State          string            `json:"state"`
-	StartedAt      string            `json:"startedAt"`
-	Worker         *Identity         `json:"worker,omitempty"`
-	Scratch        *Identity         `json:"scratch,omitempty"`
-	CredentialCopy *Identity         `json:"credentialCopy,omitempty"`
+	WritersStoppedAt string            `json:"writersStoppedAt,omitempty"`
+	Appliance        *ApplianceRuntime `json:"appliance,omitempty"`
+	VM               *VMRuntime        `json:"vm,omitempty"`
+	Invocation       *Invocation       `json:"invocation,omitempty"`
+	Sequence         int               `json:"sequence"`
+	Ordinal          int               `json:"ordinal"`
+	State            string            `json:"state"`
+	StartedAt        string            `json:"startedAt"`
+	Worker           *Identity         `json:"worker,omitempty"`
+	Scratch          *Identity         `json:"scratch,omitempty"`
+	CredentialCopy   *Identity         `json:"credentialCopy,omitempty"`
 }
 
 // Result is persisted before handoff or successful-worker deletion.
@@ -123,8 +124,9 @@ type Cleanup struct {
 	Finalizer   string `json:"finalizer"`
 }
 
-// Record supports single-attempt v1 Pod and v2 VM request contracts.
+// Record retains runtime-specific contracts with an optional versioned retry extension.
 type Record struct {
+	Retry               *Retry            `json:"retry,omitempty"`
 	SchemaVersion       int               `json:"schemaVersion"`
 	InstallationID      string            `json:"installationId"`
 	Request             Identity          `json:"request"`
@@ -159,7 +161,10 @@ func New(installation string, request Identity, prime Identity) Record {
 }
 
 // Reserve charges exactly once; a restart reuses the existing reservation.
-func (r *Record) Reserve() error {
+func (r *Record) Reserve() error { return r.ReserveAt(time.Now()) }
+
+// ReserveAt permits deterministic clock testing of durable reservations.
+func (r *Record) ReserveAt(now time.Time) error {
 	if err := r.Validate(); err != nil {
 		return err
 	}
@@ -169,7 +174,7 @@ func (r *Record) Reserve() error {
 	if r.Cycle.Terminal || r.Cycle.AttemptsStarted != 0 || r.NextAttemptSequence != 1 {
 		return ErrRecovery
 	}
-	r.Attempt = &Attempt{Sequence: r.NextAttemptSequence, Ordinal: 1, State: "reserved", StartedAt: time.Now().UTC().Format(time.RFC3339)}
+	r.Attempt = &Attempt{Sequence: r.NextAttemptSequence, Ordinal: 1, State: "reserved", StartedAt: now.UTC().Format(time.RFC3339Nano)}
 	r.NextAttemptSequence++
 	r.Cycle.AttemptsStarted++
 	r.Phase = "in-progress"
@@ -179,33 +184,23 @@ func (r *Record) Reserve() error {
 }
 
 // Fail retains the stopped budget and library obligations; unsupported reopening fails closed.
-func (r *Record) Fail(reason string) {
-	if r.Result != nil || r.Phase == "succeeded" {
-		return
-	}
-	r.Phase = "failed"
-	r.Reason = reason
-	r.Cycle.Terminal = true
-	if r.Attempt != nil {
-		r.Attempt.State = "failed"
-	}
-	r.Failure = &Failure{Stage: r.Stage, Reason: reason, RetryClass: "intervention", ObservedAt: time.Now().UTC().Format(time.RFC3339)}
-	r.Cleanup.Prime = "retained"
-	r.Cleanup.Finalizer = "retained"
-}
+func (r *Record) Fail(reason string) { r.FailAt(reason, time.Now()) }
 
 // Validate rejects records that this restricted tracer cannot safely interpret.
 func (r Record) Validate() error {
+	if err := r.validateRetry(); err != nil {
+		return err
+	}
 	if err := r.validateAppliance(); err != nil {
 		return err
 	}
 	if err := r.validateVM(); err != nil {
 		return err
 	}
-	if (r.SchemaVersion != 1 && r.SchemaVersion != 2 && r.SchemaVersion != 3) || !regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(r.InstallationID) || !validID(r.Request) || !validID(r.Prime.Identity) || r.Revision < 0 || r.Cycle.Number != 1 || r.Cycle.RetryLimit != 0 || r.Cycle.NextRetryAt != "" || r.Cycle.AttemptsStarted < 0 || r.Cycle.AttemptsStarted > 1 {
+	if (r.SchemaVersion != 1 && r.SchemaVersion != 2 && r.SchemaVersion != 3) || !regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(r.InstallationID) || !validID(r.Request) || !validID(r.Prime.Identity) || r.Revision < 0 || r.Cycle.AttemptsStarted < 0 {
 		return ErrRecovery
 	}
-	if !oneOf(r.Phase, "pending", "in-progress", "failed", "succeeded") || !oneOf(r.Stage, "preflight", "provisioning", "scheduling", "pulling", "converting", "verifying", "binding", "cleanup", "complete") || !oneOf(r.Reason, "Pending", "Provisioning", "Scheduling", "Pulling", "Converting", "Verifying", "Binding", "Succeeded", "InvalidSource", "CredentialUnavailable", "CredentialRejected", "UnsupportedConfiguration", "InsufficientCapacity", "RegistryUnavailable", "StorageUnavailable", "WorkerInterrupted", "ConversionFailed", "OutputVerificationFailed", "RetryExhausted", "ResultInvalid", "StateRecoveryRequired", "CleanupPending", "CleanupRequired") {
+	if !oneOf(r.Phase, "pending", "in-progress", "failed", "succeeded") || !oneOf(r.Stage, "preflight", "provisioning", "scheduling", "pulling", "converting", "verifying", "binding", "cleanup", "complete") || !oneOf(r.Reason, "Pending", "Provisioning", "Scheduling", "Pulling", "Converting", "Verifying", "Binding", "Succeeded", "InvalidSource", "CredentialUnavailable", "CredentialRejected", "UnsupportedConfiguration", "InsufficientCapacity", "RegistryUnavailable", "StorageUnavailable", "WorkerInterrupted", "ConversionFailed", "OutputVerificationFailed", "RetryExhausted", "RetryScheduled", "ResultInvalid", "StateRecoveryRequired", "CleanupPending", "CleanupRequired") {
 		return ErrRecovery
 	}
 	for _, s := range []string{r.Cleanup.Worker, r.Cleanup.Credentials, r.Cleanup.Scratch, r.Cleanup.Prime, r.Cleanup.Finalizer} {
@@ -222,7 +217,7 @@ func (r Record) Validate() error {
 		if a.Invocation != nil && (!regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`).MatchString(a.Invocation.Image) || a.Invocation.ServiceAccount == "" || a.Invocation.StorageClass == "") {
 			return ErrRecovery
 		}
-		if a.Sequence != 1 || a.Ordinal != 1 || r.NextAttemptSequence != 2 || r.Cycle.AttemptsStarted != 1 || !oneOf(a.State, "reserved", "running", "verified", "failed") || !validTime(a.StartedAt) {
+		if a.Sequence < 1 || a.Ordinal < 1 || r.NextAttemptSequence != a.Sequence+1 || r.Cycle.AttemptsStarted != a.Ordinal || !oneOf(a.State, "reserved", "running", "verified", "failed") || !validTime(a.StartedAt) {
 			return ErrRecovery
 		}
 		if a.Worker != nil && !validID(*a.Worker) || a.Scratch != nil && !validID(*a.Scratch) {
@@ -339,7 +334,7 @@ func Decode(data []byte) (Record, error) {
 	if r.SchemaVersion == 2 && !requiredVMFields(fields) {
 		return r, ErrRecovery
 	}
-	if r.SchemaVersion == 3 {
+	if r.SchemaVersion == 3 || r.Retry != nil {
 		normalized, _ := json.Marshal(r)
 		var originalShape, normalizedShape any
 		if json.Unmarshal(data, &originalShape) != nil || json.Unmarshal(normalized, &normalizedShape) != nil || !sameJSONShape(originalShape, normalizedShape) {

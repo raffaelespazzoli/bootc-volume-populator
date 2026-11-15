@@ -175,3 +175,13 @@ A failed/nonzero launcher establishes cessation when its exact terminal Pod is
 observed, but never authorizes handoff, even with a previously persisted success
 slot. Independent successful verification is additionally required after a
 successful launcher exit.
+
+## Retry/reset extension v1 — Story 1.6
+
+The independent retry extension in shared-contracts-v1 governs new reservations;
+active schema-3 attempts retain their frozen invocation and schema-4 result.
+A fresh sequence follows exact writer/verifier cessation and provider cleanup.
+The preceding attempt evidence is retained while an output-only restricted reset
+Pod clears the same prime. Reset is a charged stage of the fresh reservation.
+The Go launcher still exclusively creates disk.img; reset never weakens its
+file/device guards. Completed/verified output cannot enter this transition.

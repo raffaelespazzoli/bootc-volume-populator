@@ -20,6 +20,10 @@ import (
 var errCredentialRead = errors.New("credential read temporarily unavailable")
 
 func (p *Provider) preflight(ctx context.Context, r *state.Record, input api.BootcImage) (*corev1.Secret, error) {
+	return p.observeInput(ctx, r, input, true)
+}
+
+func (p *Provider) observeInput(ctx context.Context, r *state.Record, input api.BootcImage, resolve bool) (*corev1.Secret, error) {
 	mode, namespace, name := "anonymous", "", ""
 	var pull, def *string
 	if p.SourcePullSecretName != "" {
@@ -33,7 +37,7 @@ func (p *Provider) preflight(ctx context.Context, r *state.Record, input api.Boo
 	} else if def != nil {
 		mode, namespace, name = "default", p.Store.Namespace, *def
 	}
-	o := &state.InputObservation{Source: state.SourceObservation{State: "present", Namespace: input.Namespace, Name: input.Name, UID: string(input.UID), Image: input.Spec.Image, PullSecretName: pull}, Selection: state.SelectionObservation{Mode: mode, DefaultSecretName: def}, Credential: state.CredentialObservation{State: "anonymous"}, ObservedAt: time.Now().UTC().Format(time.RFC3339)}
+	o := &state.InputObservation{Source: state.SourceObservation{State: "present", Namespace: input.Namespace, Name: input.Name, UID: string(input.UID), Image: input.Spec.Image, PullSecretName: pull}, Selection: state.SelectionObservation{Mode: mode, DefaultSecretName: def}, Credential: state.CredentialObservation{State: "anonymous"}, ObservedAt: p.now().UTC().Format(time.RFC3339)}
 	// All deployed controllers require the key; legacy anonymous unit fixtures remain compatible.
 	if mode != "anonymous" && p.CredentialKey.Validate() != nil {
 		return nil, state.ErrRecovery
@@ -79,6 +83,9 @@ func (p *Provider) preflight(ctx context.Context, r *state.Record, input api.Boo
 		}
 		o.Credential.State = "present"
 		cred = state.Credential{Mode: mode, Namespace: namespace, Name: name, UID: string(secret.UID), ResourceVersion: secret.ResourceVersion, Type: string(secret.Type)}
+	}
+	if !resolve {
+		return secret, nil
 	}
 	resolver := p.Resolver
 	// Runtime policy follows the reservation; changing new-admission mode must not

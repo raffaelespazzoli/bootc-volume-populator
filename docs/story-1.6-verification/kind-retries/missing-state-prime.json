@@ -1,0 +1,60 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "kind": "PersistentVolumeClaim",
+            "metadata": {
+                "annotations": {
+                    "bootc-volume-populator.redhat-cop.com/request-name": "retry-c4af6f35e6af-missing",
+                    "bootc-volume-populator.redhat-cop.com/request-namespace": "bootc-fixture-tenant",
+                    "bootc-volume-populator.redhat-cop.com/request-record-uid": "e923a3ba-9fdf-4cae-b68d-94a37f1ce959",
+                    "pv.kubernetes.io/bind-completed": "yes",
+                    "pv.kubernetes.io/bound-by-controller": "yes",
+                    "volume.beta.kubernetes.io/storage-provisioner": "hostpath.csi.k8s.io",
+                    "volume.kubernetes.io/selected-node": "bootc-fixture-tracer-control-plane",
+                    "volume.kubernetes.io/storage-provisioner": "hostpath.csi.k8s.io"
+                },
+                "creationTimestamp": "2026-11-15T00:33:17Z",
+                "finalizers": [
+                    "kubernetes.io/pvc-protection"
+                ],
+                "labels": {
+                    "bootc-volume-populator.redhat-cop.com/component": "prime",
+                    "bootc-volume-populator.redhat-cop.com/installation-id": "6e4e161c-85f8-45ad-a001-fd92860af697",
+                    "bootc-volume-populator.redhat-cop.com/request-uid": "71b110c7-64a6-4ee0-b618-9ea9b9ad7a41"
+                },
+                "name": "prime-71b110c7-64a6-4ee0-b618-9ea9b9ad7a41",
+                "namespace": "bootc-fixture-system",
+                "resourceVersion": "1019164",
+                "uid": "767bad93-86af-4b74-95a7-dfe5d7eeac25"
+            },
+            "spec": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "resources": {
+                    "requests": {
+                        "storage": "1Gi"
+                    }
+                },
+                "storageClassName": "bootc-fixture-csi",
+                "volumeMode": "Filesystem",
+                "volumeName": "pvc-767bad93-86af-4b74-95a7-dfe5d7eeac25"
+            },
+            "status": {
+                "accessModes": [
+                    "ReadWriteOnce"
+                ],
+                "capacity": {
+                    "storage": "1Gi"
+                },
+                "phase": "Bound"
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

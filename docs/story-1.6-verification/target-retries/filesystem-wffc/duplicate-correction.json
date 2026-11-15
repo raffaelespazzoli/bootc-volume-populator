@@ -1,0 +1,501 @@
+{
+  "retry": {
+    "outputOwner": {
+      "schemaVersion": 3,
+      "attempt": {
+        "appliance": {
+          "invocationId": "6b1e6061-baa7-4cf5-a57b-720ceb7ce264",
+          "invocation": {
+            "securityProfile": "restricted-kvm-v1",
+            "resources": {
+              "limits": {
+                "cpu": "2",
+                "devices.kubevirt.io/kvm": "1",
+                "ephemeral-storage": "24Gi",
+                "memory": "12Gi"
+              },
+              "requests": {
+                "cpu": "1",
+                "devices.kubevirt.io/kvm": "1",
+                "ephemeral-storage": "16Gi",
+                "memory": "9Gi"
+              }
+            },
+            "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea",
+            "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+            "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+            "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+            "serviceAccount": "story14-bootc-worker",
+            "deadlineSeconds": 6600,
+            "storage": {
+              "version": 2,
+              "profile": {
+                "sizingVersion": 2,
+                "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+                "sourceDigest": "",
+                "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+                "outputMode": "Filesystem",
+                "outputClass": "story16-final5-1114-ontap-nas-wffc",
+                "outputClassUid": "b49ba7c5-9807-4d9c-8e7d-95baf319853b",
+                "bindingMode": "WaitForFirstConsumer",
+                "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+                "scratchClass": "ontap-san",
+                "outputBytes": 32212254720,
+                "outputDeviceBytes": 0,
+                "scratchBytes": 42949672960,
+                "rawBytes": 0
+              }
+            }
+          },
+          "configMap": {
+            "namespace": "bootc-volume-upload",
+            "name": "configuration-ce5f348e91459685b4b53b89ed5194014b6bdede",
+            "uid": "968c1bad-77f7-4103-9a25-7a185597cf48"
+          },
+          "createRequestedAt": "2026-11-14T22:55:49Z",
+          "writersStoppedAt": "2026-11-14T22:56:13Z"
+        },
+        "sequence": 1,
+        "ordinal": 1,
+        "state": "failed",
+        "startedAt": "2026-11-14T22:55:47.184862287Z",
+        "worker": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-ce5f348e91459685b4b53b89ed5194014b6bdede",
+          "uid": "507e08a6-e7c8-4de0-9ed9-86c42fe9f11f"
+        },
+        "scratch": {
+          "namespace": "bootc-volume-upload",
+          "name": "scratch-ce5f348e91459685b4b53b89ed5194014b6bdede",
+          "uid": "37882451-14c0-4a91-b923-e35429211ba1"
+        },
+        "credentialCopy": {
+          "namespace": "bootc-volume-upload",
+          "name": "credentials-ce5f348e91459685b4b53b89ed5194014b6bdede",
+          "uid": "1af783a7-1f58-4a40-abbc-e2f3deac6165"
+        }
+      },
+      "input": {
+        "source": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story16-final5-1114-filesystem-wffc",
+          "uid": "b6e4476f-5bb2-431e-8a8d-6aa5be642b4c"
+        },
+        "image": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+        "resolvedDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+        "credential": {
+          "mode": "explicit",
+          "namespace": "bootc-volume-upload-test",
+          "name": "story14-source-auth",
+          "uid": "6a4f0fa9-3fe7-4f71-bdf8-7f17649c005b",
+          "resourceVersion": "2512329936",
+          "type": "kubernetes.io/dockerconfigjson"
+        }
+      },
+      "observation": {
+        "source": {
+          "state": "present",
+          "namespace": "bootc-volume-upload-test",
+          "name": "story16-final5-1114-filesystem-wffc",
+          "uid": "b6e4476f-5bb2-431e-8a8d-6aa5be642b4c",
+          "image": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+          "pullSecretName": "story14-source-auth"
+        },
+        "selection": {
+          "mode": "explicit",
+          "defaultSecretName": "story14-default-legacy-auth"
+        },
+        "credential": {
+          "state": "present",
+          "namespace": "bootc-volume-upload-test",
+          "name": "story14-source-auth",
+          "uid": "6a4f0fa9-3fe7-4f71-bdf8-7f17649c005b",
+          "resourceVersion": "2512329936",
+          "fingerprintKeyId": "22a7739e-63e0-483e-a969-980a3bb0f383",
+          "fingerprintKeyCheck": "6f51fb095e09de242d0e2a88efb11c3f4852f83d9839df082a578fb451943424",
+          "changeToken": "redacted-13"
+        },
+        "observedAt": "2026-11-14T22:55:47Z"
+      },
+      "failure": {
+        "stage": "converting",
+        "reason": "ConversionFailed",
+        "retryClass": "intervention",
+        "observedAt": "2026-11-14T22:56:14.029778354Z"
+      },
+      "cleanup": {
+        "worker": "complete",
+        "credentials": "complete",
+        "scratch": "complete",
+        "prime": "retained",
+        "finalizer": "retained"
+      }
+    },
+    "version": 1,
+    "resetImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:ef697cc7352b0cf75eafe1d1406773bd06a6b8cc96f4e7d2ff12bbec507e2ffe",
+    "serviceAccount": "story14-bootc-worker",
+    "previous": {
+      "schemaVersion": 3,
+      "attempt": {
+        "appliance": {
+          "invocationId": "6b1e6061-baa7-4cf5-a57b-720ceb7ce264",
+          "invocation": {
+            "securityProfile": "restricted-kvm-v1",
+            "resources": {
+              "limits": {
+                "cpu": "2",
+                "devices.kubevirt.io/kvm": "1",
+                "ephemeral-storage": "24Gi",
+                "memory": "12Gi"
+              },
+              "requests": {
+                "cpu": "1",
+                "devices.kubevirt.io/kvm": "1",
+                "ephemeral-storage": "16Gi",
+                "memory": "9Gi"
+              }
+            },
+            "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea",
+            "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+            "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+            "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+            "serviceAccount": "story14-bootc-worker",
+            "deadlineSeconds": 6600,
+            "storage": {
+              "version": 2,
+              "profile": {
+                "sizingVersion": 2,
+                "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+                "sourceDigest": "",
+                "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+                "outputMode": "Filesystem",
+                "outputClass": "story16-final5-1114-ontap-nas-wffc",
+                "outputClassUid": "b49ba7c5-9807-4d9c-8e7d-95baf319853b",
+                "bindingMode": "WaitForFirstConsumer",
+                "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+                "scratchClass": "ontap-san",
+                "outputBytes": 32212254720,
+                "outputDeviceBytes": 0,
+                "scratchBytes": 42949672960,
+                "rawBytes": 0
+              }
+            }
+          },
+          "configMap": {
+            "namespace": "bootc-volume-upload",
+            "name": "configuration-ce5f348e91459685b4b53b89ed5194014b6bdede",
+            "uid": "968c1bad-77f7-4103-9a25-7a185597cf48"
+          },
+          "createRequestedAt": "2026-11-14T22:55:49Z",
+          "writersStoppedAt": "2026-11-14T22:56:13Z"
+        },
+        "sequence": 1,
+        "ordinal": 1,
+        "state": "failed",
+        "startedAt": "2026-11-14T22:55:47.184862287Z",
+        "worker": {
+          "namespace": "bootc-volume-upload",
+          "name": "worker-ce5f348e91459685b4b53b89ed5194014b6bdede",
+          "uid": "507e08a6-e7c8-4de0-9ed9-86c42fe9f11f"
+        },
+        "scratch": {
+          "namespace": "bootc-volume-upload",
+          "name": "scratch-ce5f348e91459685b4b53b89ed5194014b6bdede",
+          "uid": "37882451-14c0-4a91-b923-e35429211ba1"
+        },
+        "credentialCopy": {
+          "namespace": "bootc-volume-upload",
+          "name": "credentials-ce5f348e91459685b4b53b89ed5194014b6bdede",
+          "uid": "1af783a7-1f58-4a40-abbc-e2f3deac6165"
+        }
+      },
+      "input": {
+        "source": {
+          "namespace": "bootc-volume-upload-test",
+          "name": "story16-final5-1114-filesystem-wffc",
+          "uid": "b6e4476f-5bb2-431e-8a8d-6aa5be642b4c"
+        },
+        "image": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+        "resolvedDigest": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+        "credential": {
+          "mode": "explicit",
+          "namespace": "bootc-volume-upload-test",
+          "name": "story14-source-auth",
+          "uid": "6a4f0fa9-3fe7-4f71-bdf8-7f17649c005b",
+          "resourceVersion": "2512329936",
+          "type": "kubernetes.io/dockerconfigjson"
+        }
+      },
+      "observation": {
+        "source": {
+          "state": "present",
+          "namespace": "bootc-volume-upload-test",
+          "name": "story16-final5-1114-filesystem-wffc",
+          "uid": "b6e4476f-5bb2-431e-8a8d-6aa5be642b4c",
+          "image": "quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:e6128d8e600ec466eab3f4fa684067bb49fecbaf560e36f450d5ef2f46cd59aa",
+          "pullSecretName": "story14-source-auth"
+        },
+        "selection": {
+          "mode": "explicit",
+          "defaultSecretName": "story14-default-legacy-auth"
+        },
+        "credential": {
+          "state": "present",
+          "namespace": "bootc-volume-upload-test",
+          "name": "story14-source-auth",
+          "uid": "6a4f0fa9-3fe7-4f71-bdf8-7f17649c005b",
+          "resourceVersion": "2512329936",
+          "fingerprintKeyId": "22a7739e-63e0-483e-a969-980a3bb0f383",
+          "fingerprintKeyCheck": "6f51fb095e09de242d0e2a88efb11c3f4852f83d9839df082a578fb451943424",
+          "changeToken": "redacted-13"
+        },
+        "observedAt": "2026-11-14T22:55:47Z"
+      },
+      "failure": {
+        "stage": "converting",
+        "reason": "ConversionFailed",
+        "retryClass": "intervention",
+        "observedAt": "2026-11-14T22:56:14.029778354Z"
+      },
+      "cleanup": {
+        "worker": "complete",
+        "credentials": "complete",
+        "scratch": "complete",
+        "prime": "retained",
+        "finalizer": "retained"
+      }
+    },
+    "correction": {
+      "source": {
+        "state": "present",
+        "namespace": "bootc-volume-upload-test",
+        "name": "story16-final5-1114-filesystem-wffc",
+        "uid": "b6e4476f-5bb2-431e-8a8d-6aa5be642b4c",
+        "image": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+        "pullSecretName": "story14-source-auth"
+      },
+      "selection": {
+        "mode": "explicit",
+        "defaultSecretName": "story14-default-legacy-auth"
+      },
+      "credential": {
+        "state": "present",
+        "namespace": "bootc-volume-upload-test",
+        "name": "story14-source-auth",
+        "uid": "6a4f0fa9-3fe7-4f71-bdf8-7f17649c005b",
+        "resourceVersion": "2512329936",
+        "fingerprintKeyId": "22a7739e-63e0-483e-a969-980a3bb0f383",
+        "fingerprintKeyCheck": "6f51fb095e09de242d0e2a88efb11c3f4852f83d9839df082a578fb451943424",
+        "changeToken": "redacted-13"
+      },
+      "observedAt": "2026-11-14T22:56:44Z"
+    },
+    "reset": {
+      "stoppedAt": "2026-11-14T22:56:58.508974988Z",
+      "exitCode": 0,
+      "version": 1,
+      "invocationId": "85a5cc4f-2eea-4bc7-901d-0451f24b24e3",
+      "priorSequence": 1,
+      "pv": {
+        "name": "pvc-ae6bf0ae-aaba-4a3f-b11c-e5131f2748be",
+        "uid": "8bd9f25e-6c81-4950-ac98-2c062815631b"
+      },
+      "mode": "Filesystem",
+      "createRequestedAt": "2026-11-14T22:56:44Z",
+      "pod": {
+        "namespace": "bootc-volume-upload",
+        "name": "reset-d197caa4fa7bf105c616de026395c70d906d0a9e",
+        "uid": "1658c5e5-188f-4af4-a049-d2cb7c0c0bf4"
+      },
+      "completedAt": "2026-11-14T22:56:58Z",
+      "removed": true
+    }
+  },
+  "schemaVersion": 3,
+  "installationId": "a7190a56-7ca1-48cd-8ed9-8a59d1936cb4",
+  "request": {
+    "namespace": "bootc-volume-upload-test",
+    "name": "story16-final5-1114-filesystem-wffc",
+    "uid": "a3b65cfe-a998-458c-bc38-fb00eb4d22c5"
+  },
+  "prime": {
+    "namespace": "bootc-volume-upload",
+    "name": "prime-a3b65cfe-a998-458c-bc38-fb00eb4d22c5",
+    "uid": "ae6bf0ae-aaba-4a3f-b11c-e5131f2748be",
+    "pv": {
+      "name": "pvc-ae6bf0ae-aaba-4a3f-b11c-e5131f2748be",
+      "uid": "8bd9f25e-6c81-4950-ac98-2c062815631b"
+    }
+  },
+  "revision": 26,
+  "phase": "succeeded",
+  "stage": "complete",
+  "reason": "Succeeded",
+  "cycle": {
+    "number": 2,
+    "attemptsStarted": 1,
+    "retryLimit": 3,
+    "terminal": true
+  },
+  "nextAttemptSequence": 3,
+  "input": {
+    "source": {
+      "namespace": "bootc-volume-upload-test",
+      "name": "story16-final5-1114-filesystem-wffc",
+      "uid": "b6e4476f-5bb2-431e-8a8d-6aa5be642b4c"
+    },
+    "image": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+    "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+    "credential": {
+      "mode": "explicit",
+      "namespace": "bootc-volume-upload-test",
+      "name": "story14-source-auth",
+      "uid": "6a4f0fa9-3fe7-4f71-bdf8-7f17649c005b",
+      "resourceVersion": "2512329936",
+      "type": "kubernetes.io/dockerconfigjson"
+    }
+  },
+  "attempt": {
+    "appliance": {
+      "invocationId": "f4ba8129-383a-4dd6-b294-76564f31c036",
+      "invocation": {
+        "securityProfile": "restricted-kvm-v1",
+        "resources": {
+          "limits": {
+            "cpu": "2",
+            "devices.kubevirt.io/kvm": "1",
+            "ephemeral-storage": "24Gi",
+            "memory": "12Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "devices.kubevirt.io/kvm": "1",
+            "ephemeral-storage": "16Gi",
+            "memory": "9Gi"
+          }
+        },
+        "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:b4e145e17419db776468faa42bdba76555433d5523563d30d5e1514ce7b644ea",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:e93aeb1aaa3b9f6e7bdfc1234ecb5c03571694346a1b8979c6f8ab6b96d6d57b",
+        "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+        "serviceAccount": "story14-bootc-worker",
+        "deadlineSeconds": 6600,
+        "storage": {
+          "version": 2,
+          "profile": {
+            "sizingVersion": 2,
+            "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+            "sourceDigest": "",
+            "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+            "outputMode": "Filesystem",
+            "outputClass": "story16-final5-1114-ontap-nas-wffc",
+            "outputClassUid": "b49ba7c5-9807-4d9c-8e7d-95baf319853b",
+            "bindingMode": "WaitForFirstConsumer",
+            "selectedNode": "dl380g9-8.etl7.ocp.rht-labs.com",
+            "scratchClass": "ontap-san",
+            "outputBytes": 32212254720,
+            "outputDeviceBytes": 0,
+            "scratchBytes": 42949672960,
+            "rawBytes": 0
+          }
+        }
+      },
+      "configMap": {
+        "namespace": "bootc-volume-upload",
+        "name": "configuration-d197caa4fa7bf105c616de026395c70d906d0a9e",
+        "uid": "de818c65-a265-4e4a-ada1-6e2b8582a239"
+      },
+      "createRequestedAt": "2026-11-14T22:56:59Z",
+      "writersStoppedAt": "2026-11-14T23:20:37Z",
+      "verifier": {
+        "namespace": "bootc-volume-upload",
+        "name": "verifier-d197caa4fa7bf105c616de026395c70d906d0a9e",
+        "uid": "a9841cb3-d707-4b83-9e70-c2df4fa62ffd"
+      }
+    },
+    "sequence": 2,
+    "ordinal": 1,
+    "state": "verified",
+    "startedAt": "2026-11-14T22:56:44.230917906Z",
+    "worker": {
+      "namespace": "bootc-volume-upload",
+      "name": "worker-d197caa4fa7bf105c616de026395c70d906d0a9e",
+      "uid": "b28c37d9-6ea0-4c11-b419-fb7a91375d36"
+    },
+    "scratch": {
+      "namespace": "bootc-volume-upload",
+      "name": "scratch-d197caa4fa7bf105c616de026395c70d906d0a9e",
+      "uid": "a9fe6a09-d754-4969-9020-cb4aff3a3a2a"
+    },
+    "credentialCopy": {
+      "namespace": "bootc-volume-upload",
+      "name": "credentials-d197caa4fa7bf105c616de026395c70d906d0a9e",
+      "uid": "c7220320-ae01-4065-a2b4-dcb751d63051"
+    }
+  },
+  "result": {
+    "appliance": {
+      "invocationId": "f4ba8129-383a-4dd6-b294-76564f31c036",
+      "runtimeSHA256": "3cf2fca9a62f91e98bb9d401edca16fdc7691f96a0069acb8bf37104fc7677f6",
+      "verifier": {
+        "namespace": "bootc-volume-upload",
+        "name": "verifier-d197caa4fa7bf105c616de026395c70d906d0a9e",
+        "uid": "a9841cb3-d707-4b83-9e70-c2df4fa62ffd"
+      },
+      "scratchUid": "a9fe6a09-d754-4969-9020-cb4aff3a3a2a",
+      "converterExitCode": 0,
+      "verifierExitCode": 0,
+      "bytes": 10737418240,
+      "sha256": "6b5b1d67046c3c9004b8f3bed0131be67d5f6299c7dfa8aabbe35a5bdb86504b",
+      "plannedBytes": 10737418240,
+      "outputBytes": 32211992576,
+      "writersStoppedAt": "2026-11-14T23:20:37Z"
+    },
+    "attemptSequence": 2,
+    "workerUid": "b28c37d9-6ea0-4c11-b419-fb7a91375d36",
+    "sourceUid": "b6e4476f-5bb2-431e-8a8d-6aa5be642b4c",
+    "resolvedDigest": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+    "primeUid": "ae6bf0ae-aaba-4a3f-b11c-e5131f2748be",
+    "pv": {
+      "name": "pvc-ae6bf0ae-aaba-4a3f-b11c-e5131f2748be",
+      "uid": "8bd9f25e-6c81-4950-ac98-2c062815631b"
+    },
+    "verified": true,
+    "outcome": "succeeded",
+    "stage": "verifying",
+    "category": "Success",
+    "observedAt": "2026-11-14T23:26:09Z"
+  },
+  "cleanup": {
+    "worker": "complete",
+    "credentials": "complete",
+    "scratch": "complete",
+    "prime": "pending",
+    "finalizer": "pending"
+  },
+  "inputObservation": {
+    "source": {
+      "state": "present",
+      "namespace": "bootc-volume-upload-test",
+      "name": "story16-final5-1114-filesystem-wffc",
+      "uid": "b6e4476f-5bb2-431e-8a8d-6aa5be642b4c",
+      "image": "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606",
+      "pullSecretName": "story14-source-auth"
+    },
+    "selection": {
+      "mode": "explicit",
+      "defaultSecretName": "story14-default-legacy-auth"
+    },
+    "credential": {
+      "state": "present",
+      "namespace": "bootc-volume-upload-test",
+      "name": "story14-source-auth",
+      "uid": "6a4f0fa9-3fe7-4f71-bdf8-7f17649c005b",
+      "resourceVersion": "2512329936",
+      "fingerprintKeyId": "22a7739e-63e0-483e-a969-980a3bb0f383",
+      "fingerprintKeyCheck": "6f51fb095e09de242d0e2a88efb11c3f4852f83d9839df082a578fb451943424",
+      "changeToken": "redacted-13"
+    },
+    "observedAt": "2026-11-14T22:56:44Z"
+  }
+}

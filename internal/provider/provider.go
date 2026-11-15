@@ -29,6 +29,9 @@ import (
 // Provider serializes callbacks and final-binding/cleanup observations per request.
 // A cluster Lease serializes controller instances; CAS protects persisted transitions.
 type Provider struct {
+	RetryLimit                                      int
+	ResetImage                                      string
+	Now                                             func() time.Time
 	Candidate                                       *storage.Options
 	VMClient                                        dynamic.Interface
 	VMConfig                                        *state.VMInvocation
@@ -58,12 +61,16 @@ func (p *Provider) Callbacks() *machinery.ProviderFunctionConfig {
 	return &machinery.ProviderFunctionConfig{PopulateFn: p.Populate, PopulateCompleteFn: p.Complete, PopulateCleanupFn: p.Cleanup}
 }
 
-// Populate admits one charged fixture attempt and idempotently creates its writer.
+// Populate admits or resumes a charged attempt and idempotently creates its writer.
 func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParams) error {
 	if params.Pvc == nil {
 		return state.ErrRecovery
 	}
 	defer p.lockRequest(identity(params.Pvc))()
+	return p.populateLocked(ctx, params)
+}
+
+func (p *Provider) populateLocked(ctx context.Context, params machinery.PopulatorParams) error {
 	claim, prime, err := p.current(ctx, params)
 	if err != nil {
 		return safe(err)
@@ -73,6 +80,9 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 	}
 	cm, r, err := p.Store.Admit(ctx, identity(claim), prime)
 	if err != nil {
+		if errors.Is(err, state.ErrRecovery) {
+			_ = p.project(ctx, state.Record{Request: identity(claim), Phase: "failed", Stage: "preflight", Reason: "StateRecoveryRequired", Cleanup: state.Cleanup{Prime: "retained", Finalizer: "retained"}})
+		}
 		return safe(err)
 	}
 	// A v2 request requires the VM API adapter, including after controller reinstall.
@@ -82,40 +92,32 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 	if r.Result == nil && r.InputObservation != nil && r.InputObservation.Credential.State != "anonymous" && r.InputObservation.CheckKey(p.CredentialKey) != nil {
 		return state.ErrRecovery
 	}
-	if r.Phase == "failed" {
-		_ = p.project(ctx, r)
-		return errors.New(r.Reason)
-	}
 	if r.Result != nil {
 		return nil
 	}
+	if r.Attempt != nil && r.Attempt.State == "failed" {
+		advanced, e := p.retryAttempt(ctx, cm, r, claim, prime, params)
+		if e != nil {
+			return e
+		}
+		if !advanced {
+			return errors.New(r.Reason)
+		}
+		cm, r, err = p.Store.Load(ctx, r.Request)
+		if err != nil {
+			return safe(err)
+		}
+	}
 	if r.Attempt == nil {
-		if err := r.Reserve(); err != nil {
+		if p.ResetImage != "" {
+			r.Retry = &state.Retry{Version: 1, ResetImage: p.ResetImage, ServiceAccount: p.WorkerServiceAccount}
+			r.Cycle.RetryLimit = p.RetryLimit
+		}
+		if err := r.ReserveAt(p.now()); err != nil {
 			return err
 		}
-		if p.ApplianceConfig != nil {
-			if p.Candidate == nil {
-				return state.ErrRecovery
-			}
-			r.SchemaVersion = 3
-			r.Attempt.Appliance = &state.ApplianceRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.ApplianceConfig}
-			i := &r.Attempt.Appliance.Invocation
-			i.Storage = storage.SelectAppliance(*p.Candidate, i.BuilderImage, i.Image, claim, prime, params.StorageClass)
-		} else if p.VMConfig != nil {
-			r.SchemaVersion = 2
-			r.Attempt.VM = &state.VMRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.VMConfig}
-			if p.Candidate != nil {
-				i := &r.Attempt.VM.Invocation
-				i.Storage = storage.Select(*p.Candidate, i.BuilderImage, i.ApplianceImage, claim, prime, params.StorageClass)
-				if i.Storage.Profile != nil {
-					i.StorageClass = i.Storage.Profile.OutputClass
-					i.OutputBytes = i.Storage.Profile.OutputBytes
-					i.ScratchBytes = i.Storage.Profile.ScratchBytes
-					i.ArtifactBytes = i.Storage.Profile.RawBytes
-				}
-			}
-		} else {
-			r.Attempt.Invocation = &state.Invocation{Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass, InsecureRegistry: p.Resolver.Insecure}
+		if err = p.selectInvocation(&r, claim, prime, params); err != nil {
+			return err
 		}
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return safe(err)
@@ -130,10 +132,26 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 	}
 	var selected *corev1.Secret
 	if r.Input == nil {
+		if r.Retry != nil {
+			params, err = p.liveParams(ctx, claim, prime)
+			if err != nil {
+				return err
+			}
+		}
 		var input api.BootcImage
 		reason := ""
 		if params.Unstructured == nil || runtime.DefaultUnstructuredConverter.FromUnstructured(params.Unstructured.Object, &input) != nil || input.Namespace != claim.Namespace || input.UID == "" {
 			reason = "InvalidSource"
+		}
+		// Capture readable inputs even when storage admission subsequently fails.
+		if reason == "" && r.Retry != nil {
+			_, e := p.observeInput(ctx, &r, input, false)
+			if errors.Is(e, errCredentialRead) || errors.Is(e, state.ErrRecovery) {
+				return state.ErrRecovery
+			}
+		}
+		if reason != "" && r.Retry != nil && params.Unstructured == nil && claim.Spec.DataSourceRef != nil {
+			r.InputObservation = &state.InputObservation{Source: state.SourceObservation{State: "missing", Namespace: claim.Namespace, Name: claim.Spec.DataSourceRef.Name}, Selection: state.SelectionObservation{Mode: "anonymous"}, Credential: state.CredentialObservation{State: "anonymous"}, ObservedAt: p.now().UTC().Format(time.RFC3339)}
 		}
 		if reason == "" && !p.storageAllowed(claim, prime, params, r) {
 			reason = "UnsupportedConfiguration"
@@ -158,7 +176,7 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 			}
 		}
 		if reason != "" {
-			r.Fail(reason)
+			r.FailAt(reason, p.now())
 			if _, err = p.Store.Save(ctx, cm, r); err != nil {
 				return safe(err)
 			}
@@ -167,6 +185,19 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 		}
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return safe(err)
+		}
+		cm, r, err = p.Store.Load(ctx, r.Request)
+		if err != nil {
+			return safe(err)
+		}
+	}
+	if r.Retry != nil && r.Retry.Previous != nil && r.Attempt.State == "reserved" {
+		ready, e := p.resetOutput(ctx, cm, r, claim, prime)
+		if e != nil {
+			return e
+		}
+		if !ready {
+			return errors.New("CleanupPending")
 		}
 		cm, r, err = p.Store.Load(ctx, r.Request)
 		if err != nil {
@@ -233,7 +264,7 @@ func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParam
 	if apierrors.IsNotFound(e) {
 		// Once a UID is bound, a disappeared writer is never recreated from the same reservation.
 		if r.Attempt.Worker != nil {
-			r.Fail("WorkerInterrupted")
+			r.FailAt("WorkerInterrupted", p.now())
 			_, err = p.Store.Save(ctx, cm, r)
 			return safe(err)
 		}
@@ -342,6 +373,9 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 	if err != nil {
 		return false, safe(err)
 	}
+	if r.Retry != nil && r.Result == nil && (r.Attempt == nil || r.Attempt.State == "failed" || r.Attempt.State == "reserved") {
+		return false, p.populateLocked(ctx, params)
+	}
 	if r.SchemaVersion == 3 {
 		if r.Phase == "failed" {
 			return false, errors.New(r.Reason)
@@ -408,7 +442,7 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 				reason = "WorkerInterrupted"
 			}
 		}
-		r.Fail(reason)
+		r.FailAt(reason, p.now())
 		if decodeErr == nil && outcome.Outcome == "failed" {
 			r.Failure.Category = outcome.Category
 		}
@@ -459,6 +493,10 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 		copy.Annotations = map[string]string{}
 	}
 	fields := map[string]string{"phase": r.Phase, "stage": r.Stage, "reason": r.Reason, "retryable": "false", "cleanup": "pending"}
+	if r.Cycle.NextRetryAt != "" {
+		fields["retryable"] = "true"
+		fields["next-retry-at"] = r.Cycle.NextRetryAt
+	}
 	if r.Cleanup.Worker == "complete" && r.Cleanup.Scratch == "complete" && (r.Cleanup.Credentials == "complete" || r.Cleanup.Credentials == "not-created") && r.Cleanup.Prime == "complete" && r.Cleanup.Finalizer == "complete" {
 		fields["cleanup"] = "complete"
 	}
@@ -525,6 +563,13 @@ func (p *Provider) Cleanup(ctx context.Context, params machinery.PopulatorParams
 	return p.cleanup(ctx, cm, r)
 }
 func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Record) error {
+	if r.Retry != nil && r.Retry.Reset != nil && !r.Retry.Reset.Removed {
+		var err error
+		cm, r, err = p.cleanupReset(ctx, cm, r)
+		if err != nil {
+			return err
+		}
+	}
 	if r.SchemaVersion == 3 {
 		return p.cleanupAppliance(ctx, cm, r)
 	}
@@ -539,6 +584,23 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 	cm, r, err = p.recoverResources(ctx, cm, r)
 	if err != nil {
 		return safe(err)
+	}
+	if r.Retry != nil && r.Attempt.Worker != nil && r.Attempt.WritersStoppedAt == "" {
+		pod, e := p.Client.CoreV1().Pods(r.Attempt.Worker.Namespace).Get(ctx, r.Attempt.Worker.Name, metav1.GetOptions{})
+		if e != nil || identity(pod) != *r.Attempt.Worker || !worker.Matches(pod, worker.Pod(r, "", "")) {
+			return state.ErrRecovery
+		}
+		if (pod.Status.Phase != corev1.PodSucceeded && pod.Status.Phase != corev1.PodFailed) || len(pod.Status.ContainerStatuses) != 1 || pod.Status.ContainerStatuses[0].Name != worker.ContainerName || pod.Status.ContainerStatuses[0].State.Terminated == nil {
+			return errors.New("CleanupPending")
+		}
+		r.Attempt.WritersStoppedAt = p.now().UTC().Format(time.RFC3339)
+		if _, e = p.Store.Save(ctx, cm, r); e != nil {
+			return safe(e)
+		}
+		cm, r, e = p.Store.Load(ctx, r.Request)
+		if e != nil {
+			return safe(e)
+		}
 	}
 	pending := false
 	if r.Attempt != nil && r.Attempt.Worker != nil && r.Cleanup.Worker != "complete" {
@@ -639,4 +701,40 @@ func populationMessage(r state.Record) string {
 		return message
 	}
 	return "Simulated fixture population: " + r.Reason
+}
+
+func (p *Provider) now() time.Time {
+	if p.Now != nil {
+		return p.Now()
+	}
+	return time.Now()
+}
+func (p *Provider) selectInvocation(r *state.Record, claim, prime *corev1.PersistentVolumeClaim, params machinery.PopulatorParams) error {
+	if p.ApplianceConfig != nil {
+		if p.Candidate == nil {
+			return state.ErrRecovery
+		}
+		r.SchemaVersion = 3
+		r.Attempt.Appliance = &state.ApplianceRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.ApplianceConfig}
+		i := &r.Attempt.Appliance.Invocation
+		i.Storage = storage.SelectAppliance(*p.Candidate, i.BuilderImage, i.Image, claim, prime, params.StorageClass)
+	} else if p.VMConfig != nil {
+		r.SchemaVersion = 2
+		r.Attempt.VM = &state.VMRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.VMConfig}
+		if p.Candidate != nil {
+			i := &r.Attempt.VM.Invocation
+			i.Storage = storage.Select(*p.Candidate, i.BuilderImage, i.ApplianceImage, claim, prime, params.StorageClass)
+			if i.Storage.Profile != nil {
+				i.StorageClass = i.Storage.Profile.OutputClass
+				i.OutputBytes = i.Storage.Profile.OutputBytes
+				i.ScratchBytes = i.Storage.Profile.ScratchBytes
+				i.ArtifactBytes = i.Storage.Profile.RawBytes
+			}
+		}
+	} else {
+		r.SchemaVersion = 1
+		r.Attempt.Invocation = &state.Invocation{Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass, InsecureRegistry: p.Resolver.Insecure}
+	}
+
+	return nil
 }

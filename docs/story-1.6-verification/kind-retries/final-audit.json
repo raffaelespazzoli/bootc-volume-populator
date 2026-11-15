@@ -1,0 +1,393 @@
+{
+  "restoredValuesMatch": true,
+  "valuesSHA256": "2e1e8dbffe31f6c4e7aa352a4bd1440b4b47483145e35a21204e3b3c5c9a7afe",
+  "completedRecords": [
+    {
+      "retry": {
+        "version": 1,
+        "resetImage": "localhost:5001/reset@sha256:62648214a5f182c75c62c5d1fc7c1416eaae36162bb6551469a3acca9cac9b50",
+        "serviceAccount": "fixture-bootc-worker",
+        "previous": {
+          "schemaVersion": 1,
+          "attempt": {
+            "invocation": {
+              "image": "localhost:5001/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+              "serviceAccount": "fixture-bootc-worker",
+              "storageClass": "bootc-fixture-csi",
+              "insecureRegistry": true
+            },
+            "sequence": 4,
+            "ordinal": 4,
+            "state": "failed",
+            "startedAt": "2026-11-15T00:27:15.701789045Z"
+          },
+          "observation": {
+            "source": {
+              "state": "present",
+              "namespace": "bootc-fixture-tenant",
+              "name": "retry-c4af6f35e6af",
+              "uid": "5e96cd87-c256-4659-a3df-30caf659e7f7",
+              "image": "10.89.0.3:5999/fixture:v1",
+              "pullSecretName": null
+            },
+            "selection": {
+              "mode": "anonymous",
+              "defaultSecretName": null
+            },
+            "credential": {
+              "state": "anonymous"
+            },
+            "observedAt": "2026-11-15T00:27:16Z"
+          },
+          "failure": {
+            "stage": "preflight",
+            "reason": "RegistryUnavailable",
+            "retryClass": "transient",
+            "observedAt": "2026-11-15T00:27:16.702006923Z"
+          },
+          "cleanup": {
+            "worker": "complete",
+            "credentials": "not-created",
+            "scratch": "complete",
+            "prime": "retained",
+            "finalizer": "retained"
+          }
+        },
+        "correction": {
+          "source": {
+            "state": "present",
+            "namespace": "bootc-fixture-tenant",
+            "name": "retry-c4af6f35e6af",
+            "uid": "5e96cd87-c256-4659-a3df-30caf659e7f7",
+            "image": "10.89.0.3:5000/fixture:v1",
+            "pullSecretName": null
+          },
+          "selection": {
+            "mode": "anonymous",
+            "defaultSecretName": null
+          },
+          "credential": {
+            "state": "anonymous"
+          },
+          "observedAt": "2026-11-15T00:29:22Z"
+        }
+      },
+      "schemaVersion": 1,
+      "installationId": "6e4e161c-85f8-45ad-a001-fd92860af697",
+      "request": {
+        "namespace": "bootc-fixture-tenant",
+        "name": "retry-c4af6f35e6af",
+        "uid": "d07e2fa5-c01c-4448-82fb-5486b8545136"
+      },
+      "prime": {
+        "namespace": "bootc-fixture-system",
+        "name": "prime-d07e2fa5-c01c-4448-82fb-5486b8545136",
+        "uid": "1707086e-bf57-4c43-99bb-04fe0a0de600",
+        "pv": {
+          "name": "pvc-1707086e-bf57-4c43-99bb-04fe0a0de600",
+          "uid": "4c0b9453-9324-4543-bef3-9d1aa6efc60b"
+        }
+      },
+      "revision": 22,
+      "phase": "succeeded",
+      "stage": "complete",
+      "reason": "Succeeded",
+      "cycle": {
+        "number": 2,
+        "attemptsStarted": 1,
+        "retryLimit": 0,
+        "terminal": true
+      },
+      "nextAttemptSequence": 6,
+      "input": {
+        "source": {
+          "namespace": "bootc-fixture-tenant",
+          "name": "retry-c4af6f35e6af",
+          "uid": "5e96cd87-c256-4659-a3df-30caf659e7f7"
+        },
+        "image": "10.89.0.3:5000/fixture:v1",
+        "resolvedDigest": "10.89.0.3:5000/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+        "credential": {
+          "mode": "anonymous"
+        }
+      },
+      "attempt": {
+        "writersStoppedAt": "2026-11-15T00:30:10Z",
+        "invocation": {
+          "image": "localhost:5001/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+          "serviceAccount": "fixture-bootc-worker",
+          "storageClass": "bootc-fixture-csi",
+          "insecureRegistry": true
+        },
+        "sequence": 5,
+        "ordinal": 1,
+        "state": "verified",
+        "startedAt": "2026-11-15T00:29:22.593639953Z",
+        "worker": {
+          "namespace": "bootc-fixture-system",
+          "name": "worker-183cf1a6990e52ba380db7eda11562192a6c3cc4",
+          "uid": "724e4f2c-5a96-44f1-a8ea-390ee78045ec"
+        },
+        "scratch": {
+          "namespace": "bootc-fixture-system",
+          "name": "scratch-183cf1a6990e52ba380db7eda11562192a6c3cc4",
+          "uid": "0043495f-dcc6-41ec-8aeb-2a7fd04b70fe"
+        }
+      },
+      "result": {
+        "attemptSequence": 5,
+        "workerUid": "724e4f2c-5a96-44f1-a8ea-390ee78045ec",
+        "sourceUid": "5e96cd87-c256-4659-a3df-30caf659e7f7",
+        "resolvedDigest": "10.89.0.3:5000/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+        "primeUid": "1707086e-bf57-4c43-99bb-04fe0a0de600",
+        "pv": {
+          "name": "pvc-1707086e-bf57-4c43-99bb-04fe0a0de600",
+          "uid": "4c0b9453-9324-4543-bef3-9d1aa6efc60b"
+        },
+        "verified": true,
+        "outcome": "succeeded",
+        "stage": "verifying",
+        "category": "Success",
+        "observedAt": "2026-11-15T00:30:06Z"
+      },
+      "cleanup": {
+        "worker": "complete",
+        "credentials": "not-created",
+        "scratch": "complete",
+        "prime": "complete",
+        "finalizer": "complete"
+      },
+      "inputObservation": {
+        "source": {
+          "state": "present",
+          "namespace": "bootc-fixture-tenant",
+          "name": "retry-c4af6f35e6af",
+          "uid": "5e96cd87-c256-4659-a3df-30caf659e7f7",
+          "image": "10.89.0.3:5000/fixture:v1",
+          "pullSecretName": null
+        },
+        "selection": {
+          "mode": "anonymous",
+          "defaultSecretName": null
+        },
+        "credential": {
+          "state": "anonymous"
+        },
+        "observedAt": "2026-11-15T00:29:23Z"
+      }
+    },
+    {
+      "retry": {
+        "version": 1,
+        "resetImage": "localhost:5001/reset@sha256:62648214a5f182c75c62c5d1fc7c1416eaae36162bb6551469a3acca9cac9b50",
+        "serviceAccount": "fixture-bootc-worker",
+        "previous": {
+          "schemaVersion": 1,
+          "attempt": {
+            "invocation": {
+              "image": "localhost:5001/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+              "serviceAccount": "fixture-bootc-worker",
+              "storageClass": "bootc-fixture-csi",
+              "insecureRegistry": true
+            },
+            "sequence": 1,
+            "ordinal": 1,
+            "state": "failed",
+            "startedAt": "2026-11-15T00:42:48.40693122Z"
+          },
+          "observation": {
+            "source": {
+              "state": "present",
+              "namespace": "bootc-fixture-tenant",
+              "name": "credentials-819c571eab-selected-correction",
+              "uid": "d510d756-2159-4ecc-93b0-2d1ab73a2ec1",
+              "image": "credentials-819c571eab-registry.bootc-fixture-system.svc.cluster.local:8080/fixture:v1",
+              "pullSecretName": "credentials-819c571eab-invalid"
+            },
+            "selection": {
+              "mode": "explicit",
+              "defaultSecretName": null
+            },
+            "credential": {
+              "state": "invalid",
+              "namespace": "bootc-fixture-tenant",
+              "name": "credentials-819c571eab-invalid",
+              "uid": "e2b80193-db7c-46d2-a93c-ae94db017db5",
+              "resourceVersion": "1019421",
+              "fingerprintKeyId": "cf4faa72-d289-4c9e-8805-a195f242aafe",
+              "fingerprintKeyCheck": "a502d467db381057e299c1bbe591d9c6303c54bc26e91236255c1a7f05cf01c7",
+              "changeToken": "redacted-7"
+            },
+            "observedAt": "2026-11-15T00:42:49Z"
+          },
+          "failure": {
+            "stage": "provisioning",
+            "reason": "CredentialUnavailable",
+            "retryClass": "user-action",
+            "observedAt": "2026-11-15T00:42:49.7487313Z"
+          },
+          "cleanup": {
+            "worker": "complete",
+            "credentials": "not-created",
+            "scratch": "complete",
+            "prime": "retained",
+            "finalizer": "retained"
+          }
+        },
+        "correction": {
+          "source": {
+            "state": "present",
+            "namespace": "bootc-fixture-tenant",
+            "name": "credentials-819c571eab-selected-correction",
+            "uid": "d510d756-2159-4ecc-93b0-2d1ab73a2ec1",
+            "image": "credentials-819c571eab-registry.bootc-fixture-system.svc.cluster.local:8080/fixture:v1",
+            "pullSecretName": "credentials-819c571eab-invalid"
+          },
+          "selection": {
+            "mode": "explicit",
+            "defaultSecretName": null
+          },
+          "credential": {
+            "state": "present",
+            "namespace": "bootc-fixture-tenant",
+            "name": "credentials-819c571eab-invalid",
+            "uid": "e2b80193-db7c-46d2-a93c-ae94db017db5",
+            "resourceVersion": "1020924",
+            "fingerprintKeyId": "cf4faa72-d289-4c9e-8805-a195f242aafe",
+            "fingerprintKeyCheck": "a502d467db381057e299c1bbe591d9c6303c54bc26e91236255c1a7f05cf01c7",
+            "changeToken": "redacted-8"
+          },
+          "observedAt": "2026-11-15T00:43:07Z"
+        }
+      },
+      "schemaVersion": 1,
+      "installationId": "6e4e161c-85f8-45ad-a001-fd92860af697",
+      "request": {
+        "namespace": "bootc-fixture-tenant",
+        "name": "credentials-819c571eab-selected-correction",
+        "uid": "f1a2f900-3cdb-4fed-b24c-a679522f8eea"
+      },
+      "prime": {
+        "namespace": "bootc-fixture-system",
+        "name": "prime-f1a2f900-3cdb-4fed-b24c-a679522f8eea",
+        "uid": "308b64e3-6a96-4955-9fe8-838708937b2b",
+        "pv": {
+          "name": "pvc-308b64e3-6a96-4955-9fe8-838708937b2b",
+          "uid": "88f687d9-eceb-4719-9a3e-7fc3a7e5fdbe"
+        }
+      },
+      "revision": 15,
+      "phase": "succeeded",
+      "stage": "complete",
+      "reason": "Succeeded",
+      "cycle": {
+        "number": 2,
+        "attemptsStarted": 1,
+        "retryLimit": 0,
+        "terminal": true
+      },
+      "nextAttemptSequence": 3,
+      "input": {
+        "source": {
+          "namespace": "bootc-fixture-tenant",
+          "name": "credentials-819c571eab-selected-correction",
+          "uid": "d510d756-2159-4ecc-93b0-2d1ab73a2ec1"
+        },
+        "image": "credentials-819c571eab-registry.bootc-fixture-system.svc.cluster.local:8080/fixture:v1",
+        "resolvedDigest": "credentials-819c571eab-registry.bootc-fixture-system.svc.cluster.local:8080/fixture@sha256:b22c7289dd3b4785a3795c90e15d16bd66bd29b444b8974fe29ed0443ce50405",
+        "credential": {
+          "mode": "explicit",
+          "namespace": "bootc-fixture-tenant",
+          "name": "credentials-819c571eab-invalid",
+          "uid": "e2b80193-db7c-46d2-a93c-ae94db017db5",
+          "resourceVersion": "1020924",
+          "type": "kubernetes.io/dockerconfigjson"
+        }
+      },
+      "attempt": {
+        "writersStoppedAt": "2026-11-15T00:45:47Z",
+        "invocation": {
+          "image": "localhost:5001/fixture@sha256:96824858f4d87749e39e774a5503ede03c2c5946a103206da0ab4186dfbf6982",
+          "serviceAccount": "fixture-bootc-worker",
+          "storageClass": "bootc-fixture-csi",
+          "insecureRegistry": true
+        },
+        "sequence": 2,
+        "ordinal": 1,
+        "state": "verified",
+        "startedAt": "2026-11-15T00:43:08.099463041Z",
+        "worker": {
+          "namespace": "bootc-fixture-system",
+          "name": "worker-d988519aac21d8b26e6313878c4c386cf10c6ca9",
+          "uid": "621b88a3-737c-4d35-b82e-66cc38b77c12"
+        },
+        "scratch": {
+          "namespace": "bootc-fixture-system",
+          "name": "scratch-d988519aac21d8b26e6313878c4c386cf10c6ca9",
+          "uid": "f313424a-f98f-4cbd-abd2-de5bec13ee89"
+        },
+        "credentialCopy": {
+          "namespace": "bootc-fixture-system",
+          "name": "credentials-d988519aac21d8b26e6313878c4c386cf10c6ca9",
+          "uid": "3d93434e-6bbf-4c9a-9696-3a33cae380c3"
+        }
+      },
+      "result": {
+        "attemptSequence": 2,
+        "workerUid": "621b88a3-737c-4d35-b82e-66cc38b77c12",
+        "sourceUid": "d510d756-2159-4ecc-93b0-2d1ab73a2ec1",
+        "resolvedDigest": "credentials-819c571eab-registry.bootc-fixture-system.svc.cluster.local:8080/fixture@sha256:b22c7289dd3b4785a3795c90e15d16bd66bd29b444b8974fe29ed0443ce50405",
+        "primeUid": "308b64e3-6a96-4955-9fe8-838708937b2b",
+        "pv": {
+          "name": "pvc-308b64e3-6a96-4955-9fe8-838708937b2b",
+          "uid": "88f687d9-eceb-4719-9a3e-7fc3a7e5fdbe"
+        },
+        "verified": true,
+        "outcome": "succeeded",
+        "stage": "verifying",
+        "category": "Success",
+        "observedAt": "2026-11-15T00:45:42Z"
+      },
+      "cleanup": {
+        "worker": "complete",
+        "credentials": "complete",
+        "scratch": "complete",
+        "prime": "complete",
+        "finalizer": "complete"
+      },
+      "inputObservation": {
+        "source": {
+          "state": "present",
+          "namespace": "bootc-fixture-tenant",
+          "name": "credentials-819c571eab-selected-correction",
+          "uid": "d510d756-2159-4ecc-93b0-2d1ab73a2ec1",
+          "image": "credentials-819c571eab-registry.bootc-fixture-system.svc.cluster.local:8080/fixture:v1",
+          "pullSecretName": "credentials-819c571eab-invalid"
+        },
+        "selection": {
+          "mode": "explicit",
+          "defaultSecretName": null
+        },
+        "credential": {
+          "state": "present",
+          "namespace": "bootc-fixture-tenant",
+          "name": "credentials-819c571eab-invalid",
+          "uid": "e2b80193-db7c-46d2-a93c-ae94db017db5",
+          "resourceVersion": "1020924",
+          "fingerprintKeyId": "cf4faa72-d289-4c9e-8805-a195f242aafe",
+          "fingerprintKeyCheck": "a502d467db381057e299c1bbe591d9c6303c54bc26e91236255c1a7f05cf01c7",
+          "changeToken": "redacted-8"
+        },
+        "observedAt": "2026-11-15T00:43:09Z"
+      }
+    }
+  ],
+  "missingState": {
+    "requestUID": "71b110c7-64a6-4ee0-b618-9ea9b9ad7a41",
+    "reason": "StateRecoveryRequired",
+    "recordCount": 0,
+    "workerCount": 0,
+    "primeUID": "767bad93-86af-4b74-95a7-dfe5d7eeac25",
+    "retainedWitness": "e923a3ba-9fdf-4cae-b68d-94a37f1ce959"
+  }
+}

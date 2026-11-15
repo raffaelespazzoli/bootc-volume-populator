@@ -1,0 +1,134 @@
+./test/integration/api.sh
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com unchanged
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com condition met
+./test/integration/run.sh
+Release "fixture" has been upgraded. Happy Helming!
+NAME: fixture
+LAST DEPLOYED: Sat Nov 14 10:32:39 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+deployment "fixture-bootc" successfully rolled out
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com unchanged
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com condition met
+serviceaccount/tenant unchanged
+role.rbac.authorization.k8s.io/tenant unchanged
+rolebinding.rbac.authorization.k8s.io/tenant unchanged
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+configmap/denial-sentinel unchanged
+no
+no
+bootcimage.bootc-volume-populator.redhat-cop.com/fixture unchanged
+persistentvolumeclaim/fixture-8147fa375f94-output created
+pod/fixture-8147fa375f94-reader created
+pod/fixture-8147fa375f94-reader condition met
+pod "fixture-8147fa375f94-reader" deleted from bootc-fixture-tenant namespace
+pod/fixture-8147fa375f94-reader created
+pod/fixture-8147fa375f94-reader condition met
+persistentvolumeclaim/fixture-8147fa375f94-output annotated
+Simulated fixture handoff, persisted bytes and tenant denial verified.
+bootcimage.bootc-volume-populator.redhat-cop.com/invalid-fixture unchanged
+persistentvolumeclaim/rejected-8147fa375f94-output created
+persistentvolumeclaim/rejected-8147fa375f94-output annotated
+./test/integration/credentials.sh
+Verified credential case: explicit-json (succeeded)
+Verified credential case: explicit-legacy (succeeded)
+Verified credential case: anonymous-private (failed)
+Verified credential case: default-json (succeeded)
+Verified credential case: denied (failed)
+Verified credential case: missing (failed)
+Verified credential case: invalid (failed)
+Verified credential case: metadata (succeeded)
+Registry requires the rotated password; new PVCs must consume updated credentials.
+Verified credential case: rotated-explicit (succeeded)
+Verified credential case: rotated-default (succeeded)
+Verified credential case: rejected-password (failed)
+Verified credential case: default-legacy (succeeded)
+Credential matrix passed: explicit/default formats, denied/missing/invalid selection, rotation/restart, frozen digests, owned cleanup and canary checks.
+./test/helm/lifecycle.sh
+Release "fixture" has been upgraded. Happy Helming!
+NAME: fixture
+LAST DEPLOYED: Sat Nov 14 11:04:09 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 7
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+deployment "fixture-bootc" successfully rolled out
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com unchanged
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com condition met
+serviceaccount/tenant unchanged
+role.rbac.authorization.k8s.io/tenant unchanged
+rolebinding.rbac.authorization.k8s.io/tenant unchanged
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+configmap/denial-sentinel unchanged
+no
+no
+bootcimage.bootc-volume-populator.redhat-cop.com/fixture unchanged
+persistentvolumeclaim/fixture-ae1cd61a8846-output created
+pod/fixture-ae1cd61a8846-reader created
+pod/fixture-ae1cd61a8846-reader condition met
+pod "fixture-ae1cd61a8846-reader" deleted from bootc-fixture-tenant namespace
+pod/fixture-ae1cd61a8846-reader created
+pod/fixture-ae1cd61a8846-reader condition met
+persistentvolumeclaim/fixture-ae1cd61a8846-output annotated
+Simulated fixture handoff, persisted bytes and tenant denial verified.
+bootcimage.bootc-volume-populator.redhat-cop.com/invalid-fixture unchanged
+persistentvolumeclaim/rejected-ae1cd61a8846-output created
+persistentvolumeclaim/rejected-ae1cd61a8846-output annotated
+Release "fixture" has been upgraded. Happy Helming!
+NAME: fixture
+LAST DEPLOYED: Sat Nov 14 11:08:52 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 8
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+deployment "fixture-bootc" successfully rolled out
+release "fixture" uninstalled
+persistentvolumeclaim/fixture-ae1cd61a8846-output annotated
+Release "fixture" does not exist. Installing it now.
+NAME: fixture
+LAST DEPLOYED: Sat Nov 14 11:08:53 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+deployment "fixture-bootc" successfully rolled out
+pod "fixture-ae1cd61a8846-reader" deleted from bootc-fixture-tenant namespace
+pod/fixture-ae1cd61a8846-reader created
+pod/fixture-ae1cd61a8846-reader condition met
+Baseline Helm upgrade, uninstall retention and reinstall verified.
