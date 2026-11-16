@@ -7,6 +7,7 @@ import io
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -35,6 +36,27 @@ class ReviewSafety(unittest.TestCase):
         self.path = Path(self.directory.name)
         self.args = inputs()
         self.run = h.Run(self.args, self.path)
+
+    def test_console_log_truncated_utf8_is_diagnostic_only(self):
+        # Execute a harmless real process so decoding happens in subprocess.run,
+        # exactly as for kubectl's --limit-bytes output (including a split suffix).
+        self.run.base = [sys.executable, '-c',
+                         "import os; os.write(1, b'console \\xff tail \\xe2\\x82')"]
+        completed = self.run.command('logs', 'launcher', '-c', 'guest-console-log',
+                                     '--limit-bytes=64056')
+        self.assertEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout, 'console \ufffd tail \ufffd')
+        journal = json.loads((self.path / 'commands.jsonl').read_text())
+        self.assertEqual(journal['exitCode'], 0)
+
+    def test_structured_commands_and_other_logs_keep_strict_utf8(self):
+        self.run.base = [sys.executable, '-c',
+                         "import os; os.write(1, b'{\"value\":\"\\xff\"}')"]
+        for argv in [('get', 'pod', 'launcher', '-o', 'json'),
+                     ('logs', 'launcher', '-c', 'compute'),
+                     ('get', 'pod', 'guest-console-log', '-o', 'json')]:
+            with self.subTest(argv=argv), self.assertRaises(UnicodeDecodeError):
+                self.run.command(*argv)
 
     def test_registry_hostname_is_literal(self):
         for field in ('source', 'worker'):

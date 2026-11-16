@@ -1,0 +1,11 @@
+{
+  "name": "target-reviewed",
+  "command": "source hack/dev-env.sh; export BOOTC_STORY18_VALUES=/tmp/story18-target-preparation/appliance-values.json BOOTC_STORY18_VM_VALUES=/tmp/story18-target-preparation/vm-values.json BOOTC_STORY18_PREFIX=story18-live-1116 BOOTC_STORY18_EVIDENCE=/tmp/story18-live-1116; make test-story18",
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "started_at": "2026-11-16T12:00:04.520934+00:00",
+  "timeout_seconds": 21600,
+  "status": "failed",
+  "log": "docs/story-1.8-final/target-reviewed.log",
+  "exit_code": 2,
+  "finished_at": "2026-11-16T12:10:20.979367+00:00"
+}

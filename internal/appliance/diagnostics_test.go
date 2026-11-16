@@ -18,3 +18,15 @@ func TestDiagnosticsBoundedAndFiltered(t *testing.T) {
 		t.Fatalf("unexpected diagnostics: %q", result.String())
 	}
 }
+
+func TestGuestOutcomeStages(t *testing.T) {
+	for _, tc := range []struct{ name, want string }{
+		{"source-pull", "pulling"}, {"builder-pull", "pulling"},
+		{"planning", "converting"}, {"capacity-rejected", "converting"}, {"build-started", "converting"},
+		{"artifact-verify", "verifying"}, {"output-write", "verifying"}, {"SECRET arbitrary error", "converting"},
+	} {
+		if got := guestOutcomeStage(tc.name); got != tc.want {
+			t.Fatalf("%s: %s", tc.name, got)
+		}
+	}
+}

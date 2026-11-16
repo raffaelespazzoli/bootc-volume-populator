@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 3,
+  "installationId": "a7190a56-7ca1-48cd-8ed9-8a59d1936cb4",
+  "request": {
+    "namespace": "bootc-volume-upload-test",
+    "name": "story18-live2-1116-appliance-preflight",
+    "uid": "d8002390-4508-452f-ab25-96975542ba79"
+  },
+  "prime": {
+    "namespace": "bootc-volume-upload",
+    "name": "prime-d8002390-4508-452f-ab25-96975542ba79",
+    "uid": "f4b9514c-9efd-4fdd-916d-c76468a2604a"
+  },
+  "revision": 2,
+  "phase": "failed",
+  "stage": "preflight",
+  "reason": "UnsupportedConfiguration",
+  "cycle": {
+    "number": 1,
+    "attemptsStarted": 1,
+    "retryLimit": 0,
+    "terminal": true
+  },
+  "attempt": {
+    "appliance": {
+      "invocationId": "df7e5611-c63d-4828-bb18-fb4f1005dd4e",
+      "invocation": {
+        "securityProfile": "restricted-kvm-v1",
+        "resources": {
+          "limits": {
+            "cpu": "2",
+            "devices.kubevirt.io/kvm": "1",
+            "ephemeral-storage": "24Gi",
+            "memory": "12Gi"
+          },
+          "requests": {
+            "cpu": "1",
+            "devices.kubevirt.io/kvm": "1",
+            "ephemeral-storage": "16Gi",
+            "memory": "9Gi"
+          }
+        },
+        "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:f58161f75ec55001b86c4a77bc6c502276859d108e310bb8b7bea9a99bf855b7",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:74f6fdffd800f8cd82c2d42e687de9b59a63132e9d60fc80aea61e3661b18415",
+        "runtimeSHA256": "786b6efbb5638914b23a8433b5372e9216dfae62537733519d1d5ce46977f192",
+        "serviceAccount": "story14-bootc-worker",
+        "deadlineSeconds": 6600,
+        "storage": {
+          "version": 2,
+          "failure": {
+            "reason": "UnsupportedConfiguration"
+          }
+        }
+      }
+    },
+    "sequence": 1,
+    "ordinal": 1,
+    "state": "failed",
+    "startedAt": "2026-11-16T12:19:44.826190745Z"
+  },
+  "failure": {
+    "stage": "preflight",
+    "reason": "UnsupportedConfiguration",
+    "retryClass": "user-action",
+    "observedAt": "2026-11-16T12:19:46.065754435Z"
+  },
+  "cleanup": {
+    "worker": "not-created",
+    "credentials": "not-created",
+    "scratch": "not-created",
+    "prime": "retained",
+    "finalizer": "retained"
+  },
+  "cleanupDiagnostic": null,
+  "transitions": [
+    {
+      "phase": "failed",
+      "stage": "preflight",
+      "reason": "UnsupportedConfiguration",
+      "attempt": null,
+      "attempt-number": "1",
+      "next-retry-at": null
+    }
+  ],
+  "originalPVCMetadata": {
+    "annotations": {
+      "bootc-volume-populator.redhat-cop.com/attempt-number": "1",
+      "bootc-volume-populator.redhat-cop.com/cleanup": "manual-intervention",
+      "bootc-volume-populator.redhat-cop.com/phase": "failed",
+      "bootc-volume-populator.redhat-cop.com/reason": "UnsupportedConfiguration",
+      "bootc-volume-populator.redhat-cop.com/retryable": "false",
+      "bootc-volume-populator.redhat-cop.com/stage": "preflight",
+      "volume.beta.kubernetes.io/storage-provisioner": "csi.trident.netapp.io",
+      "volume.kubernetes.io/storage-provisioner": "csi.trident.netapp.io"
+    },
+    "creationTimestamp": "2026-11-16T12:16:03Z",
+    "finalizers": [
+      "kubernetes.io/pvc-protection",
+      "bootc-volume-populator.redhat-cop.com/populate-target-protection"
+    ],
+    "name": "story18-live2-1116-appliance-preflight",
+    "namespace": "bootc-volume-upload-test",
+    "resourceVersion": "2529110525",
+    "uid": "d8002390-4508-452f-ab25-96975542ba79"
+  },
+  "events": [
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T12:19:46Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-appliance-preflight",
+        "namespace": "bootc-volume-upload-test",
+        "uid": "d8002390-4508-452f-ab25-96975542ba79"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T12:19:46Z",
+      "message": "Appliance population: UnsupportedConfiguration; check supported storage mode, class, placement and pinned tooling; raw output capacity is planned from the source manifest inside the guest; stage=preflight; attempt-number=1",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T12:19:47Z",
+        "generateName": "bootc-",
+        "name": "bootc-65mpk",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529110531",
+        "uid": "804b7711-dbf2-4a7f-a95b-72b3e5865597"
+      },
+      "reason": "UnsupportedConfiguration",
+      "reportingComponent": "",
+      "reportingInstance": "",
+      "source": {
+        "component": "bootc-volume-populator"
+      },
+      "type": "Warning"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 4,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T12:16:03Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-appliance-preflight",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529104018",
+        "uid": "d8002390-4508-452f-ab25-96975542ba79"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T12:19:46Z",
+      "message": "External provisioner is provisioning volume for claim \"bootc-volume-upload-test/story18-live2-1116-appliance-preflight\"",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T12:16:03Z",
+        "name": "story18-live2-1116-appliance-preflight.18e8859d9aedeec4",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529110528",
+        "uid": "7ddf4942-ea38-4210-a969-a6b197b6b752"
+      },
+      "reason": "Provisioning",
+      "reportingComponent": "csi.trident.netapp.io_trident-controller-5df6f84f46-nxz6r_3bffb76d-4647-4c24-b922-87a47a9deffd",
+      "reportingInstance": "",
+      "source": {
+        "component": "csi.trident.netapp.io_trident-controller-5df6f84f46-nxz6r_3bffb76d-4647-4c24-b922-87a47a9deffd"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 4,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T12:16:03Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-appliance-preflight",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529104018",
+        "uid": "d8002390-4508-452f-ab25-96975542ba79"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T12:19:46Z",
+      "message": "Assuming an external populator will provision the volume",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T12:16:03Z",
+        "name": "story18-live2-1116-appliance-preflight.18e8859d9aef139a",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529110527",
+        "uid": "7ebe9007-49ad-4d56-abe3-ec1ce3378165"
+      },
+      "reason": "Provisioning",
+      "reportingComponent": "external-provisioner",
+      "reportingInstance": "",
+      "source": {
+        "component": "external-provisioner"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 18,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T12:16:03Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-appliance-preflight",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529104018",
+        "uid": "d8002390-4508-452f-ab25-96975542ba79"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T12:19:46Z",
+      "message": "Waiting for a volume to be created either by the external provisioner 'csi.trident.netapp.io' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T12:16:03Z",
+        "name": "story18-live2-1116-appliance-preflight.18e8859d9afecfb0",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529110529",
+        "uid": "0a15f04e-284e-4889-8b84-b5aab07751b6"
+      },
+      "reason": "ExternalProvisioning",
+      "reportingComponent": "persistentvolume-controller",
+      "reportingInstance": "",
+      "source": {
+        "component": "persistentvolume-controller"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T12:19:47Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-appliance-preflight",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529108536",
+        "uid": "d8002390-4508-452f-ab25-96975542ba79"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T12:19:47Z",
+      "message": "Failed to start populate operation: UnsupportedConfiguration",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T12:19:47Z",
+        "name": "story18-live2-1116-appliance-preflight.18e885d1aaeb0c1f",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529110532",
+        "uid": "71d66f77-bdd4-4ed4-9633-29aa3ab2b1de"
+      },
+      "reason": "PopulateOperationStartError",
+      "reportingComponent": "bootc-volume-populator.redhat-cop.com-populator",
+      "reportingInstance": "",
+      "source": {
+        "component": "bootc-volume-populator.redhat-cop.com-populator"
+      },
+      "type": "Warning"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "kind-diagnostics-corrected",
+  "command": "export BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture BOOTC_FIXTURE_WAIT_SECONDS=600; source hack/dev-env.sh; make test-diagnostics",
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "started_at": "2026-11-16T12:39:44.755935+00:00",
+  "timeout_seconds": 3600,
+  "status": "passed",
+  "log": "docs/story-1.8-final/kind-diagnostics-corrected.log",
+  "exit_code": 0,
+  "finished_at": "2026-11-16T12:45:06.012076+00:00"
+}

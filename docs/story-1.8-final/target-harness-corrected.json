@@ -1,0 +1,11 @@
+{
+  "name": "target-harness-corrected",
+  "command": "source hack/dev-env.sh; export BOOTC_STORY18_VALUES=/tmp/story18-target-preparation/appliance-values.json BOOTC_STORY18_VM_VALUES=/tmp/story18-target-preparation/vm-values.json BOOTC_STORY18_PREFIX=story18-live2-1116 BOOTC_STORY18_EVIDENCE=/tmp/story18-live2-1116; make test-story18",
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "started_at": "2026-11-16T12:15:13.973264+00:00",
+  "timeout_seconds": 28800,
+  "status": "passed",
+  "log": "docs/story-1.8-final/target-harness-corrected.log",
+  "exit_code": 0,
+  "finished_at": "2026-11-16T13:23:25.115923+00:00"
+}

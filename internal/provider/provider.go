@@ -176,6 +176,7 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 			}
 		}
 		if reason != "" {
+			r.Stage = "preflight"
 			r.FailAt(reason, p.now())
 			if _, err = p.Store.Save(ctx, cm, r); err != nil {
 				return safe(err)
@@ -183,6 +184,7 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 			_ = p.project(ctx, r)
 			return errors.New(reason)
 		}
+		r.Stage, r.Reason = "provisioning", "Provisioning"
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return safe(err)
 		}
@@ -281,8 +283,7 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 		r.Attempt.Worker = &id
 		r.Attempt.State = "running"
 		r.Cleanup.Worker = "pending"
-		r.Stage = "converting"
-		r.Reason = "Converting"
+		r.Stage, r.Reason = podDiagnostic(pod)
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return safe(err)
 		}
@@ -415,7 +416,7 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 		}
 	}
 	if termination == nil && pod.Status.Phase != corev1.PodFailed && pod.Status.Phase != corev1.PodSucceeded {
-		return false, nil
+		return false, p.observePodDiagnostic(ctx, cm, r, pod)
 	}
 	// Container termination and aggregate Pod phase can arrive in separate status updates.
 	// A valid zero-exit outcome while phase is still nonterminal is not a failed attempt.
@@ -545,7 +546,7 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 	if err != nil {
 		return safe(err)
 	}
-	if claim.Annotations[state.Prefix+"phase"] != r.Phase || claim.Annotations[state.Prefix+"reason"] != r.Reason {
+	if diagnosticTransition(claim.Annotations, fields) {
 		now := metav1.Now()
 		eventType := corev1.EventTypeNormal
 		if r.Phase == "failed" {
@@ -732,25 +733,6 @@ func sameVolumeMode(a, b *corev1.PersistentVolumeMode) bool {
 		bv = *b
 	}
 	return av == bv
-}
-func populationMessage(r state.Record) string {
-	if r.SchemaVersion == 2 || r.SchemaVersion == 3 {
-		message := "VM population: " + r.Reason
-		if r.SchemaVersion == 3 {
-			message = "Appliance population: " + r.Reason
-		}
-		if r.StorageAdmission() != nil {
-			f := r.CapacityFailure()
-			if f != nil && f.Reason == "InsufficientCapacity" {
-				message += " " + f.Volume + " requiredBytes=" + strconv.FormatInt(f.RequiredBytes, 10) + " availableBytes=" + strconv.FormatInt(f.AvailableBytes, 10)
-			}
-		}
-		if r.Reason == "UnsupportedConfiguration" && r.StorageAdmission() != nil {
-			message += "; check supported storage mode, class, placement and pinned tooling; raw output capacity is planned from the source manifest inside the guest"
-		}
-		return message
-	}
-	return "Simulated fixture population: " + r.Reason
 }
 
 func (p *Provider) now() time.Time {

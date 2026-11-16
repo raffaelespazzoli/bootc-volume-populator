@@ -1,0 +1,24 @@
+{
+  "runtimeSHA256": "786b6efbb5638914b23a8433b5372e9216dfae62537733519d1d5ce46977f192",
+  "binarySHA256": {
+    "appliance-worker": "786b6efbb5638914b23a8433b5372e9216dfae62537733519d1d5ce46977f192",
+    "appliance-launcher": "e1a7f7fc12d1654a07a8e80e39996137ad821e62f75580c89d1682df5f35f372",
+    "verifier": "b4c5f407f10889d630f4a9868e2660ed018412a4b87e67688e897d05c60d4ab8",
+    "controller": "c3e0e224b574adbc6165d6e3121a50d94ed5e3fcf8712fbdd6034b7206083f70"
+  },
+  "sourceSHA256": "256965d837495897880a2aa6c3d9cf1401a40d0e49915b719fdd940b2b65fb7e",
+  "guestImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:9ab7ff5231fce1e98ff634486ada158b2053fa8cb6f25fd922a61a82a89fd302",
+  "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:f58161f75ec55001b86c4a77bc6c502276859d108e310bb8b7bea9a99bf855b7",
+  "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+  "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:74f6fdffd800f8cd82c2d42e687de9b59a63132e9d60fc80aea61e3661b18415",
+  "controllerImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:49c3e3f83a9e5cc3c41d8cbd35cdf32e425ae0d4993d59b59b27fc1a4b400965",
+  "containerDisk": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:0d931b1329ff3734b4f1661a05c0242fed84e09412ab9ffc43b432ec00b79858",
+  "diskSHA256": "ac2dd6978b9c3b683550b9b200d73ffca96258bab991bc7349214df7aa82aff0",
+  "diskBytes": 10737418240,
+  "anonymousOuterPull": true,
+  "resumedAfterAPIOutage": false,
+  "bootstrapRecovery": null,
+  "publicationLineage": "/tmp/story18-reviewed-build-1116b/cluster-composition/lineage.json",
+  "publicationMethod": "restricted cluster OCI composition with anonymous full verification",
+  "buildWorkflowRefinement": "restricted cluster publication avoids host API-stream export; compiled binaries unchanged"
+}

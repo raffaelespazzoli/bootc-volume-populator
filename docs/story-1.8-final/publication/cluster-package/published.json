@@ -1,0 +1,12 @@
+{
+  "builder": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+  "bytes": 10737418240,
+  "configSHA256": "d9e31c26423e84590644b315a1ab22a476545e7148e8db9f5e22bd8b162f6c88",
+  "image": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:0d931b1329ff3734b4f1661a05c0242fed84e09412ab9ffc43b432ec00b79858",
+  "layerSHA256": "166a0500863975cc6b7dcd3baee687948e63f8c458af41060f5a4c230d572019",
+  "manifestSHA256": "0d931b1329ff3734b4f1661a05c0242fed84e09412ab9ffc43b432ec00b79858",
+  "runId": "0746c03d-bf47-4137-bc93-4b7e30333d25",
+  "schemaVersion": 1,
+  "sha256": "ac2dd6978b9c3b683550b9b200d73ffca96258bab991bc7349214df7aa82aff0",
+  "source": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:9ab7ff5231fce1e98ff634486ada158b2053fa8cb6f25fd922a61a82a89fd302"
+}

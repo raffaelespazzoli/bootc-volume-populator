@@ -102,13 +102,26 @@ hitl = false
 risk = "medium"
 
 [[entry]]
+id = 14
+type = "story"
+title = "Consolidate runtime packaging and configure external registry trust"
+description = "After Story 1.8, consolidate controller/reset/verifier into one binary and image with isolated subcommands; relocate the test-only fixture Containerfile. Supply a complete external registry CA bundle to controller and guest/converter, with read-only Pod-to-guest delivery. Consolidate the guest OS build on pinned official Fedora bootc and retain one maintainer local/CI appliance publication pipeline, embedding the disk directly without intermediate appliance-mode containerDisk publication. Remove cluster packager/composer tooling, update chart/build/documentation contracts and preserve existing request recovery. Story 1.9 consumes the resulting image, trust and chart configuration for its full lifecycle matrix. Resolve the two recorded design gates before implementation; platform owners supply target access and external boot acceptance."
+verify = "Run the established Go/generation/build, real-controller kind and Helm checks; prove command permission isolation, safe reset and independent verification, trusted/untrusted/malformed CA behavior through controller and guest, and retained-attempt upgrade compatibility. Build and publish a validated appliance through the sole maintainer pipeline, deploy its pinned digest and demonstrate real target conversion, handoff and external boot without user publication. Retain sanitized evidence and report blocked checks."
+covers = ["R2", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12"]
+after = [8]
+hitl = true
+risk = "high"
+refine = true
+unknown = "Settle per-source BootcImage trust selection versus installation-wide mounted trust, and whether the converter dependency is embedded or remains a pinned runtime pull, before implementation."
+
+[[entry]]
 id = 9
 type = "story"
 title = "Verify the prototype Helm lifecycle and retained identity"
-description = "Complete baseline typed lowerCamelCase values/schema, release-aware names, stable selectors, resources and least-privilege RBAC. Exercise install/upgrade/uninstall/reinstall against the implemented state and cleanup contracts with stable installationId and retained administrator fingerprint key. Preserve dynamic workers/scratch/primes/copies, request records and populated PVCs at uninstall, adopt valid retained resources after reinstall, and use selected default CRD lifecycle without custom preservation/deletion hooks. Document configuration, prerequisites and retention; epic 4 still owns full supported-release operations and matrix."
+description = "Consume Story 1.14 runtime-image, external-trust and chart configuration contracts. Complete baseline typed lowerCamelCase values/schema, release-aware names, stable selectors, resources and least-privilege RBAC. Exercise install/upgrade/uninstall/reinstall against the implemented state and cleanup contracts with stable installationId and retained administrator fingerprint key. Preserve dynamic workers/scratch/primes/copies, request records and populated PVCs at uninstall, adopt valid retained resources after reinstall, and use selected default CRD lifecycle without custom preservation/deletion hooks. Document configuration, prerequisites and retention; epic 4 still owns full supported-release operations and matrix."
 verify = "Run Helm lint/render default/override/schema checks and kind lifecycle scenarios with active, failed and completed requests: upgrade/reinstall preserves budget/evidence and adopts safely, uninstall preserves required resources, wrong identity/key fails closed, and CRD behavior matches documented packaging defaults."
 covers = ["R5", "R6", "R7", "R8", "R11", "R12"]
-after = [8]
+after = [14]
 hitl = false
 risk = "high"
 
@@ -127,10 +140,10 @@ risk = "medium"
 id = 11
 type = "story"
 title = "Refactor sweep"
-description = "After stories 1–10 and 13, inspect their implementation plans and deferred review findings and perform cleanup-only refactoring of the baseline, controller, worker, chart and test harness. Determine scope at story start; no feature omitted from another story may be moved here. Preserve the adopted shared interfaces, security policy and measured behavior; keep any unresolved functional scope as separately planned work."
+description = "After stories 1–10, 13 and 14, inspect their implementation plans and deferred review findings and perform cleanup-only refactoring of the baseline, controller, worker, chart and test harness. Determine scope at story start; no feature omitted from another story may be moved here. Preserve the adopted shared interfaces, security policy and measured behavior; keep any unresolved functional scope as separately planned work."
 verify = "Run all established applicable formatting, static, generation, build, unit, kind and Helm checks after cleanup; show the addressed review findings and unchanged public contracts, with no functional acceptance work hidden in this sweep."
 covers = []
-after = [1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 10]
+after = [1, 2, 3, 4, 5, 13, 6, 7, 8, 14, 9, 10]
 hitl = false
 risk = "medium"
 

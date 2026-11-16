@@ -261,6 +261,9 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 			return p.reportVMError(ctx, r, e)
 		}
 	}
+	if r.Attempt != nil && r.Attempt.State == "running" && r.Result == nil && r.Failure == nil {
+		return p.observeActiveDiagnostic(ctx, cm, r)
+	}
 	projectionErr := p.project(ctx, r)
 	if r.Phase == "failed" || r.Phase == "succeeded" {
 		// Tenant status delivery cannot gate cleanup of trusted owned resources.

@@ -22,7 +22,7 @@ class Slot(io.BytesIO):
 
 
 class SupervisorTests(unittest.TestCase):
-    def run_exit(self, code, failure=None, dynamic=False, raw=12<<30, requested=20<<30, usable=20<<30, artifact_size=None):
+    def run_exit(self, code, failure=None, dynamic=False, raw=12<<30, requested=20<<30, usable=20<<30, artifact_size=None, stage=None):
         cfg = dict(invocationId='12345678-1234-1234-1234-123456789abc', requestUid='request', attemptSequence=1,
                    sourceDigest='quay.io/test/source@sha256:'+'a'*64, payloadSHA256='b'*64, deadlineSeconds=300)
         if failure is not None:
@@ -34,6 +34,8 @@ class SupervisorTests(unittest.TestCase):
         if dynamic:
             contents['/run/bootc-artifact.json'] = json.dumps(dict(bytes=raw if artifact_size is None else artifact_size, sha256='c'*64))
             contents['/run/bootc-plan.json'] = json.dumps(dict(plannedBytes=raw, outputBytes=usable))
+        if stage is not None:
+            contents['/run/bootc-stage.json'] = json.dumps(stage)
         stream = Slot(bytes(69632))
         child = Mock(); child.wait.return_value = code
         with patch.object(Path, 'read_text', lambda path: contents[str(path)]), \
@@ -49,6 +51,15 @@ class SupervisorTests(unittest.TestCase):
         self.assertLessEqual(length, 2048)
         self.assertEqual(slot[20+length:], bytes(4096-20-length))
         return json.loads(slot[20:20+length])
+
+    def test_failed_stage_persisted_in_actual_result_slot(self):
+        for stage in ('pulling', 'converting', 'verifying'):
+            with self.subTest(stage=stage):
+                result = self.run_exit(17, stage=stage)
+                self.assertEqual(result['stage'], stage)
+                self.assertEqual(result['outcome'], 'failed')
+                self.assertEqual(result['converterExitCode'], 17)
+                self.assertEqual(result['category'], 'ConversionFailed')
 
     def test_actual_nonzero_exit_never_reports_success(self):
         result = self.run_exit(17)

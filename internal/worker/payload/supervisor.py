@@ -9,6 +9,20 @@ import struct
 import subprocess
 
 
+def failure_stage(path='/run/bootc-stage.json'):
+    """Decode only our bounded stage value; arbitrary text never reaches output."""
+    try:
+        with open(path, 'rb') as stream:
+            raw = stream.read(33)
+        if len(raw) <= 32:
+            value = json.loads(raw)
+            if isinstance(value, str) and value in {'pulling', 'converting', 'verifying'}:
+                return value
+    except (OSError, ValueError):
+        pass
+    return 'converting'
+
+
 def main():
     cfg = json.loads(Path('/etc/bootc/config.json').read_text())
     result = {k: cfg[k] for k in ('invocationId', 'requestUid', 'attemptSequence', 'sourceDigest', 'payloadSHA256')}
@@ -23,6 +37,8 @@ def main():
         os.killpg(child.pid, signal.SIGKILL)
         code = child.wait()
     result['converterExitCode'] = code if code >= 0 else 128 - code
+    if code != 0:
+        result['stage'] = failure_stage()
     if code == 0:
         with open('/run/bootc-artifact.json', 'rb') as stream:
             raw_artifact = stream.read(513)

@@ -169,9 +169,13 @@ func Guest(parent context.Context, cfg Config) error {
 	var scratch *os.File
 	var output *os.File
 	var scratchSize, outputSize int64
+	reportStage := func(name string) {
+		r.Stage = guestOutcomeStage(name)
+		stage(name)
+	}
 	run := func(name string, args ...string) error { _, e := Run(ctx, nil, 0, name, args...); return e }
 	convert := func() error {
-		stage("devices")
+		reportStage("devices")
 		if e := run("udevadm", "settle", "--timeout=30"); e != nil {
 			return e
 		}
@@ -195,7 +199,7 @@ func Guest(parent context.Context, cfg Config) error {
 		if e != nil || outputSize != usable {
 			return ErrDisk
 		}
-		stage("scratch-layout")
+		reportStage("scratch-layout")
 		if _, e = Run(ctx, strings.NewReader("label: gpt\nfirst-lba: 2048\n\nstart=2048, type=linux\n"), 0, "sfdisk", "--label", "gpt", scratchPath); e != nil {
 			return e
 		}
@@ -238,7 +242,7 @@ func Guest(parent context.Context, cfg Config) error {
 			return e
 		}
 		resultReady = true
-		stage("scratch-filesystem")
+		reportStage("scratch-filesystem")
 		if e = run("mkfs.xfs", "-N", scratchPath+"1"); e != nil {
 			return ErrPlan
 		}
@@ -262,7 +266,7 @@ func Guest(parent context.Context, cfg Config) error {
 				return e
 			}
 		}
-		stage("credentials")
+		reportStage("credentials")
 		if cfg.CredentialMode != "anonymous" {
 			if e = run("mount", "-t", "virtiofs", "-o", "ro", "credentials", "/run/bootc-selected"); e != nil {
 				return e
@@ -280,9 +284,9 @@ func Guest(parent context.Context, cfg Config) error {
 		}
 		for i, image := range []string{cfg.SourceDigest, cfg.BuilderImage} {
 			if i == 0 {
-				stage("source-pull")
+				reportStage("source-pull")
 			} else {
-				stage("builder-pull")
+				reportStage("builder-pull")
 			}
 			if e = prepareAuth(cfg); e != nil {
 				return e
@@ -291,7 +295,7 @@ func Guest(parent context.Context, cfg Config) error {
 				return e
 			}
 		}
-		stage("planning")
+		reportStage("planning")
 		if e = prepareAuth(cfg); e != nil {
 			return e
 		}
@@ -312,17 +316,17 @@ func Guest(parent context.Context, cfg Config) error {
 			return e
 		}
 		if planned > cfg.RequestedBytes || planned > outputSize {
-			stage("capacity-rejected")
+			reportStage("capacity-rejected")
 			return errCapacity
 		}
-		stage("build-started")
+		reportStage("build-started")
 		if e = prepareAuth(cfg); e != nil {
 			return e
 		}
 		if e = run("podman", builderArgs(cfg, false)...); e != nil {
 			return e
 		}
-		stage("artifact-verify")
+		reportStage("artifact-verify")
 		files, e := filepath.Glob(scratchRoot + "/attempt/*.raw")
 		if e != nil || len(files) != 1 {
 			return ErrDisk
@@ -345,7 +349,7 @@ func Guest(parent context.Context, cfg Config) error {
 		if e = verify.Disk(contextReaderAt{ctx, artifact}, planned, digest); e != nil {
 			return e
 		}
-		stage("output-write")
+		reportStage("output-write")
 		if e = copyVerifiedArtifact(ctx, artifact, output, planned, outputSize, digest); e != nil {
 			return e
 		}
@@ -376,4 +380,16 @@ func Guest(parent context.Context, cfg Config) error {
 		r.Category = "UnsupportedConfiguration"
 	}
 	return commitGuestResult(scratch, r)
+}
+
+// guestOutcomeStage maps our own execution boundaries, never subprocess text.
+func guestOutcomeStage(name string) string {
+	switch name {
+	case "source-pull", "builder-pull":
+		return "pulling"
+	case "artifact-verify", "output-write":
+		return "verifying"
+	default:
+		return "converting"
+	}
 }

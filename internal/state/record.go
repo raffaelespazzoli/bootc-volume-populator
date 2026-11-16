@@ -181,8 +181,8 @@ func (r *Record) ReserveAt(now time.Time) error {
 	r.NextAttemptSequence++
 	r.Cycle.AttemptsStarted++
 	r.Phase = "in-progress"
-	r.Reason = "Provisioning"
-	r.Stage = "provisioning"
+	r.Reason = "Pending"
+	r.Stage = "preflight"
 	return nil
 }
 

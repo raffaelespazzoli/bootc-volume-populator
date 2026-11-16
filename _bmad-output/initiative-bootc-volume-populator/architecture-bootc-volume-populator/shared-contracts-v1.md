@@ -195,3 +195,19 @@ record, original UID absent (termination is still presence), no prime or linked
 PV obligation, and completed provider obligations. Delete only that ConfigMap
 using both its UID and resourceVersion; conflicts and read failures retain it.
 Source deletion alone does not cancel frozen admitted work.
+
+## Diagnostic projection refinement — Story 1.8
+
+Initial and retry reservations remain at preflight until accepted inputs are
+persisted. Validated guest failure stage and bounded category survive verifier
+transport in VM/appliance records, including retry scheduling/exhaustion.
+Optional worker diagnostic text remains ignored. Existing result versions and
+completion authority are unchanged.
+
+Observed false PodScheduled conditions report scheduling; stable image-pull
+waiting reasons report pulling without charging retries. Running worker runtime
+is represented as converting, not proof of a live guest substage. Guest failures
+are reported only after validated structured results. Pre-admission library
+waits remain library-owned. Provider events include stage/attempt/deadline
+transitions, use fixed remediation messages and remain best effort, with no
+outbox or per-poll event guarantee. See `docs/diagnostics.md`.

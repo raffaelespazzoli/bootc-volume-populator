@@ -32,8 +32,11 @@ func (p *Provider) completeAppliance(ctx context.Context, cm *corev1.ConfigMap, 
 	var stopped bool
 	var err error
 	cm, r, stopped, err = p.observeAppliance(ctx, cm, r)
-	if err != nil || !stopped {
+	if err != nil {
 		return false, err
+	}
+	if !stopped {
+		return false, p.observeActiveDiagnostic(ctx, cm, r)
 	}
 	writer, err := p.Client.CoreV1().Pods(r.Prime.Namespace).Get(ctx, r.Attempt.Worker.Name, metav1.GetOptions{})
 	if err != nil {
@@ -83,7 +86,7 @@ func (p *Provider) completeAppliance(ctx context.Context, cm *corev1.ConfigMap, 
 		}
 	}
 	if pod.Status.Phase != corev1.PodSucceeded && pod.Status.Phase != corev1.PodFailed {
-		return false, nil
+		return false, p.project(ctx, r)
 	}
 	var result protocol.ApplianceResult
 	valid := false
@@ -98,6 +101,7 @@ func (p *Provider) completeAppliance(ctx context.Context, cm *corev1.ConfigMap, 
 	if !valid || exit != 0 || result.Outcome != "succeeded" || result.ConverterExitCode != 0 || !result.SizeMatches(r.ApplianceExpectation()) || pod.Status.Phase != corev1.PodSucceeded {
 		reason := "ResultInvalid"
 		if valid && result.Outcome == "failed" {
+			r.Stage = result.Stage
 			reason = result.Category
 			if reason == "InternalError" {
 				reason = "StateRecoveryRequired"
@@ -107,6 +111,9 @@ func (p *Provider) completeAppliance(ctx context.Context, cm *corev1.ConfigMap, 
 			r.Attempt.Appliance.CapacityResult = &result
 		}
 		r.FailAt(reason, p.now())
+		if valid && result.Outcome == "failed" {
+			r.Failure.Category = result.Category
+		}
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return false, vmSafe(err)
 		}
@@ -235,8 +242,7 @@ func (p *Provider) ensureAppliance(ctx context.Context, cm *corev1.ConfigMap, r 
 	if r.Attempt.Worker == nil {
 		r.Attempt.Worker = &id
 		r.Attempt.State = "running"
-		r.Stage = "converting"
-		r.Reason = "Converting"
+		r.Stage, r.Reason = podDiagnostic(pod)
 		if _, e = p.Store.Save(ctx, cm, r); e != nil {
 			return vmSafe(e)
 		}

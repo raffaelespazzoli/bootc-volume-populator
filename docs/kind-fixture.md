@@ -358,3 +358,12 @@ artifact through output capacity for zeros in both modes, preserving the artifac
 backup GPT.
 
 The retry harness also uses `BOOTC_FIXTURE_WAIT_SECONDS` for initial admission (default 120 seconds). Its exhaustion observation defaults to 900 seconds and accepts `BOOTC_RETRY_WAIT_SECONDS=1800` (range 30–3600). These are harness observation bounds; persisted retry delays and attempt-count assertions do not change.
+
+## Safe diagnostic regression
+
+See [diagnostics](diagnostics.md) for original-PVC annotations/events, remediation,
+retry timing and runtime observability limits. After rebuilding fixture images,
+`make test-diagnostics` runs preflight failure, forged-readiness repair, stale-field
+removal, event idempotency, verified handoff, credential canary checks and a
+separate restricted Pod reading all persisted simulated bytes. Evidence is kept
+under `$BOOTC_FIXTURE_STATE_DIR/diagnostics-*`. This is simulated conversion only.

@@ -87,3 +87,21 @@ func TestCommittedResultClassifiesConversionOutcome(t *testing.T) {
 		}
 	}
 }
+
+func TestFailedStagesPersistInResultSlot(t *testing.T) {
+	for _, stage := range []string{"pulling", "converting", "verifying"} {
+		t.Run(stage, func(t *testing.T) {
+			r := protocol.ApplianceResult{SchemaVersion: 4, InvocationID: "11111111-1111-1111-1111-111111111111", RequestUID: "request", WorkerUID: "22222222-2222-2222-2222-222222222222", AttemptSequence: 1, SourceDigest: "quay.io/example/os@sha256:" + strings.Repeat("a", 64), RuntimeSHA256: strings.Repeat("b", 64), Outcome: "failed", Stage: stage, Category: "ConversionFailed", ConverterExitCode: 17}
+			slot := &faultSlot{data: make([]byte, protocol.VMResultOffset+protocol.VMResultSlotBytes)}
+			if err := commitGuestResult(slot, r); err != ErrConversionFailed {
+				t.Fatal(err)
+			}
+			raw := slot.data[protocol.VMResultOffset:]
+			length := binary.LittleEndian.Uint32(raw[16:20])
+			got, err := protocol.DecodeApplianceResult(raw[20 : 20+length])
+			if err != nil || got.Stage != stage || got.Outcome != "failed" || got.ConverterExitCode != 17 || got.Category != "ConversionFailed" {
+				t.Fatalf("persisted failure: %+v %v", got, err)
+			}
+		})
+	}
+}

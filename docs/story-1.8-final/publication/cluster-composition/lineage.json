@@ -1,0 +1,18 @@
+{
+  "anonymousInputVerified": true,
+  "anonymousOuterPull": true,
+  "anonymousRawHashVerified": true,
+  "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:f58161f75ec55001b86c4a77bc6c502276859d108e310bb8b7bea9a99bf855b7",
+  "baseImage": "quay.io/raffaelespazzoli/soteria-ip-rewrite@sha256:76455b663173f8406730f2b6e7853b9c232817dbe89e7bdbd1241af7320e03da",
+  "containerDisk": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:0d931b1329ff3734b4f1661a05c0242fed84e09412ab9ffc43b432ec00b79858",
+  "diskBytes": 10737418240,
+  "diskSHA256": "ac2dd6978b9c3b683550b9b200d73ffca96258bab991bc7349214df7aa82aff0",
+  "helperImage": "quay.io/kubevirt/virt-launcher@sha256:66f02bfd67bfdbe59ea9c0139270d9efba4e1491e1ef81bccde5bd6c7794333d",
+  "helperSHA256": "6e8ef48821b8c89cc8bcc9ce4c9dfe66a08a7e745e80bd2ac9eaebde6d875712",
+  "launcherSHA256": "e1a7f7fc12d1654a07a8e80e39996137ad821e62f75580c89d1682df5f35f372",
+  "runId": "0746c03d-bf47-4137-bc93-4b7e30333d25",
+  "schemaVersion": 1,
+  "toolImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:c2793a7c28d7f73fec4aab75a25fd402bd717d29fcc8605f2e226827123f8851",
+  "podUID": "c0eaeb77-12e7-4d34-959c-b8b53839a58d",
+  "credentialRemoved": true
+}

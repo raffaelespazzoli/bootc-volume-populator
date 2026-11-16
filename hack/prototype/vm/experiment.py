@@ -267,7 +267,14 @@ class Run:
 
     def command(self, *argv, data=None, optional=False):
         cmd = [*self.base, *argv]
-        completed = subprocess.run(cmd, input=data, text=True, capture_output=True, timeout=30)
+        # kubectl's byte-limited serial tail may split a UTF-8 character. Only
+        # this diagnostic stream is lossy; API JSON and other commands stay strict.
+        console_logs = bool(argv) and argv[0] == 'logs' and any(
+            flag in ('-c', '--container') and value == 'guest-console-log'
+            for flag, value in zip(argv, argv[1:]))
+        completed = subprocess.run(cmd, input=data, text=True, encoding='utf-8',
+                                   errors='replace' if console_logs else 'strict',
+                                   capture_output=True, timeout=30)
         with (self.directory / 'commands.jsonl').open('a') as stream:
             stream.write(json.dumps(dict(time=time.time(), command=cmd, exitCode=completed.returncode)) + '\n')
         if completed.returncode and not optional:

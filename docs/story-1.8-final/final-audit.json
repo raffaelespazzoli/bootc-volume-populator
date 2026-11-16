@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "recorded_at": "2026-11-16T13:25:09.399256+00:00",
+  "head": "78860eb4164fb470d3fe472f2112f5de098c0903",
+  "headUnchanged": true,
+  "whitespaceCheck": "passed",
+  "boardMirrorMatches": true,
+  "story18": {
+    "ref": "1.8",
+    "title": "Expose safe stage-specific prototype diagnostics",
+    "state": "review",
+    "plan_status": "built",
+    "blocker": null
+  },
+  "productionSourceMatchesPublishedCandidate": true,
+  "targetCaseCount": 8,
+  "targetCurrentValuesMatchSavedOriginal": true,
+  "targetProtectedSecretsRestored": true,
+  "stagedExternalFiles": [
+    "_bmad-output/initiative-bootc-volume-populator/sprint-status.yaml",
+    "_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/epic-prove-population-path.md",
+    "_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-consolidate-runtime-packaging-and-configure-external-registry-trust.md",
+    "_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/tickets.toml"
+  ],
+  "commitsCreated": false,
+  "pushed": false
+}

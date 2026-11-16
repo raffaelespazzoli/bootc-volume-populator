@@ -1,0 +1,475 @@
+{
+  "schemaVersion": 2,
+  "installationId": "a7190a56-7ca1-48cd-8ed9-8a59d1936cb4",
+  "request": {
+    "namespace": "bootc-volume-upload-test",
+    "name": "story18-live2-1116-vm-conversion",
+    "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+  },
+  "prime": {
+    "namespace": "bootc-volume-upload",
+    "name": "prime-b67ba75c-3a59-4ac7-9908-724033d50804",
+    "uid": "4b82c116-ebfb-4ec9-a6ed-b23867342692",
+    "pv": {
+      "name": "pvc-4b82c116-ebfb-4ec9-a6ed-b23867342692",
+      "uid": "5cb3efee-edb9-4501-b823-827a23e6cffe"
+    }
+  },
+  "revision": 16,
+  "phase": "failed",
+  "stage": "converting",
+  "reason": "UnsupportedConfiguration",
+  "cycle": {
+    "number": 1,
+    "attemptsStarted": 1,
+    "retryLimit": 0,
+    "terminal": true
+  },
+  "attempt": {
+    "vm": {
+      "createRequestedAt": "2026-11-16T13:15:37Z",
+      "invocationId": "647f9eae-480b-4bf2-ba52-99edc6e52a12",
+      "invocation": {
+        "storage": {
+          "version": 2,
+          "profile": {
+            "sizingVersion": 2,
+            "scratchClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+            "sourceDigest": "",
+            "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+            "outputMode": "Block",
+            "outputClass": "ontap-san",
+            "outputClassUid": "5bb178c3-3fdc-4228-9643-850b912661a7",
+            "bindingMode": "Immediate",
+            "scratchClass": "ontap-san",
+            "outputBytes": 21474836480,
+            "outputDeviceBytes": 0,
+            "scratchBytes": 42949672960,
+            "rawBytes": 0
+          }
+        },
+        "applianceImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8",
+        "builderImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+        "verifierImage": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:74f6fdffd800f8cd82c2d42e687de9b59a63132e9d60fc80aea61e3661b18415",
+        "payloadSHA256": "e8e0efbf9bfca38f88a193486458b83e6c8d46fd071547b6366914b344abc97f",
+        "serviceAccount": "story14-bootc-worker",
+        "storageClass": "ontap-san",
+        "scratchBytes": 42949672960,
+        "outputBytes": 21474836480,
+        "artifactBytes": 0,
+        "deadlineSeconds": 3600
+      },
+      "payloadSecret": {
+        "namespace": "bootc-volume-upload",
+        "name": "payload-d67fd6dea531d06ef566fd41b3e1366bdacd433a",
+        "uid": "554d588e-a926-404a-a965-2b07ae06299a"
+      },
+      "vmi": {
+        "namespace": "bootc-volume-upload",
+        "name": "worker-d67fd6dea531d06ef566fd41b3e1366bdacd433a",
+        "uid": "0122665a-54b5-4793-b114-19c1a8f74137"
+      },
+      "launchers": [
+        {
+          "namespace": "bootc-volume-upload",
+          "name": "virt-launcher-worker-d67fd6dea531d06ef566fd41b3e1366bdacd4ccd86",
+          "uid": "2c24cd5d-0bd3-48f1-9fbc-ad676b444a26"
+        }
+      ],
+      "verifier": {
+        "namespace": "bootc-volume-upload",
+        "name": "verifier-d67fd6dea531d06ef566fd41b3e1366bdacd433a",
+        "uid": "7f705dce-29c0-424a-b9a0-1264df41d7a6"
+      },
+      "writersStoppedAt": "2026-11-16T13:19:01Z"
+    },
+    "sequence": 1,
+    "ordinal": 1,
+    "state": "failed",
+    "startedAt": "2026-11-16T13:15:28.280431191Z",
+    "worker": {
+      "namespace": "bootc-volume-upload",
+      "name": "worker-d67fd6dea531d06ef566fd41b3e1366bdacd433a",
+      "uid": "ca836563-0f7c-4bb4-b789-80a4f493ad1f"
+    },
+    "scratch": {
+      "namespace": "bootc-volume-upload",
+      "name": "scratch-d67fd6dea531d06ef566fd41b3e1366bdacd433a",
+      "uid": "128d5718-f38b-4204-90b3-bdd0a9139e14"
+    },
+    "credentialCopy": {
+      "namespace": "bootc-volume-upload",
+      "name": "credentials-d67fd6dea531d06ef566fd41b3e1366bdacd433a",
+      "uid": "92bac2bd-f4bb-4d7f-84a5-9c8e4446b37c"
+    }
+  },
+  "failure": {
+    "category": "UnsupportedConfiguration",
+    "stage": "converting",
+    "reason": "UnsupportedConfiguration",
+    "retryClass": "user-action",
+    "observedAt": "2026-11-16T13:19:57.020597625Z"
+  },
+  "cleanup": {
+    "worker": "complete",
+    "credentials": "complete",
+    "scratch": "complete",
+    "prime": "retained",
+    "finalizer": "retained"
+  },
+  "cleanupDiagnostic": {
+    "version": 1,
+    "reason": "LibraryFinalizerRetained",
+    "resource": {
+      "namespace": "bootc-volume-upload-test",
+      "name": "story18-live2-1116-vm-conversion",
+      "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+    },
+    "observedAt": "2026-11-16T13:21:08Z"
+  },
+  "transitions": [
+    {
+      "phase": null,
+      "stage": null,
+      "reason": null,
+      "attempt": null,
+      "attempt-number": null,
+      "next-retry-at": null
+    },
+    {
+      "phase": "in-progress",
+      "stage": "provisioning",
+      "reason": "Provisioning",
+      "attempt": "ca836563-0f7c-4bb4-b789-80a4f493ad1f",
+      "attempt-number": "1",
+      "next-retry-at": null
+    },
+    {
+      "phase": "in-progress",
+      "stage": "converting",
+      "reason": "Converting",
+      "attempt": "ca836563-0f7c-4bb4-b789-80a4f493ad1f",
+      "attempt-number": "1",
+      "next-retry-at": null
+    },
+    {
+      "phase": "in-progress",
+      "stage": "verifying",
+      "reason": "Verifying",
+      "attempt": "ca836563-0f7c-4bb4-b789-80a4f493ad1f",
+      "attempt-number": "1",
+      "next-retry-at": null
+    },
+    {
+      "phase": "failed",
+      "stage": "converting",
+      "reason": "UnsupportedConfiguration",
+      "attempt": "ca836563-0f7c-4bb4-b789-80a4f493ad1f",
+      "attempt-number": "1",
+      "next-retry-at": null
+    }
+  ],
+  "originalPVCMetadata": {
+    "annotations": {
+      "bootc-volume-populator.redhat-cop.com/attempt": "ca836563-0f7c-4bb4-b789-80a4f493ad1f",
+      "bootc-volume-populator.redhat-cop.com/attempt-number": "1",
+      "bootc-volume-populator.redhat-cop.com/cleanup": "manual-intervention",
+      "bootc-volume-populator.redhat-cop.com/phase": "failed",
+      "bootc-volume-populator.redhat-cop.com/reason": "UnsupportedConfiguration",
+      "bootc-volume-populator.redhat-cop.com/retryable": "false",
+      "bootc-volume-populator.redhat-cop.com/stage": "converting",
+      "volume.beta.kubernetes.io/storage-provisioner": "csi.trident.netapp.io",
+      "volume.kubernetes.io/storage-provisioner": "csi.trident.netapp.io"
+    },
+    "creationTimestamp": "2026-11-16T13:13:47Z",
+    "finalizers": [
+      "kubernetes.io/pvc-protection",
+      "bootc-volume-populator.redhat-cop.com/populate-target-protection"
+    ],
+    "name": "story18-live2-1116-vm-conversion",
+    "namespace": "bootc-volume-upload-test",
+    "resourceVersion": "2529217696",
+    "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+  },
+  "events": [
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T13:19:57Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-vm-conversion",
+        "namespace": "bootc-volume-upload-test",
+        "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T13:19:57Z",
+      "message": "VM population: UnsupportedConfiguration; check supported storage mode, class, placement and pinned tooling; raw output capacity is planned from the source manifest inside the guest; stage=converting; attempt-number=1",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T13:19:57Z",
+        "generateName": "bootc-",
+        "name": "bootc-6g8r2",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529217704",
+        "uid": "83991e57-a6dc-4f0a-bfb6-53f2cdef9830"
+      },
+      "reason": "UnsupportedConfiguration",
+      "reportingComponent": "",
+      "reportingInstance": "",
+      "source": {
+        "component": "bootc-volume-populator"
+      },
+      "type": "Warning"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T13:20:07Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-vm-conversion",
+        "namespace": "bootc-volume-upload-test",
+        "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T13:20:07Z",
+      "message": "Cleanup observation: CleanupPending; inspect the trusted request record and cleanup-recovery documentation",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T13:20:07Z",
+        "generateName": "bootc-cleanup-",
+        "name": "bootc-cleanup-d6r7c",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529218013",
+        "uid": "31e93d8c-b389-4817-85a4-3cf873f4c47f"
+      },
+      "reason": "CleanupPending",
+      "reportingComponent": "",
+      "reportingInstance": "",
+      "source": {
+        "component": "bootc-volume-populator"
+      },
+      "type": "Warning"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T13:15:38Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-vm-conversion",
+        "namespace": "bootc-volume-upload-test",
+        "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T13:15:38Z",
+      "message": "VM population: Provisioning; preparing request resources; inspect scratch and output PVCs; stage=provisioning; attempt-number=1",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T13:15:38Z",
+        "generateName": "bootc-",
+        "name": "bootc-krdsp",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529210153",
+        "uid": "c5bb3a9b-fbfa-4f5f-893b-60508f13bce7"
+      },
+      "reason": "Provisioning",
+      "reportingComponent": "",
+      "reportingInstance": "",
+      "source": {
+        "component": "bootc-volume-populator"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T13:19:03Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-vm-conversion",
+        "namespace": "bootc-volume-upload-test",
+        "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T13:19:03Z",
+      "message": "VM population: Verifying; checking persisted worker result and output; wait for independent verification; stage=verifying; attempt-number=1",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T13:19:03Z",
+        "generateName": "bootc-",
+        "name": "bootc-nfwrl",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529216161",
+        "uid": "4139ee1c-1dd6-4040-804d-d51797e6c37f"
+      },
+      "reason": "Verifying",
+      "reportingComponent": "",
+      "reportingInstance": "",
+      "source": {
+        "component": "bootc-volume-populator"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T13:16:17Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-vm-conversion",
+        "namespace": "bootc-volume-upload-test",
+        "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T13:16:17Z",
+      "message": "VM population: Converting; worker runtime is active; live guest conversion progress is unavailable; stage=converting; attempt-number=1",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T13:16:17Z",
+        "generateName": "bootc-",
+        "name": "bootc-t5nbl",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529211355",
+        "uid": "90294f93-60be-44e2-8d51-adffaa5ae93d"
+      },
+      "reason": "Converting",
+      "reportingComponent": "",
+      "reportingInstance": "",
+      "source": {
+        "component": "bootc-volume-populator"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 8,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T13:13:47Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-vm-conversion",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529206326",
+        "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T13:20:07Z",
+      "message": "External provisioner is provisioning volume for claim \"bootc-volume-upload-test/story18-live2-1116-vm-conversion\"",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T13:13:47Z",
+        "name": "story18-live2-1116-vm-conversion.18e888c40f3a1e2a",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529218008",
+        "uid": "a580faaf-256b-41fe-8501-df820282d0ba"
+      },
+      "reason": "Provisioning",
+      "reportingComponent": "csi.trident.netapp.io_trident-controller-5df6f84f46-nxz6r_3bffb76d-4647-4c24-b922-87a47a9deffd",
+      "reportingInstance": "",
+      "source": {
+        "component": "csi.trident.netapp.io_trident-controller-5df6f84f46-nxz6r_3bffb76d-4647-4c24-b922-87a47a9deffd"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 8,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T13:13:47Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-vm-conversion",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529206326",
+        "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T13:20:07Z",
+      "message": "Assuming an external populator will provision the volume",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T13:13:47Z",
+        "name": "story18-live2-1116-vm-conversion.18e888c40f3b8a13",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529218007",
+        "uid": "b7237988-9b27-4a78-b5e7-d70239646b78"
+      },
+      "reason": "Provisioning",
+      "reportingComponent": "external-provisioner",
+      "reportingInstance": "",
+      "source": {
+        "component": "external-provisioner"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 26,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T13:13:47Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-vm-conversion",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529206326",
+        "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T13:18:47Z",
+      "message": "Waiting for a volume to be created either by the external provisioner 'csi.trident.netapp.io' or manually by the system administrator. If volume creation is delayed, please verify that the provisioner is running and correctly registered.",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T13:13:47Z",
+        "name": "story18-live2-1116-vm-conversion.18e888c40f455789",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529215594",
+        "uid": "7c233bc9-b2d3-41bc-a161-354a213a1452"
+      },
+      "reason": "ExternalProvisioning",
+      "reportingComponent": "persistentvolume-controller",
+      "reportingInstance": "",
+      "source": {
+        "component": "persistentvolume-controller"
+      },
+      "type": "Normal"
+    },
+    {
+      "apiVersion": "v1",
+      "count": 1,
+      "eventTime": null,
+      "firstTimestamp": "2026-11-16T13:19:57Z",
+      "involvedObject": {
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": "story18-live2-1116-vm-conversion",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529216153",
+        "uid": "b67ba75c-3a59-4ac7-9908-724033d50804"
+      },
+      "kind": "Event",
+      "lastTimestamp": "2026-11-16T13:19:57Z",
+      "message": "Population operation failed: UnsupportedConfiguration",
+      "metadata": {
+        "creationTimestamp": "2026-11-16T13:19:57Z",
+        "name": "story18-live2-1116-vm-conversion.18e8891a5cca33bc",
+        "namespace": "bootc-volume-upload-test",
+        "resourceVersion": "2529217706",
+        "uid": "79e99528-5f21-4dfa-a335-796eb6fac2cd"
+      },
+      "reason": "PopulateOperationFailed",
+      "reportingComponent": "bootc-volume-populator.redhat-cop.com-populator",
+      "reportingInstance": "",
+      "source": {
+        "component": "bootc-volume-populator.redhat-cop.com-populator"
+      },
+      "type": "Warning"
+    }
+  ]
+}

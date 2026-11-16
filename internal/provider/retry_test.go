@@ -60,6 +60,25 @@ func TestPreflightRetryRestartAndCorrection(t *testing.T) {
 			b, _ := json.Marshal(r)
 			t.Fatalf("attempt %d: %s", ordinal, b)
 		}
+		if r.Stage != "preflight" || r.Failure.Stage != "preflight" || r.Failure.Reason != "RegistryUnavailable" || r.Attempt.Ordinal != ordinal || r.Attempt.Worker != nil {
+			t.Fatalf("initial/retry preflight diagnostics: stage=%s failure=%+v attempt=%+v", r.Stage, r.Failure, r.Attempt)
+		}
+		projected, e := client.CoreV1().PersistentVolumeClaims(claim.Namespace).Get(ctx, claim.Name, metav1.GetOptions{})
+		if e != nil {
+			t.Fatal(e)
+		}
+		annotations := projected.Annotations
+		if annotations[state.Prefix+"stage"] != r.Stage || annotations[state.Prefix+"phase"] != r.Phase || annotations[state.Prefix+"reason"] != r.Reason || annotations[state.Prefix+"attempt-number"] != strconv.Itoa(ordinal) || annotations[state.Prefix+"attempt"] != "" || annotations[state.Prefix+"next-retry-at"] != r.Cycle.NextRetryAt || annotations[state.Prefix+"retryable"] != strconv.FormatBool(r.Cycle.NextRetryAt != "") {
+			t.Fatalf("projection differs from trusted retry state: %+v", annotations)
+		}
+		if ordinal < 4 && r.Cycle.NextRetryAt == "" {
+			t.Fatal("scheduled retry has no deadline")
+		}
+		if ordinal == 4 {
+			if _, present := annotations[state.Prefix+"next-retry-at"]; present {
+				t.Fatal("exhaustion retained stale deadline annotation")
+			}
+		}
 		deadline := r.Cycle.NextRetryAt
 		for poll := 0; poll < 3; poll++ {
 			_ = p.Populate(ctx, params)

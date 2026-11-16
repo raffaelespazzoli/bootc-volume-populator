@@ -106,6 +106,8 @@ Own the platform baseline and the minimum complete prototype proof, including ex
 
 ## Notes
 
+- Decision: 2026-11-15 — User approved Story 1.14, consolidate runtime packaging and configure external registry trust, between 1.8 and 1.9. It owns the shared controller/reset/verifier image, test-fixture relocation, complete external CA delivery to controller and guest/converter, a consolidated pinned Fedora guest OS, and the sole local/CI appliance publication workflow. Story 1.9 consumes these chart/image/trust contracts; the refactor sweep and closing suite include them. Preserve existing IDs and KubeVirt compatibility. Per-source API trust selection and embedding the builder dependency remain explicit pre-implementation design gates in 1.14; this backlog decision does not silently revise the two-field API or existing runtime contracts.
+
 - Decision: 2026-11-11 — User directed completion of Story 1.5 under its current VM/VMI design and creation of a separate integrated refactoring story. Story 1.13 is placed immediately after 1.5 and before 1.6: settle and implement the Pod-hosted appliance/Go worker identity, termination and result contract before retries and cleanup depend on it. Preserve existing IDs; TOML table order is build order. Feasibility, minimal security profile discovery and target validation belong to 1.13, not to 1.5 or a prerequisite spike. This functional replacement is not deferred to the cleanup-only sweep.
 - Decision: 2026-11-11 — Apply the initiative Notes' 2026-11-11 prospective security exception and Go-runtime scope. Story 1.13 owns the corresponding architecture/contract update before new-runtime integration; current and historical runtime contracts are not rewritten by this backlog change.
 

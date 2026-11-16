@@ -1,0 +1,5 @@
+appliance-compose stage=anonymous-input-verification
+appliance-compose stage=compose-verified-disk
+appliance-compose stage=publish
+appliance-compose stage=anonymous-output-verification
+appliance-compose stage=verified

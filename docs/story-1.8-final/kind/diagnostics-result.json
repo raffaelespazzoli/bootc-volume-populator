@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "simulated": true,
+  "cases": [
+    "preflight",
+    "forged-readiness",
+    "stale-field-removal",
+    "event-idempotency",
+    "verified-binding",
+    "credential-canaries",
+    "independent-complete-byte-readback"
+  ]
+}

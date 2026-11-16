@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "runId": "0746c03d-bf47-4137-bc93-4b7e30333d25",
+  "source": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:9ab7ff5231fce1e98ff634486ada158b2053fa8cb6f25fd922a61a82a89fd302",
+  "worker": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c",
+  "exitCode": 0,
+  "bytes": 10737418240,
+  "sha256": "ac2dd6978b9c3b683550b9b200d73ffca96258bab991bc7349214df7aa82aff0"
+}

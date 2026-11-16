@@ -1,0 +1,11 @@
+{
+  "name": "local-event-gate-correction",
+  "command": "source hack/dev-env.sh; make fmt-check vet lint generate-check build test helm-check",
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "started_at": "2026-11-16T12:39:43.724100+00:00",
+  "timeout_seconds": 1800,
+  "status": "passed",
+  "log": "docs/story-1.8-final/local-event-gate-correction.log",
+  "exit_code": 0,
+  "finished_at": "2026-11-16T12:40:17.809066+00:00"
+}

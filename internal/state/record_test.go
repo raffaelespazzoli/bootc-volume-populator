@@ -22,7 +22,13 @@ func TestReservationSurvivesSerialization(t *testing.T) {
 	if resumed.Cycle.AttemptsStarted != 1 || resumed.NextAttemptSequence != 2 {
 		t.Fatal("restart reset/charged budget")
 	}
+	if resumed.Stage != "preflight" || resumed.Reason != "Pending" {
+		t.Fatal("initial reservation mislabeled preflight")
+	}
 	resumed.Fail("InvalidSource")
+	if resumed.Failure.Stage != "preflight" {
+		t.Fatal("preflight failure lost its stage")
+	}
 	if err := resumed.Validate(); err != nil {
 		t.Fatal(err)
 	}

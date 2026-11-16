@@ -106,8 +106,8 @@ func (p *Provider) ensureVM(ctx context.Context, cm *corev1.ConfigMap, r state.R
 		r.Attempt.Worker = &id
 		r.Attempt.State = "running"
 		r.Cleanup.Worker = "pending"
-		r.Stage = "converting"
-		r.Reason = "Converting"
+		r.Stage = "provisioning"
+		r.Reason = "Provisioning"
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return vmSafe(err)
 		}
@@ -416,8 +416,11 @@ func (p *Provider) completeVM(ctx context.Context, cm *corev1.ConfigMap, r state
 	var stopped bool
 	var err error
 	cm, r, stopped, err = p.observeVM(ctx, cm, r)
-	if err != nil || !stopped {
+	if err != nil {
 		return false, err
+	}
+	if !stopped {
+		return false, p.observeActiveDiagnostic(ctx, cm, r)
 	}
 	desired := worker.Verifier(r)
 	pod, e := p.Client.CoreV1().Pods(p.Store.Namespace).Get(ctx, desired.Name, metav1.GetOptions{})
@@ -447,7 +450,7 @@ func (p *Provider) completeVM(ctx context.Context, cm *corev1.ConfigMap, r state
 		}
 	}
 	if pod.Status.Phase != corev1.PodSucceeded && pod.Status.Phase != corev1.PodFailed {
-		return false, nil
+		return false, p.project(ctx, r)
 	}
 	var result protocol.VMResult
 	valid := false
@@ -462,6 +465,7 @@ func (p *Provider) completeVM(ctx context.Context, cm *corev1.ConfigMap, r state
 	if !valid || exit != 0 || result.Outcome != "succeeded" || result.ConverterExitCode != 0 || !result.SizeMatches(r.VMExpectation()) || pod.Status.Phase != corev1.PodSucceeded {
 		reason := "ResultInvalid"
 		if valid && result.Outcome == "failed" {
+			r.Stage = result.Stage
 			reason = result.Category
 			if reason == "InternalError" {
 				reason = "StateRecoveryRequired"
@@ -471,6 +475,9 @@ func (p *Provider) completeVM(ctx context.Context, cm *corev1.ConfigMap, r state
 			r.Attempt.VM.CapacityResult = &result
 		}
 		r.FailAt(reason, p.now())
+		if valid && result.Outcome == "failed" {
+			r.Failure.Category = result.Category
+		}
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return false, vmSafe(err)
 		}

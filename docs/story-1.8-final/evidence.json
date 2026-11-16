@@ -1,0 +1,458 @@
+{
+  "recorded_at": "2026-11-16T13:25:09.437281+00:00",
+  "baseline_revision": "78860eb4164fb470d3fe472f2112f5de098c0903",
+  "head": "78860eb4164fb470d3fe472f2112f5de098c0903",
+  "status": "passed",
+  "commands": [
+    {
+      "name": "local-reviewed",
+      "command": "source hack/dev-env.sh; make fmt-check vet lint generate-check build test helm-check",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T11:18:15.086967+00:00",
+      "timeout_seconds": 1800,
+      "status": "passed",
+      "log": "docs/story-1.8-final/local-reviewed.log",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T11:18:53.239961+00:00"
+    },
+    {
+      "name": "fixture-images-reviewed",
+      "command": "export BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture; source hack/dev-env.sh; ./hack/kind/build-images.sh",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T11:19:00.449426+00:00",
+      "timeout_seconds": 900,
+      "status": "passed",
+      "log": "docs/story-1.8-final/fixture-images-reviewed.log",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T11:19:05.974345+00:00"
+    },
+    {
+      "name": "candidate-publication",
+      "command": "source hack/dev-env.sh; python3 hack/worker-appliance/build-go.py --evidence /tmp/story18-reviewed-build-1116",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T11:19:18.910927+00:00",
+      "timeout_seconds": 18000,
+      "status": "failed",
+      "log": "docs/story-1.8-final/candidate-publication.log",
+      "exit_code": 1,
+      "finished_at": "2026-11-16T11:20:47.387364+00:00",
+      "notes": "Bootstrap console UTF-8 decoding failure; retained as failed. Fixed narrowly and superseded by a fresh bootstrap."
+    },
+    {
+      "name": "kind-reviewed",
+      "command": "export BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture BOOTC_FIXTURE_WAIT_SECONDS=600 BOOTC_CREDENTIAL_TIMEOUT_SECONDS=600 BOOTC_RETRY_WAIT_SECONDS=1800; source hack/dev-env.sh; make test-api test-integration test-credentials test-retries test-cleanup helm-test test-diagnostics",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T11:19:24.229790+00:00",
+      "timeout_seconds": 14400,
+      "status": "failed",
+      "log": "docs/story-1.8-final/kind-reviewed.log",
+      "exit_code": 2,
+      "finished_at": "2026-11-16T12:37:45.671794+00:00"
+    },
+    {
+      "name": "local-bootstrap-fix",
+      "command": "source hack/dev-env.sh; make fmt-check vet lint generate-check build test helm-check",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T11:23:31.988436+00:00",
+      "timeout_seconds": 1800,
+      "status": "passed",
+      "log": "docs/story-1.8-final/local-bootstrap-fix.log",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T11:24:05.368788+00:00"
+    },
+    {
+      "name": "candidate-publication-utf8",
+      "command": "source hack/dev-env.sh; python3 hack/worker-appliance/build-go.py --evidence /tmp/story18-reviewed-build-1116b",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T11:24:19.454711+00:00",
+      "timeout_seconds": 18000,
+      "status": "failed",
+      "log": "docs/story-1.8-final/candidate-publication-utf8.log",
+      "exit_code": 1,
+      "finished_at": "2026-11-16T11:44:30.417754+00:00",
+      "notes": "Bootstrap passed. Intentionally interrupted only the slow host exporter; partial bytes never accepted or published. Superseded by candidate-cluster-publication using unchanged original source/binary provenance and exact bootstrap identities."
+    },
+    {
+      "name": "candidate-cluster-publication",
+      "command": "source hack/dev-env.sh; python3 /tmp/story18-resume-publication.py",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T11:45:22.734604+00:00",
+      "timeout_seconds": 14400,
+      "status": "passed",
+      "log": "docs/story-1.8-final/candidate-cluster-publication.log",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T11:59:08.092067+00:00"
+    },
+    {
+      "name": "target-reviewed",
+      "command": "source hack/dev-env.sh; export BOOTC_STORY18_VALUES=/tmp/story18-target-preparation/appliance-values.json BOOTC_STORY18_VM_VALUES=/tmp/story18-target-preparation/vm-values.json BOOTC_STORY18_PREFIX=story18-live-1116 BOOTC_STORY18_EVIDENCE=/tmp/story18-live-1116; make test-story18",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T12:00:04.520934+00:00",
+      "timeout_seconds": 21600,
+      "status": "failed",
+      "log": "docs/story-1.8-final/target-reviewed.log",
+      "exit_code": 2,
+      "finished_at": "2026-11-16T12:10:20.979367+00:00"
+    },
+    {
+      "name": "target-harness-corrected",
+      "command": "source hack/dev-env.sh; export BOOTC_STORY18_VALUES=/tmp/story18-target-preparation/appliance-values.json BOOTC_STORY18_VM_VALUES=/tmp/story18-target-preparation/vm-values.json BOOTC_STORY18_PREFIX=story18-live2-1116 BOOTC_STORY18_EVIDENCE=/tmp/story18-live2-1116; make test-story18",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T12:15:13.973264+00:00",
+      "timeout_seconds": 28800,
+      "status": "passed",
+      "log": "docs/story-1.8-final/target-harness-corrected.log",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T13:23:25.115923+00:00"
+    },
+    {
+      "name": "local-harness-correction",
+      "command": "source hack/dev-env.sh; make fmt-check vet lint generate-check build test helm-check",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T12:15:18.142584+00:00",
+      "timeout_seconds": 1800,
+      "status": "passed",
+      "log": "docs/story-1.8-final/local-harness-correction.log",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T12:15:55.185776+00:00"
+    },
+    {
+      "name": "local-event-gate-correction",
+      "command": "source hack/dev-env.sh; make fmt-check vet lint generate-check build test helm-check",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T12:39:43.724100+00:00",
+      "timeout_seconds": 1800,
+      "status": "passed",
+      "log": "docs/story-1.8-final/local-event-gate-correction.log",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T12:40:17.809066+00:00"
+    },
+    {
+      "name": "kind-diagnostics-corrected",
+      "command": "export BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture BOOTC_FIXTURE_WAIT_SECONDS=600; source hack/dev-env.sh; make test-diagnostics",
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "started_at": "2026-11-16T12:39:44.755935+00:00",
+      "timeout_seconds": 3600,
+      "status": "passed",
+      "log": "docs/story-1.8-final/kind-diagnostics-corrected.log",
+      "exit_code": 0,
+      "finished_at": "2026-11-16T12:45:06.012076+00:00"
+    }
+  ],
+  "final_gates": {
+    "local": "local-event-gate-correction.json",
+    "kind_existing": "kind-reviewed.json: test-api, test-integration, test-credentials, test-retries, test-cleanup and helm-test all passed before test-diagnostics failed on test event selection",
+    "kind_diagnostics": "kind-diagnostics-corrected.json: affected suite rerun after test-only correction, exit 0",
+    "target": "target-harness-corrected.json"
+  },
+  "review": {
+    "mode": "thorough",
+    "lenses": [
+      "blind-hunter",
+      "edge-case-hunter",
+      "verification-gap",
+      "intent-alignment"
+    ],
+    "dispositions": "Per-finding verdicts and evidence in story plan; accepted patches complete; none deferred"
+  },
+  "publication": {
+    "lineage": "publication/lineage.json",
+    "sourceFingerprintMatches": true,
+    "credentialCleanup": [
+      "publication/cluster-package/auth-cleanup.json",
+      "publication/cluster-composition/auth-cleanup.json"
+    ]
+  },
+  "resolved_failed_runs": [
+    {
+      "record": "candidate-publication.json",
+      "resolution": "Console diagnostic UTF-8 boundary handling fixed; fresh bootstrap passed."
+    },
+    {
+      "record": "candidate-publication-utf8.json",
+      "resolution": "Slow host exporter interrupted with partial bytes retained/unaccepted. Existing cluster publication resumed from same accepted bootstrap; full anonymous raw/outer verification passed."
+    },
+    {
+      "record": "target-reviewed.json",
+      "resolution": "Invalid builder-image injection was correctly rejected at preflight. Test-only repository-scoped invalid credentials injection validated, then fresh full target matrix run."
+    },
+    {
+      "record": "kind-reviewed.json",
+      "resolution": "New diagnostic test counted legitimate cleanup transition and raced repair-event creation. Test-only correction preserves strict duplicate population event rejection; affected full diagnostics suite passed."
+    }
+  ],
+  "limitations": [
+    "Kind conversion and complete-byte disk canary proof are simulated.",
+    "Target verifies representative negative diagnostics for both runtime paths; partial target disks are not scanned for the new canary. Prior target evidence does not prove its absence.",
+    "Observed platform startup states are projected; live guest substage progress is unavailable. Guest failure stage is obtained from independently verified persisted outcomes.",
+    "Events remain best-effort, without durable outbox.",
+    "Original heavily retained fixture exceeded baseline timeout; passing dedicated fixture does not establish backlog throughput."
+  ],
+  "commit_policy": "No commits or pushes; unrelated staged Story 1.14 planning changes preserved.",
+  "artifacts": [
+    {
+      "path": "docs/story-1.8-final/candidate-cluster-publication.json",
+      "sha256": "5ec2127cc32ad573127fa3a6549df0a82c4dbee4e627c564b9c2b148ee2fc6ae"
+    },
+    {
+      "path": "docs/story-1.8-final/candidate-cluster-publication.log",
+      "sha256": "0cf8cd896c7f562f9f7b28bd2fc16d75efe76123ec4bdd3a611f0168aa74ad21"
+    },
+    {
+      "path": "docs/story-1.8-final/candidate-publication-utf8.json",
+      "sha256": "1bf00e1719f2ccc580e365a379ce2e61ebea7aea3741a526eb18a78569919331"
+    },
+    {
+      "path": "docs/story-1.8-final/candidate-publication-utf8.log",
+      "sha256": "73a7dbdab63f5c918dd692ab0a5c18ab10a6e8b4c53be676014fdc9e28eb166b"
+    },
+    {
+      "path": "docs/story-1.8-final/candidate-publication.json",
+      "sha256": "5460402ba1a1f2b23d09764a7a67c4bfc7b4b4473c5a82b102747745961adab7"
+    },
+    {
+      "path": "docs/story-1.8-final/candidate-publication.log",
+      "sha256": "00f80592359e73ffae58e2e2d934d8b20b9c6b8d3eec9e74fe860b9192eaec3c"
+    },
+    {
+      "path": "docs/story-1.8-final/final-audit.json",
+      "sha256": "13a39c27e1882843ff4d6960848fb1ba9c871c9b7fe476f6460b8ab047534f70"
+    },
+    {
+      "path": "docs/story-1.8-final/fixture-images-reviewed.json",
+      "sha256": "56043100a5b40ed92357c37f4f4622ef622ef598d16d787aedf8182320929cac"
+    },
+    {
+      "path": "docs/story-1.8-final/fixture-images-reviewed.log",
+      "sha256": "2ef21799ba341ff2d650f544febd7b888c2299d344078b7d829e8afeb1400b5f"
+    },
+    {
+      "path": "docs/story-1.8-final/kind/cleanup-result.json",
+      "sha256": "e7d105378770276d45afcf899e0d0208b0e0abaaf1a536b2d1cc1fa1f7a95954"
+    },
+    {
+      "path": "docs/story-1.8-final/kind/diagnostics-independent-complete-byte-readback.json",
+      "sha256": "5ab1913248b38badeddacf1b15c05e8f390b9ebfa2727afd5db1f15cfd7ff0c2"
+    },
+    {
+      "path": "docs/story-1.8-final/kind/diagnostics-restoration.json",
+      "sha256": "4372eea33c7b21e4a69eb38e3c6a96a285eb4d43132b8091b325d1e116d2dc4d"
+    },
+    {
+      "path": "docs/story-1.8-final/kind/diagnostics-result.json",
+      "sha256": "0ea90750c2f62dfa20192c50b2483c3d04ac7ba6c1a2a2bef06d16de615d7e5b"
+    },
+    {
+      "path": "docs/story-1.8-final/kind-diagnostic-first-attempt/provider-events.json",
+      "sha256": "da876c0256e165ef9f80a637932f50c7786b47dd6c08029d47a265af349e5add"
+    },
+    {
+      "path": "docs/story-1.8-final/kind-diagnostic-first-attempt/restoration.json",
+      "sha256": "65e05596aa0251ca7cb66ccf016815eb8265c81293702dacac51250e91953c8f"
+    },
+    {
+      "path": "docs/story-1.8-final/kind-diagnostic-first-attempt/result.json",
+      "sha256": "24edb3707254a51001918b9fea8c1410f3a2f158e722e0c3a3eb76777bbb0e5d"
+    },
+    {
+      "path": "docs/story-1.8-final/kind-diagnostics-corrected.json",
+      "sha256": "45ca2dc4d0a7c1a0f8472a948432ca09569cd1c96f2bee446ca00f9834791fce"
+    },
+    {
+      "path": "docs/story-1.8-final/kind-diagnostics-corrected.log",
+      "sha256": "70a535f1756d9436ee2ee82fd3015e2c3213568604841012a64bdf783020d340"
+    },
+    {
+      "path": "docs/story-1.8-final/kind-reviewed.json",
+      "sha256": "5981f59906487a6d43259a3d473b8a1d90a7e18694e6d99d6cd490164696a056"
+    },
+    {
+      "path": "docs/story-1.8-final/kind-reviewed.log",
+      "sha256": "ba3268f7eadd4d1082d6f3eb4b1e1fd6b71626b9afec55bc29736d50b30cf0b9"
+    },
+    {
+      "path": "docs/story-1.8-final/local-bootstrap-fix.json",
+      "sha256": "b9f0792c64aac2386a24c499075b36de32ae9d8e7d530477de8077647e69e718"
+    },
+    {
+      "path": "docs/story-1.8-final/local-bootstrap-fix.log",
+      "sha256": "b34b2ae820b162ec63b95a9c84986460e9f78abcc1ec724c48a1fcdbc1b9379e"
+    },
+    {
+      "path": "docs/story-1.8-final/local-event-gate-correction.json",
+      "sha256": "04de4f964295a29fc5dbece9006f3041f0b409f675fee7d9185d9deb2241bb38"
+    },
+    {
+      "path": "docs/story-1.8-final/local-event-gate-correction.log",
+      "sha256": "b03184cacceb8cc063ab37238a45374877e20d0b08cb6ef5e3f9f9c0afe3cabc"
+    },
+    {
+      "path": "docs/story-1.8-final/local-harness-correction.json",
+      "sha256": "2af2baf7b2095fc03f13753830c74cf1b03fb0f54b4eee5f45027b97dcce98b8"
+    },
+    {
+      "path": "docs/story-1.8-final/local-harness-correction.log",
+      "sha256": "e9246cb46f8fdb731148ad343c0e77b00f71cf33416a3b18d3766d240c8a38cd"
+    },
+    {
+      "path": "docs/story-1.8-final/local-reviewed.json",
+      "sha256": "bc39f62e27bf0f23d6129d099c9f69af119570d21c4689f5b133113c3c1f0975"
+    },
+    {
+      "path": "docs/story-1.8-final/local-reviewed.log",
+      "sha256": "cab14e526c21d91a6cf6fbe22a6656809dc934d37c6f9b8a946c9680fd87b802"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/binary-sha256.json",
+      "sha256": "9e8f03bd88d20e203217deb95724f561528cb31d447041217e11a376c81ee218"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/bootstrap/inputs.json",
+      "sha256": "167ff6fe7fd1d498e197b62b359e860ff3a76ab97f6b82d646e2d2fa120f74fc"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/bootstrap/inventory.json",
+      "sha256": "3523fac151fdba72a1f34f1f0b90565cf6697b7a9a26a04c656d584847d9f397"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/bootstrap/result.json",
+      "sha256": "40a495e7cacd478ae7f5c8c9602918547889fcf070ae84ab66f49b64fd481be1"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/cluster-composition/auth-cleanup.json",
+      "sha256": "2664ed7faaa9b991a3c7ef3375a486dd09882dcb9dc3082af353bd7e4e2aa64c"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/cluster-composition/lineage.json",
+      "sha256": "6a870a52659bc6ee0eb37c29bdfaa0659b91938136cf2bb68879255c38f4aa76"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/cluster-composition/stages.log",
+      "sha256": "1a24441a599dcb64f7d010e13160dc522ca07280850a76db86da4e92c2bd2f6c"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/cluster-final-commands.json",
+      "sha256": "5ae833521cd9d560db605ffe1db15ee16abff19430146533ba301350fc4ff25b"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/cluster-package/auth-cleanup.json",
+      "sha256": "473d14e74fbca8e6fab6146d49c1e4a95eb5de1394ecf3a2ec5e24098ed85e4f"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/cluster-package/published.json",
+      "sha256": "40eb07bbe406d46817d29c98aff34b62de121a0f7063e33ea756eb395306902d"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/cluster-package/verification-pending.json",
+      "sha256": "b6344c665fcaf7ed166f3e69c2912da0d3f8378f7cec56da05cb5accd52c92a5"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/cluster-resume-commands.json",
+      "sha256": "5df274d59008bf89a8f5a530fc26c4e14c48b231f97703b2224d055288acaa31"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/commands.json",
+      "sha256": "e2b792d0a2f9340f84b668da1935b33774b57ac1c46a9ed3b026744a48fee956"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/compilation-target.json",
+      "sha256": "5e6cb7f86dba07e686edf6e3b687145e22e26130a39e36a14d3e265c1a8397dc"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/guest-digest.txt",
+      "sha256": "a46a147875e6451b6ea22b10140088a3d066c6c3c436e38c28d9e008de96a92c"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/initial-source-sha256.txt",
+      "sha256": "1257a536589f8cabd16e674b39ab2e6074afdca3eaf32260b0baca293a6a8c0b"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/lineage.json",
+      "sha256": "f7feb824db1cd5dbfb9abd047b82089311b0bf07783e7f9982eb91b63153f7d7"
+    },
+    {
+      "path": "docs/story-1.8-final/publication/recorded-resume.py",
+      "sha256": "61c314c8266c7be9c74b9ec950d799c327fea80f655ddd48b0966858b1befb8b"
+    },
+    {
+      "path": "docs/story-1.8-final/target/appliance-capacity.json",
+      "sha256": "3756425706a3eedc1ab3b5bdc3dc076ef405626ff72af702f9b44b95a92949c7"
+    },
+    {
+      "path": "docs/story-1.8-final/target/appliance-conversion.json",
+      "sha256": "17226f954769b3d8b6fa60d6984d1b2cc3cd496da4e2b805a87d0ddc82a1973f"
+    },
+    {
+      "path": "docs/story-1.8-final/target/appliance-preflight.json",
+      "sha256": "71306f541f3b31ed70d2a25c246e61d9243fed35251538f30f4a1bf8e301c9dc"
+    },
+    {
+      "path": "docs/story-1.8-final/target/appliance-pulling.json",
+      "sha256": "ca170bb4b53d871188cf30641319ad8335d42484cbc4baa251ccc5b31fe8b366"
+    },
+    {
+      "path": "docs/story-1.8-final/target/commands.json",
+      "sha256": "39e0668da00923dad0b73f27797c5bfb358449519254aa8230c4385996ebf688"
+    },
+    {
+      "path": "docs/story-1.8-final/target/original-release.json",
+      "sha256": "21bb653a96da8df3f106b5f4e9850692481124cd7b47d156cd5ac3ef6885f06b"
+    },
+    {
+      "path": "docs/story-1.8-final/target/protected-secret-inventory.json",
+      "sha256": "3f4544862037180cfc09a5e6c8649b0c50f687e22b947923eff775957a326926"
+    },
+    {
+      "path": "docs/story-1.8-final/target/restoration.json",
+      "sha256": "f61a606d1c4784e912d9604afb614e642cc5083a941c3d70d6b48b857dfcee81"
+    },
+    {
+      "path": "docs/story-1.8-final/target/result.json",
+      "sha256": "08ae0ba7d2ce8a10f364e11a90bc0741d07b2dbe2b9883cfd1e42f30ed21496d"
+    },
+    {
+      "path": "docs/story-1.8-final/target/vm-capacity.json",
+      "sha256": "8a8d9f707d8ed17603d2918d55acf48083a618e9226906fa673bfb536a40d0a4"
+    },
+    {
+      "path": "docs/story-1.8-final/target/vm-conversion.json",
+      "sha256": "ed4e7c6374a10644230f3df3d3bc364764ffc1d44d237a612f1b60dac2e589ae"
+    },
+    {
+      "path": "docs/story-1.8-final/target/vm-preflight.json",
+      "sha256": "c412cc02a8facf906f1d2fd4040e2b05094ce99d0e04d5a7cf493fd100740b29"
+    },
+    {
+      "path": "docs/story-1.8-final/target/vm-pulling.json",
+      "sha256": "1a323b9d8ef149fee993eff4d10eb6b13545515f266aa5b7f34a05d3c07922c7"
+    },
+    {
+      "path": "docs/story-1.8-final/target-first-attempt/original-release.json",
+      "sha256": "6f44b91409a67b109765af9f0e5d9c2069f3399bf0b8e674d16884b9d7aca2d0"
+    },
+    {
+      "path": "docs/story-1.8-final/target-first-attempt/restoration.json",
+      "sha256": "43e64917c6e51ab2e8d21f386b915bcf85b2a2dc73fa599f5a239fda3b0b78f4"
+    },
+    {
+      "path": "docs/story-1.8-final/target-first-attempt/result.json",
+      "sha256": "d4430c3349b8606232f98484023e72d098a65d0e4664d56edf3812a0212cc337"
+    },
+    {
+      "path": "docs/story-1.8-final/target-harness-corrected.json",
+      "sha256": "b8309a759a8245b03cd259b66d8a01e4229260fd43243b99d8b11083f010d4c1"
+    },
+    {
+      "path": "docs/story-1.8-final/target-harness-corrected.log",
+      "sha256": "cba69f629f4cdbf0a0d32e38a4950ad89a1fa33e6144f789b944d567a4de58ee"
+    },
+    {
+      "path": "docs/story-1.8-final/target-reviewed.json",
+      "sha256": "bd91dd52df68c65189d9406bbb300d9be08a63f2a3862a938683cb7d60ff7e81"
+    },
+    {
+      "path": "docs/story-1.8-final/target-reviewed.log",
+      "sha256": "bf201371e24e781130c8a3a0a85a62777f34e061f113aea25cc4abe2920557e7"
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+{
+  "recorded_at": "2026-11-16T11:03:07.744522+00:00",
+  "baseline_revision": "78860eb4164fb470d3fe472f2112f5de098c0903",
+  "scope": "Implementation agent targeted checks, not final acceptance",
+  "commands": [
+    {
+      "order": 1,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; go test ./internal/provider ./internal/state > /tmp/story18-unit.log 2>&1",
+      "exit_code": 1,
+      "result": "sandbox persistent-cache write denied; repeated with approved escalation"
+    },
+    {
+      "order": 2,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; go test ./internal/provider ./internal/state > /tmp/story18-unit.log 2>&1",
+      "exit_code": 1,
+      "result": "cleanup fault-injection regression exposed diagnostics in cessation path; fixed before next pass"
+    },
+    {
+      "order": 3,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; go test ./internal/provider ./internal/state > /tmp/story18-unit2.log 2>&1",
+      "exit_code": 0,
+      "result": "provider/state passed"
+    },
+    {
+      "order": 4,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; go test ./internal/provider ./internal/state > /tmp/story18-unit3.log 2>&1",
+      "exit_code": 1,
+      "result": "new test supplied optional field to closed VM/appliance schema; valid-result fixtures corrected, protocol unchanged"
+    },
+    {
+      "order": 5,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; go test ./internal/provider ./internal/state > /tmp/story18-unit4.log 2>&1",
+      "exit_code": 0,
+      "result": "expanded guest-stage tests passed"
+    },
+    {
+      "order": 6,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; go test ./internal/provider ./internal/state > /tmp/story18-unit5.log 2>&1",
+      "exit_code": 0,
+      "result": "latest targeted tests passed; log retained"
+    },
+    {
+      "order": 7,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m unittest discover -s test/prototype/story18 -p 'test_*.py'",
+      "exit_code": 0,
+      "result": "eight case-profile combinations checked"
+    },
+    {
+      "order": 8,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m py_compile test/integration/diagnostics.py test/prototype/story18/diagnostics.py",
+      "exit_code": 0,
+      "result": "syntax validation"
+    },
+    {
+      "order": 9,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "bash -n test/integration/diagnostics.sh",
+      "exit_code": 0,
+      "result": "syntax validation"
+    },
+    {
+      "order": 10,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; ./hack/tools.sh goimports -w internal/provider/diagnostics.go internal/provider/diagnostics_test.go; make fmt-check > /tmp/story18-format.log 2>&1",
+      "exit_code": 0,
+      "result": "repository format checks passed"
+    },
+    {
+      "order": 11,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "whitespace checks passed"
+    },
+    {
+      "order": 12,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m unittest discover -s test/prototype -p 'test_diagnostic_stages.py'",
+      "exit_code": 0,
+      "result": "guest stage handoff tests passed"
+    },
+    {
+      "order": 13,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; go test ./internal/provider ./internal/state ./internal/appliance ./internal/worker > /tmp/story18-producers.log 2>&1",
+      "exit_code": 0,
+      "result": "producer and consumer tests passed; producer-tests.log"
+    },
+    {
+      "order": 14,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; make test-prototype > /tmp/story18-prototype.log 2>&1",
+      "exit_code": 0,
+      "result": "complete prototype harness and new setup tests passed; prototype-tests.log"
+    },
+    {
+      "order": 15,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; gofmt -w internal/appliance/diagnostics_test.go; go test ./internal/appliance > /tmp/story18-appliance-restored.log 2>&1",
+      "exit_code": 0,
+      "result": "Restored original TestDiagnosticsBoundedAndFiltered unchanged alongside new TestGuestOutcomeStages; appliance tests passed (6.378s)."
+    },
+    {
+      "order": 16,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; gofmt -w internal/provider/diagnostics_test.go internal/provider/retry_test.go; go test ./internal/provider ./internal/state > /tmp/story18-wait-retry-tests.log 2>&1",
+      "exit_code": 0,
+      "result": "Complete/observer scheduling and image-pull waits preserve exact worker identity, attempt ordinal/sequence and retry budget without failure across repeated polls; stale worker rejected. Initial and retry preflight stages plus trusted retry attempt/deadline projection asserted. Log: wait-retry-tests.log."
+    },
+    {
+      "order": 17,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m unittest discover -s test/prototype -p 'test_diagnostic_harnesses.py'",
+      "exit_code": 1,
+      "result": "Initial import failure after making kind harness importable; corrected SYSTEM default binding."
+    },
+    {
+      "order": 18,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m unittest discover -s test/prototype -p 'test_diagnostic_harnesses.py'",
+      "exit_code": 0,
+      "result": "Six focused restoration, primary-failure preservation, metadata/status capture and projection tests passed; latest log review-harness.log."
+    },
+    {
+      "order": 19,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m unittest discover -s test/prototype -p 'test_vm_v2_payload.py'",
+      "exit_code": 0,
+      "result": "Nine payload tests passed, including supervisor.main persisted failed stage slots; review-vm-payload.log."
+    },
+    {
+      "order": 20,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; go test ./internal/provider -run 'Test(PodDiagnostic|Diagnostic|FixtureHostile|GuestFailureDiagnostic|ActiveDiagnostic|ObservedWaits|StageAndDeadline)'",
+      "exit_code": 0,
+      "result": "Focused provider diagnostics passed including three runtimes x both observer paths; review-provider.log."
+    },
+    {
+      "order": 21,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "source hack/dev-env.sh; go test ./internal/appliance -run 'Test(PublicationFailureCannotAuthorizeGuestPoweroff|CommittedResultClassifiesConversionOutcome|FailedStagesPersistInResultSlot)'",
+      "exit_code": 0,
+      "result": "Focused publication tests passed; review-appliance.log."
+    },
+    {
+      "order": 22,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m unittest discover -s test/prototype/story18 -p 'test_*.py'",
+      "exit_code": 0,
+      "result": "Target case profile setup test passed; review-setup.log."
+    },
+    {
+      "order": 23,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m py_compile test/diagnostic_helpers.py test/integration/diagnostics.py test/prototype/story18/diagnostics.py test/prototype/test_diagnostic_harnesses.py test/prototype/test_vm_v2_payload.py",
+      "exit_code": 0,
+      "result": "Edited Python files compile."
+    },
+    {
+      "order": 24,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Whitespace clean."
+    },
+    {
+      "order": 25,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m unittest discover -s test/prototype -p 'test_vm_review.py' > /tmp/story18-utf8-regression.log 2>&1",
+      "exit_code": 0,
+      "result": "12 focused VM harness regressions passed, including real subprocess malformed/truncated console UTF-8 replacement and strict API/other-log decoding; utf8-regression.log."
+    },
+    {
+      "order": 26,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m unittest discover -s test/prototype/story18 -p 'test_*.py' > /tmp/story18-scoped-pull-injection.log 2>&1",
+      "exit_code": 0,
+      "result": "Three target setup tests passed; includes offline Skopeo credential lookup preserving source/registry selection and changing only exact builder-repository selection."
+    },
+    {
+      "order": 27,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 /tmp/story18-probe-builder-auth.py",
+      "exit_code": 0,
+      "result": "Public measured builder registry probe: anonymous manifest read exit 0; repository-scoped invalid credentials rejected exit 1. Probe asserted both outcomes; no raw stderr/auth/body persisted."
+    },
+    {
+      "order": 28,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m unittest discover -s test/prototype -p 'test_diagnostic_harnesses.py' > /tmp/story18-scoped-pull-harness-regression.log 2>&1",
+      "exit_code": 0,
+      "result": "Six focused diagnostic harness/restoration/capture regression tests passed."
+    },
+    {
+      "order": 29,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m py_compile test/prototype/story18/diagnostics.py test/prototype/story18/test_diagnostics.py",
+      "exit_code": 0,
+      "result": "Edited harness and setup tests compile."
+    },
+    {
+      "order": 30,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "Whitespace clean."
+    },
+    {
+      "order": 31,
+      "cwd": "/home/rspazzol/git/bootc-volume-populator",
+      "command": "python3 -m unittest discover -s test/prototype -p 'test_diagnostic_harnesses.py' > /tmp/story18-kind-event-regression.log 2>&1",
+      "exit_code": 0,
+      "result": "Eight focused harness tests passed, including delayed repair event, independent cleanup transitions, unordered API event lists and rejection of extra/count-increment population events."
+    }
+  ],
+  "outstanding": [
+    "Independent review and final complete local/cluster suites",
+    "Rebuild/publish/deploy candidate and run new kind/etl7 diagnostic harnesses",
+    "Target negative cases scan diagnostic surfaces but do not independently scan partial disk bytes; full persisted bytes verified by separate kind fixture reader; target disk-leakage coverage remains to assess"
+  ],
+  "commit_policy": "No commits or pushes; HEAD unchanged",
+  "artifact_requirement": "Guest stage emission changes VM payload hash and packaged appliance runtime bytes. Final target suite requires fresh reviewed build-go.py publication with source_hash lineage and matching pinned controller/verifier/worker runtime artifacts; no publication done by implementation agent.",
+  "review_fixes": "Closed stage and UTC retry deadline event text; original Helm rollback and strict chart/value equality; full target metadata and trusted attempt/deadline assertions; capture-before-restoration with primary failure preservation and Pod/VM/VMI status, Secret metadata only; all runtime waiting coverage; actual failed-stage result-slot serialization/decoding.",
+  "observed_bootstrap_tooling_fix": "Run.command now uses UTF-8 replacement only for logs explicitly selecting guest-console-log; structured API and other commands remain strict. Observed failed publication evidence /tmp/story18-reviewed-build-1116/bootstrap.log preserved. No publication started by this agent.",
+  "pulling_injection_correction": {
+    "observed_failure": "First target attempt failed UnsupportedConfiguration at preflight because harness replaced the exact measured builder pin. Original failure/restoration evidence preserved by parent.",
+    "fix": "Preserve builder pin and create a separate pulling-only explicit Secret with valid original registry/source entries and well-formed invalid credentials at the exact builder repository. Exact-name RBAC covers both fresh test Secrets. No product admission/runtime changes.",
+    "source_audit": [
+      "internal/storage/profile.go Select/SelectAppliance require exact MeasuredBuilder; storage-v2 accepts positive aligned 1Gi and does not allowlist source digests",
+      "internal/provider/credentials.go uses registry-level credentials.Parse for preflight",
+      "internal/appliance/guest.go and VM convert.py mount the full selected Docker config for Podman",
+      "Installed containers-auth.json man page specifies most-specific repository-first auth lookup",
+      "Dockerfile final stage FROM scratch contains controller and trust roots, not a bootc OS; valid OCI source reaches guest planning under arbitrary-source resolver"
+    ],
+    "limitations": "Local Skopeo registry probe establishes public-builder credential rejection, not target Podman/guest acceptance. Fresh full target run still required. No target disk-canary proof. No cluster or active kind changes made."
+  },
+  "kind_event_gate_correction": "Observed live event list contained initial + forged-phase-repair CredentialUnavailable events and legitimate CleanupRequired, not provider spam. Gate now excludes cleanup reasons, waits for expected initial and repair population notifications, and compares sorted UID/count snapshots; duplicate population events remain failures. No product/cluster changes."
+}

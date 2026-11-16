@@ -30,6 +30,7 @@ test: test-prototype
 	go test -race -count=1 ./...
 test-prototype:
 	./test/prototype/converter-harness.sh
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test/prototype/story18 -p 'test_*.py'
 test-api:
 	./test/integration/api.sh
 test-integration:
@@ -66,3 +67,9 @@ test-cleanup:
 	./test/integration/cleanup.sh
 test-story17:
 	python3 test/prototype/story17/cleanup.py --values "$${BOOTC_STORY17_VALUES:?}" --vm-values "$${BOOTC_STORY17_VM_VALUES:?}" --prefix "$${BOOTC_STORY17_PREFIX:?}" --evidence "$${BOOTC_STORY17_EVIDENCE:?}"
+
+.PHONY: test-diagnostics test-story18
+test-diagnostics:
+	./test/integration/diagnostics.sh
+test-story18:
+	python3 test/prototype/story18/diagnostics.py --values "$${BOOTC_STORY18_VALUES:?}" --vm-values "$${BOOTC_STORY18_VM_VALUES:?}" --prefix "$${BOOTC_STORY18_PREFIX:?}" --evidence "$${BOOTC_STORY18_EVIDENCE:?}"

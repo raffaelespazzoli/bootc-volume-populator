@@ -1,0 +1,26 @@
+{
+  "passed": false,
+  "reason": "Pulling failure injection rejected by measured builder storage admission before guest creation",
+  "cases": [
+    {
+      "case": "appliance-preflight",
+      "phase": "failed",
+      "stage": "preflight",
+      "reason": "UnsupportedConfiguration",
+      "requestUID": "4ff63090-0316-442d-ab42-4c188e7d29c6",
+      "attemptOrdinal": 1,
+      "workerCreated": false
+    },
+    {
+      "case": "appliance-pulling",
+      "phase": "failed",
+      "stage": "preflight",
+      "reason": "UnsupportedConfiguration",
+      "requestUID": "379daa39-0fda-4c28-90f9-c2d00c53286c",
+      "attemptOrdinal": 1,
+      "workerCreated": false
+    }
+  ],
+  "restoration": "restoration.json",
+  "next": "Correct harness injection, preserve product admission, rerun all target cases with fresh prefix"
+}

@@ -47,6 +47,13 @@ def failure_category(category):
 def stage(name):
     if name not in {"planning", "capacity-rejected", "build-started", "devices", "scratch-layout", "scratch-filesystem", "credentials", "source-pull", "builder-pull", "build", "artifact-verify", "output-write"}:
         raise ValueError("unknown diagnostic stage")
+    # Internal bounded stage handoff to the supervisor; no logs or subprocess
+    # output participate in result classification. A missing file is conservative.
+    outcome_stage = 'pulling' if name in {'source-pull', 'builder-pull'} else 'verifying' if name in {'artifact-verify', 'output-write'} else 'converting'
+    try:
+        Path('/run/bootc-stage.json').write_text(json.dumps(outcome_stage))
+    except OSError:
+        pass
     try:
         with open("/dev/console", "w") as console:
             console.write("bootc-converter stage=" + name + "\n")
