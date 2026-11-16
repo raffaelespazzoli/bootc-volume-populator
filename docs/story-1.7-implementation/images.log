@@ -1,0 +1,49 @@
+[1/2] STEP 1/1: FROM quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606 AS trust
+--> c5bf34d71c30
+[2/2] STEP 1/5: FROM scratch
+[2/2] STEP 2/5: COPY --from=trust /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem /etc/ssl/certs/ca-certificates.crt
+--> Using cache 8b711da3a8d0371170152797ba933daeea9438e4b367b3c70645cc169b8fd1ad
+--> 8b711da3a8d0
+[2/2] STEP 3/5: COPY --chmod=0555 bin/controller /controller
+--> 157b29e3f99e
+[2/2] STEP 4/5: USER 65532:65532
+--> b8775d4d3462
+[2/2] STEP 5/5: ENTRYPOINT ["/controller"]
+[2/2] COMMIT localhost:5001/controller:v1
+--> 9a8d141b4784
+Successfully tagged localhost:5001/controller:v1
+9a8d141b47841013f9d96634bbfe57f64fe24e378c3bd4e0de055190a57b2202
+STEP 1/4: FROM scratch
+STEP 2/4: COPY --chmod=0555 bin/fixture-worker /fixture-worker
+--> 404bca51ab08
+STEP 3/4: USER 65532:65532
+--> 3c81286bc4a9
+STEP 4/4: ENTRYPOINT ["/fixture-worker"]
+COMMIT localhost:5001/fixture:v1
+--> 1d59d858ed02
+Successfully tagged localhost:5001/fixture:v1
+1d59d858ed02ee8ed459db387e602290fdab87f0c5c637a53fd5c4cd66d3c151
+STEP 1/4: FROM scratch
+STEP 2/4: COPY --chmod=0555 bin/reset-worker /reset-worker
+--> 735d4431d34d
+STEP 3/4: USER 65532:65532
+--> 79ce76dce4f1
+STEP 4/4: ENTRYPOINT ["/reset-worker"]
+COMMIT localhost:5001/reset:v1
+--> 857e796710b2
+Successfully tagged localhost:5001/reset:v1
+857e796710b2c911765d43bfcd3059262ab24e6aa361a40ac9ed18f0a47f8020
+Getting image source signatures
+Copying blob sha256:9465a5222d86ef71ef06b76176ddd6581ec7fdc9c8687b0202a67c447cb4a1c6
+Copying config sha256:857e796710b2c911765d43bfcd3059262ab24e6aa361a40ac9ed18f0a47f8020
+Writing manifest to image destination
+Getting image source signatures
+Copying blob sha256:4d337d7b62e8ed9efd2c1f067553264fb0c2fe2e34c9f1e87ccde51080aa2b44
+Copying blob sha256:455f1588e8ce80c845dab6ef14e32db5542454af960988b75eebd5ac7487d36c
+Copying config sha256:9a8d141b47841013f9d96634bbfe57f64fe24e378c3bd4e0de055190a57b2202
+Writing manifest to image destination
+Getting image source signatures
+Copying blob sha256:2de654888e8c1fb8026645e24794bf6fcbd336db6f878a6ab18aef7261d5d558
+Copying config sha256:1d59d858ed02ee8ed459db387e602290fdab87f0c5c637a53fd5c4cd66d3c151
+Writing manifest to image destination
+Digest-pinned fixture values written to /home/rspazzol/.local/state/bootc-volume-populator/fixture/values.json

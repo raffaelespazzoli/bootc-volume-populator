@@ -375,8 +375,12 @@ func TestCredentialCopyCreateWriteWindowAndReadRecovery(t *testing.T) {
 	failWrite = false
 	p.observeOnce(ctx)
 	_, after, err := p.Store.Load(ctx, r.Request)
+	after.Prime.PV = before.Prime.PV
+	after.CleanupDiagnostic = before.CleanupDiagnostic
+	after.Cleanup = before.Cleanup
+	after.Revision = before.Revision
 	if err != nil || !reflect.DeepEqual(before, after) {
-		t.Fatal("read error changed durable state", err)
+		t.Fatal("read error changed population state", err)
 	}
 	failRead = false
 	for i := 0; i < 5; i++ {

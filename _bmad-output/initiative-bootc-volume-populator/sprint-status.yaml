@@ -1,6 +1,6 @@
 # Generated reporting mirror; ticket board and plans are authoritative.
 initiative: initiative-bootc-volume-populator
-generated_at: '2026-11-15T03:14:39.096579+00:00'
+generated_at: '2026-11-15T23:32:33.830603+00:00'
 authority: tickets.py status and story plans
 stories:
 - ref: '1.1'
@@ -40,8 +40,8 @@ stories:
   blocker: null
 - ref: '1.7'
   title: Reconcile abandoned resources and retained storage safely
-  state: planned
-  plan_status: null
+  state: review
+  plan_status: built
   blocker: null
 - ref: '1.8'
   title: Expose safe stage-specific prototype diagnostics

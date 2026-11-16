@@ -1,0 +1,72 @@
+{
+  "scope": "Isolated kind fixture API reproduction; no shared release changes; no full command output logs retained.",
+  "script": "/tmp/story17-delete-repro.py",
+  "initial_pod_metadata_snapshot": "/tmp/story17-delete-diagnostic.json",
+  "environment": [
+    "source hack/dev-env.sh",
+    "export KUBECONFIG=\"$BOOTC_FIXTURE_STATE_DIR/kubeconfig\""
+  ],
+  "observations": [
+    {
+      "action": "Initial diagnostic Pod create attempt",
+      "exit_code": 1,
+      "note": "Create failed before raw DELETE; stderr not retained. No root-cause claim for this preliminary failure."
+    },
+    {
+      "action": "Restricted no-storage Pod raw DELETE with initial UID/resourceVersion",
+      "pod": "story17-diagnostic-d96f74f3",
+      "subprocess_exit_code": 1,
+      "category": "Conflict",
+      "note": "ResourceVersion precondition mismatch; exact same UID and refreshed resourceVersion DELETE subsequently exited 0."
+    },
+    {
+      "command": "python3 /tmp/story17-delete-repro.py",
+      "script_version": "before corrected-helper active-policy assertion",
+      "exit_code": 0,
+      "pod_and_policy": "story17-diagnostic-7c3da48b",
+      "denial_format": "The pods <name> is invalid: : ValidatingAdmissionPolicy <policy> with binding <binding> denied request: isolated cleanup test delete failure",
+      "note": "No (Forbidden) marker. Isolated binding/policy removal and exact UID/RV deletion succeeded."
+    },
+    {
+      "command": "python3 /tmp/story17-delete-repro.py",
+      "script_version": "current corrected-helper active-policy assertion",
+      "exit_code": 0,
+      "pod_and_policy": "story17-diagnostic-411a2b5b",
+      "active_policy_outcome": "isolated-admission-denial",
+      "binding_delete_exit_code": 0,
+      "policy_delete_exit_code": 0,
+      "post_withdrawal_outcomes": [
+        "isolated-admission-denial",
+        "deleted"
+      ],
+      "note": "Corrected helper handled a real residual admission denial after withdrawal, then deleted using fresh UID/RV preconditions."
+    },
+    {
+      "action": "Read-only kubectl JSON lists of pods, validatingadmissionpolicies and validatingadmissionpolicybindings in bootc-fixture-system; assert no name starts story17-diagnostic-",
+      "exit_code": 0,
+      "remaining_diagnostic_pods": [],
+      "remaining_diagnostic_policies": [],
+      "remaining_diagnostic_bindings": []
+    }
+  ],
+  "focused_checks": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test/prototype -p test_cleanup_helpers.py -v",
+      "exit_code": 0,
+      "tests": 8
+    },
+    {
+      "command": "python3 -m py_compile test/cleanup_helpers.py test/integration/cleanup.py",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "limitations": [
+    "Evidence reconstructed from observed tool results, not retained full logs.",
+    "Temporary script was amended between the two recorded invocations; current path contains the corrected-helper version.",
+    "Failed full cleanup runs remain failures; isolated reproduction is not full-suite acceptance."
+  ]
+}

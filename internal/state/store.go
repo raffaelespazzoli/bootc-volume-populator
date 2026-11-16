@@ -125,6 +125,9 @@ func (s Store) Save(ctx context.Context, cm *corev1.ConfigMap, r Record) (*corev
 	} else if r.Retry != nil && old.Attempt != nil {
 		return nil, ErrRecovery
 	}
+	if old.Attempt != nil && old.Attempt.StopRequestedAt != "" && old.Attempt.StopRequestedAt != r.Attempt.StopRequestedAt {
+		return nil, ErrRecovery
+	}
 	if old.Cycle.Number != r.Cycle.Number || old.Cycle.RetryLimit != r.Cycle.RetryLimit && old.Attempt != nil || old.Cycle.AttemptsStarted != r.Cycle.AttemptsStarted && old.Attempt != nil || old.NextAttemptSequence != r.NextAttemptSequence && old.Attempt != nil || old.Failure != nil && !reflect.DeepEqual(old.Failure, r.Failure) || old.Attempt != nil && old.Attempt.WritersStoppedAt != "" && old.Attempt.WritersStoppedAt != r.Attempt.WritersStoppedAt {
 		return nil, ErrRecovery
 	}

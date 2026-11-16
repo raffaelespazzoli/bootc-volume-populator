@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "cases": [
+    "appliance-abandonment",
+    "vm-abandonment",
+    "reset-abandonment",
+    "source-deletion-admitted-input",
+    "success-restart-readback"
+  ],
+  "installationId": "a7190a56-7ca1-48cd-8ed9-8a59d1936cb4"
+}

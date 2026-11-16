@@ -1,0 +1,17 @@
+./test/integration/cleanup.sh
+Traceback (most recent call last):
+  File "/home/rspazzol/git/bootc-volume-populator/test/integration/cleanup.py", line 202, in <module>
+    delete_exact('pods',old)
+    ~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/home/rspazzol/git/bootc-volume-populator/test/integration/cleanup.py", line 60, in delete_exact
+    kube('delete', '--raw', path, '-f', '-', obj=dict(apiVersion='v1', kind='DeleteOptions',
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         preconditions=dict(uid=meta['uid'], resourceVersion=meta['resourceVersion'])))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rspazzol/git/bootc-volume-populator/test/integration/cleanup.py", line 46, in kube
+    return command(['kubectl', '--request-timeout=30s', *args], obj, check)
+  File "/home/rspazzol/git/bootc-volume-populator/test/integration/cleanup.py", line 41, in command
+    raise RuntimeError('command failed: '+' '.join(args[:5]))
+RuntimeError: command failed: kubectl --request-timeout=30s delete --raw /api/v1/namespaces/bootc-fixture-system/pods/worker-0094066fe2df75839b8f362e5f85e9220b38a281
+Failure diagnostics retained in /home/rspazzol/.local/state/bootc-volume-populator/fixture/diagnostics; no test resources deleted.
+make: *** [Makefile:66: test-cleanup] Error 1

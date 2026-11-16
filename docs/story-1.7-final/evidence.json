@@ -1,0 +1,520 @@
+[
+  {
+    "name": "local",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T17:24:49.228769+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T17:25:24.172845+00:00"
+  },
+  {
+    "name": "images-reviewed",
+    "command": "source hack/dev-env.sh; ./hack/kind/build-images.sh",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T17:26:26.708739+00:00",
+    "timeout_seconds": 900,
+    "status": "passed",
+    "log": "docs/story-1.7-final/images-reviewed.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T17:26:31.506765+00:00"
+  },
+  {
+    "name": "local-reviewed",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T17:26:28.116602+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-reviewed.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T17:26:59.593226+00:00"
+  },
+  {
+    "name": "api-reviewed",
+    "command": "source hack/dev-env.sh; make test-api",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T17:27:44.208707+00:00",
+    "timeout_seconds": 300,
+    "status": "passed",
+    "log": "docs/story-1.7-final/api-reviewed.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T17:27:44.785142+00:00"
+  },
+  {
+    "name": "cleanup-reviewed",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=1800 make test-cleanup",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T17:27:21.814381+00:00",
+    "timeout_seconds": 10800,
+    "status": "failed",
+    "log": "docs/story-1.7-final/cleanup-reviewed.log",
+    "exit_code": 2,
+    "finished_at": "2026-11-15T17:44:09.857397+00:00",
+    "notes": "Gracefully interrupted after confirmed replacement-probe harness defect. Exact Helm values restored; admission faults absent and rollout ready verified. Exit 2 retained, not treated as a passing gate. Replaced by cleanup-final."
+  },
+  {
+    "name": "local-final",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T17:44:19.874730+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T17:44:50.972196+00:00"
+  },
+  {
+    "name": "target-cleanup",
+    "command": "make test-story17",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "status": "superseded",
+    "exit_code": null,
+    "blocker": "Resolved: user restored DNS and explicitly approved both controller publication and shared etl7 story14 test mutations.",
+    "precondition_checks": [
+      {
+        "command": "helm --kube-context etl7 get values story14 -n bootc-volume-upload -o json",
+        "exit_code": 1,
+        "result": "DNS failure"
+      },
+      {
+        "command": "kubectl --context etl7 --request-timeout=20s get --raw=/version",
+        "exit_code": 1,
+        "result": "Temporary failure in name resolution"
+      },
+      {
+        "command": "timeout 20 getent ahosts api.etl7.ocp.rht-labs.com",
+        "exit_code": 124,
+        "result": "DNS lookup timed out"
+      },
+      {
+        "command": "dig +time=3 +tries=1 @1.1.1.1 api.etl7.ocp.rht-labs.com A",
+        "exit_code": 0,
+        "result": "NXDOMAIN; no address returned. Read-only alternate lookup; no resolver or cluster configuration changed."
+      },
+      {
+        "command": "dig +time=3 +tries=1 @8.8.8.8 api.etl7.ocp.rht-labs.com A",
+        "exit_code": 0,
+        "result": "NXDOMAIN; no address returned. Read-only alternate lookup; no resolver or cluster configuration changed."
+      },
+      {
+        "command": "timeout 8 getent ahosts api.etl7.ocp.rht-labs.com",
+        "exit_code": 124,
+        "result": "Still unresolved after fairness fix; no target changes."
+      }
+    ],
+    "access_restored": true,
+    "controller_publication": {
+      "explicit_user_approval": true,
+      "exit_code": 0,
+      "image_id": "778b4665de0ffe376cd20a443bfb0a5fc1faf3c1221061ee2b55f0b192ab0fe7",
+      "destination": "quay.io/raffaelespazzoli/bootc-volume-upload-worker:story17-controller-1115",
+      "digest": "sha256:0c31067f39a8e206793fd2befb2897733d342c13baece9219717aee1d360ab46",
+      "anonymous_digest_verification": "passed"
+    },
+    "superseded_by": "target-cleanup-live"
+  },
+  {
+    "name": "cleanup-final",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=1800 make test-cleanup",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T17:44:45.154882+00:00",
+    "timeout_seconds": 10800,
+    "status": "failed",
+    "log": "docs/story-1.7-final/cleanup-final.log",
+    "exit_code": 2,
+    "finished_at": "2026-11-15T18:32:05.880364+00:00",
+    "notes": "Gracefully interrupted after identifying controller-runtime initial-list priority starvation. Original Helm values, absent isolated faults and ready rollout independently verified. No diagnostic metadata probe or trusted-state edit. Replaced by cleanup-current with explicit FIFO observer."
+  },
+  {
+    "name": "images-fairness",
+    "command": "source hack/dev-env.sh; ./hack/kind/build-images.sh",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T18:34:14.195659+00:00",
+    "timeout_seconds": 900,
+    "status": "passed",
+    "log": "docs/story-1.7-final/images-fairness.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T18:34:18.821147+00:00"
+  },
+  {
+    "name": "local-fairness",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T18:34:15.414160+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-fairness.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T18:34:49.613878+00:00"
+  },
+  {
+    "name": "images-current",
+    "command": "source hack/dev-env.sh; ./hack/kind/build-images.sh",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T18:36:52.539143+00:00",
+    "timeout_seconds": 900,
+    "status": "passed",
+    "log": "docs/story-1.7-final/images-current.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T18:36:54.666760+00:00"
+  },
+  {
+    "name": "local-current",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T18:36:51.821468+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-current.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T18:37:22.650312+00:00"
+  },
+  {
+    "name": "api-current",
+    "command": "source hack/dev-env.sh; make test-api",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T18:39:14.566027+00:00",
+    "timeout_seconds": 300,
+    "status": "passed",
+    "log": "docs/story-1.7-final/api-current.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T18:39:15.156240+00:00"
+  },
+  {
+    "name": "cleanup-current",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=1800 make test-cleanup",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T18:38:11.642079+00:00",
+    "timeout_seconds": 10800,
+    "status": "failed",
+    "log": "docs/story-1.7-final/cleanup-current.log",
+    "exit_code": 2,
+    "finished_at": "2026-11-15T19:25:46.854882+00:00",
+    "notes": "Failed conditional terminal-Pod DELETE immediately after isolated admission-policy removal. Verified exact original Helm values, absent policies/bindings and ready rollout. Verified-output/readback and running-abandonment checkpoints passed; full suite did not. Investigating safe harness retry; no product pass inferred."
+  },
+  {
+    "name": "local-harness-final",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T19:27:26.127760+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-harness-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T19:28:02.169569+00:00"
+  },
+  {
+    "name": "integration-reviewed",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=1800 make test-integration",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T19:26:44.140069+00:00",
+    "timeout_seconds": 3600,
+    "status": "passed",
+    "log": "docs/story-1.7-final/integration-reviewed.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T19:46:57.961044+00:00"
+  },
+  {
+    "name": "cleanup-retry",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=1800 make test-cleanup",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T19:47:00.422384+00:00",
+    "timeout_seconds": 10800,
+    "status": "failed",
+    "log": "docs/story-1.7-final/cleanup-retry.log",
+    "exit_code": 2,
+    "finished_at": "2026-11-15T20:32:59.584259+00:00"
+  },
+  {
+    "name": "local-denial-final",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T20:36:28.862292+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-denial-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T20:36:59.629531+00:00"
+  },
+  {
+    "name": "target-cleanup-live",
+    "command": "source hack/dev-env.sh; BOOTC_STORY17_VALUES=/tmp/story17-target-preparation/appliance-values.json BOOTC_STORY17_VM_VALUES=/tmp/story17-target-preparation/vm-values.json BOOTC_STORY17_PREFIX=story17-live-1115a BOOTC_STORY17_EVIDENCE=/tmp/story17-live-1115a make test-story17",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T20:31:28.632060+00:00",
+    "timeout_seconds": 10800,
+    "status": "failed",
+    "log": "docs/story-1.7-final/target-cleanup-live.log",
+    "exit_code": 2,
+    "finished_at": "2026-11-15T20:53:05.752807+00:00",
+    "notes": "Live appliance abandonment passed. VM abandonment exposed lost launcher evidence before cessation persistence; dependencies retained. Gracefully interrupted. Harness restoration via current chart failed old resetImage schema; parent restored verified original Helm revision42, exact values/installation/image and ready rollout. See target-live-a-restoration.json. VM retention and harness rollback fixes under review; full rerun required."
+  },
+  {
+    "name": "images-vm-final",
+    "command": "source hack/dev-env.sh; ./hack/kind/build-images.sh",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T20:56:53.155328+00:00",
+    "timeout_seconds": 900,
+    "status": "passed",
+    "log": "docs/story-1.7-final/images-vm-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T20:56:57.666994+00:00"
+  },
+  {
+    "name": "local-vm-final",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T20:56:53.625269+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-vm-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T20:57:28.624532+00:00"
+  },
+  {
+    "name": "images-vm-reviewed",
+    "command": "source hack/dev-env.sh; ./hack/kind/build-images.sh",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T20:59:08.270997+00:00",
+    "timeout_seconds": 900,
+    "status": "passed",
+    "log": "docs/story-1.7-final/images-vm-reviewed.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T20:59:12.957610+00:00"
+  },
+  {
+    "name": "local-vm-reviewed",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T20:59:07.129589+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-vm-reviewed.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T20:59:42.625456+00:00"
+  },
+  {
+    "name": "api-vm-reviewed",
+    "command": "source hack/dev-env.sh; make test-api",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T21:01:51.082995+00:00",
+    "timeout_seconds": 300,
+    "status": "passed",
+    "log": "docs/story-1.7-final/api-vm-reviewed.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T21:01:51.666317+00:00"
+  },
+  {
+    "name": "credentials-reviewed",
+    "command": "source hack/dev-env.sh; BOOTC_CREDENTIAL_TIMEOUT_SECONDS=1800 make test-credentials",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T20:34:16.461703+00:00",
+    "timeout_seconds": 7200,
+    "status": "failed",
+    "log": "docs/story-1.7-final/credentials-reviewed.log",
+    "exit_code": 2,
+    "finished_at": "2026-11-15T21:04:57.964142+00:00",
+    "notes": "Gracefully interrupted after explicit-json and explicit-legacy cases passed because VM fix superseded deployed controller. Exit2 retained, not a passing gate. Finally restored exact ordinary fixture values with final reviewed controller pin c9062728; ready rollout independently verified. Full final credential rerun queued in serial final cluster sequence."
+  },
+  {
+    "name": "integration-vm-final",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=1800 make test-integration",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T21:05:21.156631+00:00",
+    "timeout_seconds": 3600,
+    "status": "passed",
+    "log": "docs/story-1.7-final/integration-vm-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T21:26:08.841055+00:00"
+  },
+  {
+    "name": "target-cleanup-reviewed",
+    "command": "source hack/dev-env.sh; BOOTC_STORY17_VALUES=/tmp/story17-target-preparation/appliance-values.json BOOTC_STORY17_VM_VALUES=/tmp/story17-target-preparation/vm-values.json BOOTC_STORY17_PREFIX=story17-live-1115b BOOTC_STORY17_EVIDENCE=/tmp/story17-live-1115b make test-story17",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T21:03:53.739582+00:00",
+    "timeout_seconds": 10800,
+    "status": "failed",
+    "log": "docs/story-1.7-final/target-cleanup-reviewed.log",
+    "exit_code": 2,
+    "finished_at": "2026-11-15T21:59:15.762714+00:00"
+  },
+  {
+    "name": "local-secret-final",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T22:05:50.953777+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-secret-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T22:06:22.313522+00:00"
+  },
+  {
+    "name": "cleanup-vm-final",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=1800 make test-cleanup",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T21:26:08.864026+00:00",
+    "timeout_seconds": 10800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/cleanup-vm-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T22:29:32.924733+00:00"
+  },
+  {
+    "name": "local-fixture-final",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T22:47:56.322593+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-fixture-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T22:48:31.966083+00:00"
+  },
+  {
+    "name": "fresh-fixture-setup",
+    "command": "source hack/dev-env.sh; bash /tmp/story17-fresh-setup.sh",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T22:46:34.845265+00:00",
+    "timeout_seconds": 900,
+    "status": "failed",
+    "log": "docs/story-1.7-final/fresh-fixture-setup.log",
+    "exit_code": 1,
+    "finished_at": "2026-11-15T22:51:06.282989+00:00"
+  },
+  {
+    "name": "fresh-fixture-ready",
+    "command": "source hack/dev-env.sh; bash /tmp/story17-fresh-resume.sh",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T22:51:59.811822+00:00",
+    "timeout_seconds": 600,
+    "status": "passed",
+    "log": "docs/story-1.7-final/fresh-fixture-ready.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T22:54:39.280991+00:00"
+  },
+  {
+    "name": "fresh-api",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture make test-api",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T22:55:52.641257+00:00",
+    "timeout_seconds": 300,
+    "status": "passed",
+    "log": "docs/story-1.7-final/fresh-api.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T22:55:55.272527+00:00"
+  },
+  {
+    "name": "fresh-integration",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture BOOTC_FIXTURE_WAIT_SECONDS=600 make test-integration",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T22:55:55.297133+00:00",
+    "timeout_seconds": 1800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/fresh-integration.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T22:56:30.996595+00:00"
+  },
+  {
+    "name": "credentials-vm-final",
+    "command": "source hack/dev-env.sh; BOOTC_CREDENTIAL_TIMEOUT_SECONDS=1800 make test-credentials",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T22:29:32.948070+00:00",
+    "timeout_seconds": 7200,
+    "status": "failed",
+    "log": "docs/story-1.7-final/credentials-vm-final.log",
+    "exit_code": 2,
+    "finished_at": "2026-11-15T22:56:38.973096+00:00",
+    "notes": "Gracefully interrupted (exit2 retained) to move full final regressions to an additional isolated fresh cluster after prolonged retained-request backlog. Original ordinary values, installation/image pins and ready rollout independently verified. No existing resource/data deletion. Superseded by fresh-credentials."
+  },
+  {
+    "name": "fresh-cleanup",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture BOOTC_FIXTURE_WAIT_SECONDS=600 make test-cleanup",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T22:56:31.023568+00:00",
+    "timeout_seconds": 3600,
+    "status": "passed",
+    "log": "docs/story-1.7-final/fresh-cleanup.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T23:02:26.625859+00:00"
+  },
+  {
+    "name": "target-cleanup-final",
+    "command": "source hack/dev-env.sh; BOOTC_STORY17_VALUES=/tmp/story17-target-preparation/appliance-values.json BOOTC_STORY17_VM_VALUES=/tmp/story17-target-preparation/vm-values.json BOOTC_STORY17_PREFIX=story17-live-1115c BOOTC_STORY17_EVIDENCE=/tmp/story17-live-1115c make test-story17",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T22:07:16.955206+00:00",
+    "timeout_seconds": 10800,
+    "status": "passed",
+    "log": "docs/story-1.7-final/target-cleanup-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T23:04:08.737343+00:00"
+  },
+  {
+    "name": "fresh-credentials",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture BOOTC_CREDENTIAL_TIMEOUT_SECONDS=600 make test-credentials",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T23:02:26.649438+00:00",
+    "timeout_seconds": 7200,
+    "status": "passed",
+    "log": "docs/story-1.7-final/fresh-credentials.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T23:11:38.485736+00:00"
+  },
+  {
+    "name": "fresh-retries",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture BOOTC_FIXTURE_WAIT_SECONDS=600 BOOTC_RETRY_WAIT_SECONDS=1800 make test-retries",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T23:11:38.508541+00:00",
+    "timeout_seconds": 7200,
+    "status": "failed",
+    "log": "docs/story-1.7-final/fresh-retries.log",
+    "exit_code": 2,
+    "finished_at": "2026-11-15T23:13:02.823475+00:00"
+  },
+  {
+    "name": "local-retry-harness-final",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T23:14:37.018807+00:00",
+    "timeout_seconds": 1200,
+    "status": "failed",
+    "log": "docs/story-1.7-final/local-retry-harness-final.log",
+    "exit_code": 2,
+    "finished_at": "2026-11-15T23:14:51.065372+00:00"
+  },
+  {
+    "name": "local-retry-harness-host-final",
+    "command": "source hack/dev-env.sh; make test fmt-check vet lint generate-check build helm-check",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T23:16:19.283950+00:00",
+    "timeout_seconds": 1200,
+    "status": "passed",
+    "log": "docs/story-1.7-final/local-retry-harness-host-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T23:16:51.653584+00:00"
+  },
+  {
+    "name": "fresh-retries-final",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture BOOTC_FIXTURE_WAIT_SECONDS=600 BOOTC_RETRY_WAIT_SECONDS=1800 make test-retries",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T23:14:47.491726+00:00",
+    "timeout_seconds": 7200,
+    "status": "passed",
+    "log": "docs/story-1.7-final/fresh-retries-final.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T23:29:20.260211+00:00"
+  },
+  {
+    "name": "fresh-helm",
+    "command": "source hack/dev-env.sh; BOOTC_FIXTURE_CLUSTER_NAME=bootc-story17-final BOOTC_FIXTURE_STATE_DIR=/tmp/bootc-story17-final-fixture BOOTC_FIXTURE_WAIT_SECONDS=600 make helm-test",
+    "cwd": "/home/rspazzol/git/bootc-volume-populator",
+    "started_at": "2026-11-15T23:29:20.288920+00:00",
+    "timeout_seconds": 3600,
+    "status": "passed",
+    "log": "docs/story-1.7-final/fresh-helm.log",
+    "exit_code": 0,
+    "finished_at": "2026-11-15T23:31:50.364991+00:00"
+  }
+]

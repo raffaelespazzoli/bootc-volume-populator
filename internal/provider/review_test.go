@@ -103,6 +103,7 @@ func TestRecoverCreateThenSaveFailureBeforeAbandonmentCleanup(t *testing.T) {
 	for _, window := range []string{"scratch", "worker"} {
 		t.Run(window, func(t *testing.T) {
 			p, params, pod := fixtureProvider(t)
+			terminate(t, p, pod, success, 0)
 			scratch := addScratch(t, p, params)
 			// Existing API objects represent successful creates whose record write failed.
 			editRecord(t, p, func(r *state.Record) {
@@ -339,7 +340,10 @@ func TestPopulateCreateWriteWindowsRecoveredAfterDeletion(t *testing.T) {
 				return false, nil, nil
 			})
 			client.PrependReactor("create", "pods", func(a ktesting.Action) (bool, runtime.Object, error) {
-				a.(ktesting.CreateAction).GetObject().(*corev1.Pod).UID = "created-worker-uid"
+				created := a.(ktesting.CreateAction).GetObject().(*corev1.Pod)
+				created.UID = "created-worker-uid"
+				created.Status.Phase = corev1.PodFailed
+				created.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "fixture", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 143}}}}
 				return false, nil, nil
 			})
 			failWrite := true

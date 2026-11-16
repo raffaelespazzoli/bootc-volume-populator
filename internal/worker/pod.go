@@ -37,6 +37,9 @@ func Pod(r state.Record, image, serviceAccount string) *corev1.Pod {
 			VolumeMounts:    []corev1.VolumeMount{{Name: "output", MountPath: "/output"}, {Name: "scratch", MountPath: "/scratch"}}, TerminationMessagePath: "/dev/termination-log", TerminationMessagePolicy: corev1.TerminationMessageReadFile}},
 		Volumes: []corev1.Volume{{Name: "output", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: r.Prime.Name}}}, {Name: "scratch", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: r.Attempt.Scratch.Name}}}},
 	}}
+	if r.Attempt.Invocation != nil && r.Attempt.Invocation.StopVersion == 1 {
+		pod.Finalizers = []string{WriterFinalizer}
+	}
 	if r.Attempt.Invocation != nil && r.Attempt.Invocation.InsecureRegistry {
 		pod.Spec.Containers[0].Args = append(pod.Spec.Containers[0].Args, "--insecure-registry")
 	}

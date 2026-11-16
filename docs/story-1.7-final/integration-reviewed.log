@@ -1,0 +1,47 @@
+./test/integration/run.sh
+Release "fixture" has been upgraded. Happy Helming!
+NAME: fixture
+LAST DEPLOYED: Sun Nov 15 14:26:44 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 18
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+deployment "fixture-bootc" successfully rolled out
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com unchanged
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com condition met
+serviceaccount/tenant unchanged
+role.rbac.authorization.k8s.io/tenant unchanged
+rolebinding.rbac.authorization.k8s.io/tenant unchanged
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+configmap/denial-sentinel unchanged
+no
+no
+bootcimage.bootc-volume-populator.redhat-cop.com/fixture unchanged
+persistentvolumeclaim/fixture-c2c0cb4bc2ab-output created
+pod/fixture-c2c0cb4bc2ab-reader created
+pod/fixture-c2c0cb4bc2ab-reader condition met
+pod/worker-7acdc3ee688ed7ecb9e367af60decce63ab48bad condition met
+pod "fixture-c2c0cb4bc2ab-reader" deleted from bootc-fixture-tenant namespace
+pod/fixture-c2c0cb4bc2ab-reader created
+pod/fixture-c2c0cb4bc2ab-reader condition met
+persistentvolumeclaim/fixture-c2c0cb4bc2ab-output annotated
+Simulated fixture handoff, persisted bytes and tenant denial verified.
+bootcimage.bootc-volume-populator.redhat-cop.com/invalid-fixture unchanged
+persistentvolumeclaim/rejected-c2c0cb4bc2ab-output created
+persistentvolumeclaim/rejected-c2c0cb4bc2ab-output annotated

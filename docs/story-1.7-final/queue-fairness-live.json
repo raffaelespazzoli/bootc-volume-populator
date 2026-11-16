@@ -1,0 +1,20 @@
+{
+  "observed_at": "2026-11-15T18:46:02.834590+00:00",
+  "scope": "Read-only observation of previously starved retained record after FIFO controller deployment; no metadata poke or state edit",
+  "record_uid": "bfacb48b-f7db-4def-ab72-b023a919273a",
+  "previous_revision": 8,
+  "current_revision": 9,
+  "diagnostic": {
+    "version": 1,
+    "reason": "ResourceIdentityMismatch",
+    "resource": {
+      "namespace": "bootc-fixture-system",
+      "name": "worker-76df41509f5aabcc9e02a648016054d50ef345b4",
+      "uid": "cbf297a0-b4ad-43b0-a1c2-9b126acfa5b0"
+    },
+    "observedAt": "2026-11-15T18:44:06Z"
+  },
+  "result_unchanged": true,
+  "replacement_preserved": true,
+  "passed": true
+}

@@ -3,8 +3,10 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -93,5 +95,61 @@ func TestPreflightRetryRestartAndCorrection(t *testing.T) {
 	_, r, _ = p.Store.Load(ctx, identity(claim))
 	if r.Cycle.Number != 2 || r.Cycle.AttemptsStarted != 1 {
 		t.Fatal("duplicate correction")
+	}
+	// A second invalid-but-changed source produces the same public failure
+	// reason on a fresh sequence. The observer must reload after Populate;
+	// cleanup must never save or inspect the previous snapshot's sequence.
+	cm, before, e := p.Store.Load(ctx, identity(claim))
+	if e != nil {
+		t.Fatal(e)
+	}
+	before.Cleanup.Worker = "not-created"
+	before.Cleanup.Scratch = "not-created"
+	if _, e = p.Store.Save(ctx, cm, before); e != nil {
+		t.Fatal(e)
+	}
+	cm, before, e = p.Store.Load(ctx, identity(claim))
+	if e != nil {
+		t.Fatal(e)
+	}
+	_ = unstructured.SetNestedField(obj.Object, "registry.test/invalid:v3", "spec", "image")
+	_, _ = dyn.Resource(sourceResource).Namespace("tenant").Update(ctx, obj, metav1.UpdateOptions{})
+	eventNumber := 0
+	client.PrependReactor("create", "events", func(a ktesting.Action) (bool, runtime.Object, error) {
+		eventNumber++
+		a.(ktesting.CreateAction).GetObject().(*corev1.Event).Name = "correction-event-" + strconv.Itoa(eventNumber)
+		return false, nil, nil
+	})
+	client.ClearActions()
+	if e = p.observeRequest(ctx, cm.Name); e != nil {
+		t.Fatal(e)
+	}
+	_, after, e := p.Store.Load(ctx, identity(claim))
+	if e != nil || after.Attempt.Sequence != before.Attempt.Sequence+1 || after.Cycle.Number != 3 || after.Reason != before.Reason {
+		t.Fatalf("observer used stale correction snapshot: before=%+v after=%+v err=%v", before.Cycle, after.Cycle, e)
+	}
+	if after.Cleanup.Worker != "complete" || after.Cleanup.Scratch != "complete" {
+		t.Fatal("fresh failed attempt cleanup was not observed")
+	}
+
+	// A cleanup read error differs from the population reason but must still
+	// produce an independent diagnosis for this unchanged failed attempt.
+	cm, after, e = p.Store.Load(ctx, identity(claim))
+	if e != nil {
+		t.Fatal(e)
+	}
+	after.Cleanup.Worker = "pending"
+	if _, e = p.Store.Save(ctx, cm, after); e != nil {
+		t.Fatal(e)
+	}
+	client.PrependReactor("get", "pods", func(ktesting.Action) (bool, runtime.Object, error) {
+		return true, nil, errors.New("injected cleanup read failure")
+	})
+	if e = p.observeRequest(ctx, cm.Name); e == nil {
+		t.Fatal("cleanup failure lost")
+	}
+	_, diagnosed, e := p.Store.Load(ctx, identity(claim))
+	if e != nil || diagnosed.CleanupDiagnostic == nil || diagnosed.Attempt.Sequence != after.Attempt.Sequence || diagnosed.Reason != after.Reason {
+		t.Fatal("failed retry bypassed independent cleanup diagnosis", e)
 	}
 }

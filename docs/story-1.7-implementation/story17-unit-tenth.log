@@ -1,0 +1,3 @@
+ok  	github.com/redhat-cop/bootc-volume-populator/internal/state	0.085s
+ok  	github.com/redhat-cop/bootc-volume-populator/internal/worker	(cached)
+ok  	github.com/redhat-cop/bootc-volume-populator/internal/provider	4.955s

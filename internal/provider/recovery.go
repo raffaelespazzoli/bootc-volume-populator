@@ -77,6 +77,9 @@ func (p *Provider) recoverResources(ctx context.Context, cm *corev1.ConfigMap, r
 		return cm, r, err
 	}
 	if apierrors.IsNotFound(err) {
+		if r.Attempt.Worker != nil && r.Attempt.WritersStoppedAt == "" {
+			return cm, r, state.ErrRecovery
+		}
 		r.Cleanup.Worker = "complete"
 	} else {
 		if r.Input == nil || pod.UID == "" || r.Attempt.Worker != nil && identity(pod) != *r.Attempt.Worker {

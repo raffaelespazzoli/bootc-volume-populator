@@ -1,0 +1,5 @@
+--- FAIL: TestPreflightRetryRestartAndCorrection (0.12s)
+    retry_test.go:128: observer used stale correction snapshot: before={Number:2 AttemptsStarted:1 RetryLimit:3 Terminal:true NextRetryAt:} after={Number:2 AttemptsStarted:1 RetryLimit:3 Terminal:true NextRetryAt:} err=<nil>
+FAIL
+FAIL	github.com/redhat-cop/bootc-volume-populator/internal/provider	0.138s
+FAIL

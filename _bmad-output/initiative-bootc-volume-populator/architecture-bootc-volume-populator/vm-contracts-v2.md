@@ -216,3 +216,25 @@ establish image-dependent scratch sufficiency or a controller-known XFS minimum.
 Bounded `planning`, `capacity-rejected` and `build-started` stage markers distinguish
 a positive pre-build rejection from mere missing output. The target negative audit
 requires planning/rejection markers and excludes build-started/output stages.
+
+## Cleanup and retirement extension — Story 1.7
+
+The optional shared cleanupDiagnostic v1 and conditional request retirement
+contract apply without changing VM/VMI/launcher cessation or result encoding.
+Observe retained library prime, PV and finalizer obligations independently from
+provider callback cleanup. Preserve immutable accepted results and frozen inputs;
+missing source objects do not cancel an admitted VM. No library storage deletion
+or force termination is authorized by record retirement.
+
+### Explicit-stop evidence retention — Story 1.7
+
+Before an explicit Once-to-Halted mutation, retain the independently validated,
+recorded launcher Pod with the provider's `retain-writer` finalizer using its
+observed UID/resourceVersion. Preserve KubeVirt ownership and other finalizers;
+a failed retention update blocks this stop mutation. This is an API evidence
+retention safeguard, not a new cessation signal or result format. Persist the
+existing positive VM/VMI and terminal-launcher cessation chain before releasing
+only the provider finalizer during cleanup. Restart resumes from that retained
+Pod and protected record. Missing legacy launchers or a deleting launcher not
+already protected remain ambiguous and require recovery; never infer cessation
+from absence or retrofit a finalizer after deletion has begun.

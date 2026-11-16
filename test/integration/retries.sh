@@ -72,7 +72,11 @@ python3 - "$evidence" <<'PY'
 import json,sys,datetime
 from pathlib import Path
 p=Path(sys.argv[1]);a=json.loads((p/'before-restart.json').read_text());b=json.loads((p/'after-restart.json').read_text())
-assert a['request']==b['request'] and a['prime']==b['prime']
+assert a['request']==b['request']
+# Binding may progress during restart; request and prime identity cannot change.
+assert all(a['prime'][key]==b['prime'][key] for key in ('namespace','name','uid'))
+if a['prime'].get('pv'):
+    assert a['prime']['pv']==b['prime'].get('pv')
 if b['attempt']['sequence']==1: assert b['cycle']['nextRetryAt']==a['cycle']['nextRetryAt']
 else: assert b['attempt']['startedAt']>=a['cycle']['nextRetryAt']
 PY

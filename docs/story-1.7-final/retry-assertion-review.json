@@ -1,0 +1,14 @@
+{
+  "finding": "Whole-prime snapshot equality rejected normal newly observed PV binding during restart",
+  "original_run": "retries-e1324362724d",
+  "preserved": [
+    "request identity",
+    "prime namespace/name/UID",
+    "attempt 1",
+    "nextRetryAt"
+  ],
+  "allowed_progress": "Previously absent PV identity became recorded",
+  "assertions": "Exact prime identity and any previously recorded PV identity remain required",
+  "focused_review": "Verification reviewer: no findings",
+  "synthetic_checks": "Added binding accepted; prime namespace/name/UID changes and preexisting PV UID replacement rejected"
+}

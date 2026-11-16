@@ -128,6 +128,14 @@ func (p *Provider) observeVM(ctx context.Context, cm *corev1.ConfigMap, r state.
 		return cm, r, false, vmSafe(err)
 	}
 	desired, err := worker.VM(r)
+	// Durable stop intent may precede discovery or a failed Halted update.
+	// Observe the exact original Once VM during that pending transition too.
+	if err == nil && r.Attempt.VM.StopRequestedAt != "" && r.Attempt.VM.WritersStoppedAt == "" {
+		strategy, _, _ := unstructured.NestedString(vm.Object, "spec", "runStrategy")
+		if strategy == "Once" {
+			_ = unstructured.SetNestedField(desired.Object, "Once", "spec", "runStrategy")
+		}
+	}
 	if err != nil || identity(vm) != *r.Attempt.Worker || !vmMatches(vm, desired) {
 		return cm, r, false, state.ErrRecovery
 	}
@@ -580,6 +588,22 @@ func (p *Provider) cleanupVM(ctx context.Context, cm *corev1.ConfigMap, r state.
 				if !vmMatches(actual, before) {
 					return state.ErrRecovery
 				}
+				// Stop intent may have been saved before the VMI/launcher existed,
+				// or before a transient observation failure. Rediscover using the
+				// same validation as normal observation on every pending stop.
+				next, observed, stopped, err := p.observeVM(ctx, cm, r)
+				if err != nil {
+					return err
+				}
+				cm, r = next, observed
+				if stopped {
+					return p.cleanupVM(ctx, cm, r)
+				}
+				// KubeVirt may remove its launcher immediately after stop. Preserve
+				// the validated executor until positive cessation is durably saved.
+				if err := p.retainVMLauncher(ctx, r); err != nil {
+					return err
+				}
 				_ = unstructured.SetNestedField(actual.Object, "Halted", "spec", "runStrategy")
 				if _, err = p.VMClient.Resource(worker.VMResource).Namespace(p.Store.Namespace).Update(ctx, actual, metav1.UpdateOptions{}); err != nil {
 					return vmSafe(err)
@@ -632,10 +656,27 @@ func (p *Provider) cleanupVM(ctx context.Context, cm *corev1.ConfigMap, r state.
 		if !terminal && !unscheduledVerifier {
 			return errors.New("CleanupPending")
 		}
+		if hasWriterFinalizer(pod) {
+			// This path is reachable only after WritersStoppedAt was saved.
+			copy := pod.DeepCopy()
+			copy.Finalizers = nil
+			for _, f := range pod.Finalizers {
+				if f != worker.WriterFinalizer {
+					copy.Finalizers = append(copy.Finalizers, f)
+				}
+			}
+			pod, e = p.Client.CoreV1().Pods(id.Namespace).Update(ctx, copy, metav1.UpdateOptions{})
+			if e != nil {
+				return vmSafe(e)
+			}
+		}
 		uid := types.UID(id.UID)
 		rv := pod.ResourceVersion
 		e = p.Client.CoreV1().Pods(id.Namespace).Delete(ctx, id.Name, metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid, ResourceVersion: &rv}})
 		pending = true
+		if apierrors.IsNotFound(e) {
+			return nil
+		}
 		return vmSafe(e)
 	}
 	if err := deletePod(v.Verifier); err != nil {
@@ -744,4 +785,35 @@ func placementMatches(r state.Record, node string) bool {
 	}
 	selected := r.Attempt.VM.Invocation.Storage.Profile.SelectedNode
 	return selected == "" || node == "" || node == selected
+}
+
+// retainVMLauncher prevents loss of terminal evidence during an explicit stop.
+// It changes only our finalizer, retaining KubeVirt ownership and other metadata.
+func (p *Provider) retainVMLauncher(ctx context.Context, r state.Record) error {
+	v := r.Attempt.VM
+	if v.VMI == nil || len(v.Launchers) != 1 {
+		return state.ErrRecovery
+	}
+	id := v.Launchers[0]
+	pod, err := p.Client.CoreV1().Pods(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
+	if err != nil {
+		return vmSafe(err)
+	}
+	if identity(pod) != id || !launcherAllowed(pod, r) {
+		return state.ErrRecovery
+	}
+	if hasWriterFinalizer(pod) {
+		return nil
+	}
+	// Kubernetes disallows adding a finalizer after deletion begins. Never
+	// claim this legacy/ambiguous executor's terminal evidence is retained.
+	if pod.DeletionTimestamp != nil {
+		return state.ErrRecovery
+	}
+	copy := pod.DeepCopy()
+	copy.Finalizers = append(copy.Finalizers, worker.WriterFinalizer)
+	// Update includes the observed UID and resourceVersion: a replacement or
+	// concurrent mutation must fail rather than changing a different executor.
+	_, err = p.Client.CoreV1().Pods(id.Namespace).Update(ctx, copy, metav1.UpdateOptions{})
+	return vmSafe(err)
 }

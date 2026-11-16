@@ -69,6 +69,7 @@ type Input struct {
 // Attempt binds a single durable reservation and its actual provider resources.
 // Invocation is an optional internal v1 extension frozen before resource creation.
 type Invocation struct {
+	StopVersion      int    `json:"stopVersion,omitempty"`
 	Image            string `json:"image"`
 	ServiceAccount   string `json:"serviceAccount"`
 	StorageClass     string `json:"storageClass"`
@@ -76,6 +77,7 @@ type Invocation struct {
 }
 
 type Attempt struct {
+	StopRequestedAt  string            `json:"stopRequestedAt,omitempty"`
 	WritersStoppedAt string            `json:"writersStoppedAt,omitempty"`
 	Appliance        *ApplianceRuntime `json:"appliance,omitempty"`
 	VM               *VMRuntime        `json:"vm,omitempty"`
@@ -126,23 +128,24 @@ type Cleanup struct {
 
 // Record retains runtime-specific contracts with an optional versioned retry extension.
 type Record struct {
-	Retry               *Retry            `json:"retry,omitempty"`
-	SchemaVersion       int               `json:"schemaVersion"`
-	InstallationID      string            `json:"installationId"`
-	Request             Identity          `json:"request"`
-	Prime               Prime             `json:"prime"`
-	Revision            int               `json:"revision"`
-	Phase               string            `json:"phase"`
-	Stage               string            `json:"stage"`
-	Reason              string            `json:"reason"`
-	Cycle               Cycle             `json:"cycle"`
-	NextAttemptSequence int               `json:"nextAttemptSequence"`
-	Input               *Input            `json:"input,omitempty"`
-	Attempt             *Attempt          `json:"attempt,omitempty"`
-	Result              *Result           `json:"result,omitempty"`
-	Failure             *Failure          `json:"failure,omitempty"`
-	Cleanup             Cleanup           `json:"cleanup"`
-	InputObservation    *InputObservation `json:"inputObservation,omitempty"`
+	CleanupDiagnostic   *CleanupDiagnostic `json:"cleanupDiagnostic,omitempty"`
+	Retry               *Retry             `json:"retry,omitempty"`
+	SchemaVersion       int                `json:"schemaVersion"`
+	InstallationID      string             `json:"installationId"`
+	Request             Identity           `json:"request"`
+	Prime               Prime              `json:"prime"`
+	Revision            int                `json:"revision"`
+	Phase               string             `json:"phase"`
+	Stage               string             `json:"stage"`
+	Reason              string             `json:"reason"`
+	Cycle               Cycle              `json:"cycle"`
+	NextAttemptSequence int                `json:"nextAttemptSequence"`
+	Input               *Input             `json:"input,omitempty"`
+	Attempt             *Attempt           `json:"attempt,omitempty"`
+	Result              *Result            `json:"result,omitempty"`
+	Failure             *Failure           `json:"failure,omitempty"`
+	Cleanup             Cleanup            `json:"cleanup"`
+	InputObservation    *InputObservation  `json:"inputObservation,omitempty"`
 }
 
 // Name is the contract's deterministic role-prefixed object name.
@@ -208,12 +211,18 @@ func (r Record) Validate() error {
 			return ErrRecovery
 		}
 	}
+	if err := r.validateCleanupDiagnostic(); err != nil {
+		return err
+	}
 	if r.Attempt == nil {
 		if r.Cycle.AttemptsStarted != 0 || r.NextAttemptSequence != 1 || r.Input != nil || r.Result != nil {
 			return ErrRecovery
 		}
 	} else {
 		a := r.Attempt
+		if a.StopRequestedAt != "" && !validTime(a.StopRequestedAt) || a.WritersStoppedAt != "" && !validTime(a.WritersStoppedAt) || a.Invocation != nil && a.Invocation.StopVersion != 0 && a.Invocation.StopVersion != 1 {
+			return ErrRecovery
+		}
 		if a.Invocation != nil && (!regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`).MatchString(a.Invocation.Image) || a.Invocation.ServiceAccount == "" || a.Invocation.StorageClass == "") {
 			return ErrRecovery
 		}

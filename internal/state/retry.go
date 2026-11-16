@@ -154,13 +154,14 @@ func (r *Record) Advance(now time.Time, correction *InputObservation, limit int)
 	r.NextAttemptSequence++
 	r.Input, r.InputObservation, r.Failure = nil, nil, nil
 	r.Phase, r.Stage, r.Reason = "in-progress", "preflight", "Provisioning"
+	r.CleanupDiagnostic = nil
 	r.Cleanup = Cleanup{Worker: "not-created", Credentials: "not-created", Scratch: "not-created", Prime: "pending", Finalizer: "pending"}
 	return nil
 }
 
 func (r Record) validateRetry() error {
 	if r.Retry == nil {
-		if r.Cycle.Number != 1 || r.Cycle.RetryLimit != 0 || r.Cycle.NextRetryAt != "" || r.Cycle.AttemptsStarted > 1 || r.Attempt != nil && (r.Attempt.Sequence != 1 || r.Attempt.WritersStoppedAt != "") {
+		if r.Cycle.Number != 1 || r.Cycle.RetryLimit != 0 || r.Cycle.NextRetryAt != "" || r.Cycle.AttemptsStarted > 1 || r.Attempt != nil && r.Attempt.Sequence != 1 {
 			return ErrRecovery
 		}
 		return nil

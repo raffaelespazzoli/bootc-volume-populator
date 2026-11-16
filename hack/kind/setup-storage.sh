@@ -4,7 +4,7 @@ set -euo pipefail
 source hack/dev-env.sh
 state_dir=$BOOTC_FIXTURE_STATE_DIR
 export KUBECONFIG="$state_dir/kubeconfig"
-[[ "$(kubectl config current-context)" == kind-bootc-fixture-tracer ]]
+[[ "$(kubectl config current-context)" == "kind-$BOOTC_FIXTURE_CLUSTER_NAME" ]]
 kubectl apply -f hack/kind/storage.yaml
 if ! kubectl -n bootc-fixture-storage rollout status statefulset/csi-hostpathplugin --timeout=240s; then
  mkdir -p "$state_dir/diagnostics"

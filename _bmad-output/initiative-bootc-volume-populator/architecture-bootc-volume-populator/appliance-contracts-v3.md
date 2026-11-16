@@ -185,3 +185,12 @@ The preceding attempt evidence is retained while an output-only restricted reset
 Pod clears the same prime. Reset is a charged stage of the fresh reservation.
 The Go launcher still exclusively creates disk.img; reset never weakens its
 file/device guards. Completed/verified output cannot enter this transition.
+
+## Cleanup and retirement extension — Story 1.7
+
+The optional shared cleanupDiagnostic v1 and conditional request retirement
+contract apply without changing appliance/verifier/reset cessation or result
+encoding. Observe retained library prime, PV and finalizer obligations separately
+from provider callback cleanup. Preserve accepted results and frozen inputs;
+source deletion alone never cancels an admitted appliance. Retirement never
+removes library storage, library finalizers, or ambiguous writer evidence.

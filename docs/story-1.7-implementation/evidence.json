@@ -1,0 +1,133 @@
+{
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "updated_at": "2026-11-15T17:28:36.822228+00:00",
+  "scope": "Focused implementation evidence; not final gates or acceptance",
+  "commands": [
+    {
+      "command": "source hack/dev-env.sh; go test ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 1,
+      "log": "docs/story-1.7-implementation/story17-unit-initial.log",
+      "notes": "First unsandboxed run exposed legacy tests assuming disappearance implied cessation and retry validation forbidding legacy cessation timestamps; subsequently fixed. Earlier sandbox-only attempt failed on persistent cache write and was rerun with escalation."
+    },
+    {
+      "command": "source hack/dev-env.sh; go test ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 1,
+      "log": "docs/story-1.7-implementation/story17-unit-second.log",
+      "notes": "Test compile failure after regression fixture edits; fixed."
+    },
+    {
+      "command": "source hack/dev-env.sh; go test ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 0,
+      "log": "docs/story-1.7-implementation/story17-unit-third.log",
+      "notes": "Existing state/worker/provider compatibility suites passed."
+    },
+    {
+      "command": "source hack/dev-env.sh; go test ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 1,
+      "log": "docs/story-1.7-implementation/story17-unit-fourth.log",
+      "notes": "New test reactor deadlocked by reentering fake client; interrupted, changed to tracker read."
+    },
+    {
+      "command": "source hack/dev-env.sh; go test -timeout 120s ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 0,
+      "log": "docs/story-1.7-implementation/story17-unit-fifth.log",
+      "notes": "New abandonment, restart, API-delete-failure and retirement tests passed."
+    },
+    {
+      "command": "source hack/dev-env.sh; go test -timeout 120s ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 0,
+      "log": "docs/story-1.7-implementation/story17-unit-sixth.log",
+      "notes": "Fresh deterministic/provider retirement checks passed."
+    },
+    {
+      "command": "source hack/dev-env.sh; go test -timeout 120s ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 1,
+      "log": "docs/story-1.7-implementation/story17-unit-seventh.log",
+      "notes": "New observation correctly retained PV identity; test comparison updated to compare unchanged population outcome separately."
+    },
+    {
+      "command": "source hack/dev-env.sh; timeout 900 ./hack/kind/build-images.sh",
+      "exit_code": 0,
+      "log": "docs/story-1.7-implementation/images.log"
+    },
+    {
+      "command": "helm --kube-context etl7 get values story14 -n bootc-volume-upload -o json > /tmp/story17-target-original-values.json",
+      "exit_code": 1,
+      "result": "Escalated host access: DNS lookup api.etl7.ocp.rht-labs.com timed out. No target deployment/publication occurred."
+    },
+    {
+      "command": "source hack/dev-env.sh; go test -timeout 120s ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 1,
+      "log": "docs/story-1.7-implementation/story17-unit-eighth.log",
+      "notes": "Retained PV identity exposed an overly strict legacy test; corrected comparison."
+    },
+    {
+      "command": "source hack/dev-env.sh; go test -timeout 120s ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 0,
+      "log": "docs/story-1.7-implementation/story17-unit-ninth.log",
+      "notes": "All focused state/worker/provider tests including deterministic orphan and VM/VMI replacement retirement checks passed."
+    },
+    {
+      "command": "source hack/dev-env.sh; go test -timeout 120s ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 0,
+      "log": "docs/story-1.7-implementation/story17-unit-tenth.log"
+    },
+    {
+      "command": "source hack/dev-env.sh; go test -timeout 120s ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 0,
+      "log": "docs/story-1.7-implementation/story17-unit-eleventh.log"
+    },
+    {
+      "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=900 timeout 3600 make test-cleanup",
+      "exit_code": 2,
+      "result": "Superseded harness interrupted gracefully before first request admission; Python exited 130. Isolated policy/binding removed; exact original Helm values and ready rollout verified.",
+      "log": "docs/story-1.7-implementation/kind-interrupted.log",
+      "evidence": "/home/rspazzol/.local/state/bootc-volume-populator/fixture/cleanup-556dfa0b24"
+    },
+    {
+      "command": "source hack/dev-env.sh; timeout 900 ./hack/kind/build-images.sh",
+      "exit_code": 0,
+      "log": "docs/story-1.7-implementation/images-current.log"
+    },
+    {
+      "command": "python3 -m py_compile test/integration/cleanup.py test/prototype/story17/cleanup.py",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 test/prototype/story17/cleanup.py --help",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=1800 timeout 10800 make test-cleanup",
+      "log": "docs/story-1.7-implementation/kind-reviewed-superseded.log",
+      "evidence": "/home/rspazzol/.local/state/bootc-volume-populator/fixture/cleanup-e8a5ecda2a",
+      "status": "superseded-interrupted",
+      "exit_code": null,
+      "notes": "Graceful SIGINT after verified-result retention and two independent readbacks; Python exit 130 and make Error 130. Exact Helm values, absence of isolated policy/binding and ready rollout independently verified before final gates. Captured image predates review fixes; this is not final passing evidence.",
+      "observed_python_exit_code": 130,
+      "observed_make_failure": "make reports Error 130; original exec session no longer available to retrieve its exact exit"
+    },
+    {
+      "command": "source hack/dev-env.sh; go test -overlay /tmp/story17-stale-overlay.json -timeout 60s ./internal/provider -run '^TestPreflightRetryRestartAndCorrection$' -count=1",
+      "exit_code": 1,
+      "log": "docs/story-1.7-implementation/story17-stale-snapshot-red.log",
+      "notes": "Temporary Go overlay removes only observer reload block. Demonstrated previous cycle overwrites newly corrected cycle (exit 1); no working-tree rollback."
+    },
+    {
+      "command": "source hack/dev-env.sh; go test -timeout 120s ./internal/state ./internal/worker ./internal/provider",
+      "exit_code": 0,
+      "log": "docs/story-1.7-implementation/story17-stale-snapshot-green.log",
+      "notes": "After unique fake Event naming, corrected-input regression and all focused state/worker/provider packages passed."
+    }
+  ],
+  "remaining": [
+    "Complete final kind/integration/credentials/retries/Helm lifecycle gates recorded under docs/story-1.7-final",
+    "Live etl7 cleanup blocked by API DNS failure",
+    "Human review and commit"
+  ],
+  "handoff": "Parent completed four-lens review and fixes; final gates underway. HEAD unchanged; uncommitted."
+}

@@ -20,6 +20,7 @@ import (
 	"k8s.io/client-go/util/workqueue"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	crfake "sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/controller/priorityqueue"
 	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 
@@ -188,6 +189,7 @@ func TestRequestLocksSerializeAndRelease(t *testing.T) {
 
 func TestProjectionFailureDoesNotBlockTerminalCleanup(t *testing.T) {
 	p, params, pod := fixtureProvider(t)
+	terminate(t, p, pod, success, 0)
 	ctx := context.Background()
 	cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
 	if err != nil {
@@ -219,5 +221,60 @@ func TestProjectionFailureDoesNotBlockTerminalCleanup(t *testing.T) {
 	}
 	if r.Cleanup.Worker != "complete" || r.Cleanup.Scratch != "complete" {
 		t.Fatalf("cleanup did not converge independently: %+v", r.Cleanup)
+	}
+}
+
+// The initial-list record has no live event (for example, its replacement Pod
+// lacks installation labels). Continued unrelated events must not starve it.
+func TestObserverInitialListFairness(t *testing.T) {
+	opts := observerControllerOptions()
+	if opts.UsePriorityQueue == nil || *opts.UsePriorityQueue {
+		t.Fatal("observer must explicitly select FIFO for restart discoveries")
+	}
+	for _, usePriority := range []bool{false, true} {
+		name := "production-fifo"
+		if usePriority {
+			name = "previous-priority-default"
+		}
+		t.Run(name, func(t *testing.T) {
+			var q workqueue.TypedRateLimitingInterface[reconcile.Request]
+			if usePriority {
+				q = priorityqueue.New[reconcile.Request]("")
+			} else {
+				q = workqueue.NewTypedRateLimitingQueue(opts.RateLimiter)
+			}
+			defer q.ShutDown()
+			h := &handler.EnqueueRequestForObject{}
+			retained := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "control", Name: "retained"}}
+			h.Create(context.Background(), event.CreateEvent{Object: retained, IsInInitialList: true}, q)
+			seen := false
+			for i := 0; i < 32; i++ {
+				live := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "control", Name: fmt.Sprintf("live-%d", i)}}
+				h.Create(context.Background(), event.CreateEvent{Object: live}, q)
+				key, shutdown := q.Get()
+				if shutdown {
+					t.Fatal("queue unexpectedly shut down")
+				}
+				q.Done(key)
+				if key.Name == retained.Name {
+					seen = true
+					if i != 0 {
+						t.Fatal("FIFO retained record was overtaken by newer events")
+					}
+				}
+			}
+			if seen == usePriority {
+				t.Fatalf("retained record processed=%v, priority queue=%v", seen, usePriority)
+			}
+			if usePriority {
+				// It remained pending throughout the live stream, rather than
+				// being dropped. With no new live event it is finally served.
+				key, _ := q.Get()
+				q.Done(key)
+				if key.Name != retained.Name {
+					t.Fatalf("pending retained record missing: %v", key)
+				}
+			}
+		})
 	}
 }

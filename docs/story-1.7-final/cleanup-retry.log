@@ -1,0 +1,13 @@
+./test/integration/cleanup.sh
+Traceback (most recent call last):
+  File "/home/rspazzol/git/bootc-volume-populator/test/integration/cleanup.py", line 219, in <module>
+    delete_after_fault_removal('pods',old)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/home/rspazzol/git/bootc-volume-populator/test/integration/cleanup.py", line 78, in delete_after_fault_removal
+    retry_conditional_delete(original, read, remove, lambda: time.sleep(2), report)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rspazzol/git/bootc-volume-populator/test/cleanup_helpers.py", line 131, in retry_conditional_delete
+    raise RuntimeError('conditional deletion failed: unexpected API error')
+RuntimeError: conditional deletion failed: unexpected API error
+Failure diagnostics retained in /home/rspazzol/.local/state/bootc-volume-populator/fixture/diagnostics; no test resources deleted.
+make: *** [Makefile:66: test-cleanup] Error 1

@@ -1,0 +1,50 @@
+{
+  "story": "1.7",
+  "starting_revision": "43d3a2504a1c90fb04d1414c826b04bbbe9dc1b4",
+  "cwd": "/home/rspazzol/git/bootc-volume-populator",
+  "order": [
+    {
+      "command": "git status --porcelain=v1 --untracked-files=all",
+      "exit_code": 0,
+      "result": "empty; clean start passed"
+    },
+    {
+      "command": "source hack/dev-env.sh; timeout 1800 make test fmt-check vet lint generate-check build helm-check",
+      "exit_code": 0,
+      "log": "/tmp/story17-baseline-local.log",
+      "result": "153 Python tests; Go race, format, static, generation, build and Helm rendering passed",
+      "retained_log": "docs/story-1.7-baseline/local.log"
+    },
+    {
+      "command": "source hack/dev-env.sh; timeout 900 ./hack/kind/build-images.sh",
+      "exit_code": 0,
+      "log": "/tmp/story17-baseline-images.log",
+      "retained_log": "docs/story-1.7-baseline/images.log"
+    },
+    {
+      "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=900 BOOTC_CREDENTIAL_TIMEOUT_SECONDS=900 timeout 7200 make test-api test-integration test-credentials test-retries helm-test",
+      "status": "interrupted by outer timeout",
+      "session_id": 41174,
+      "log": "/tmp/story17-baseline-cluster.log",
+      "exit_code": 124,
+      "result": "API, integration and full credentials passed; retry interrupted; Helm lifecycle not reached",
+      "retained_log": "docs/story-1.7-baseline/cluster.log"
+    },
+    {
+      "command": "compare deployed Helm values with retries-36d116dcde1b/original-values.json; kubectl rollout status",
+      "exit_code": 0,
+      "result": "exact original fixture Helm values restored; controller ready"
+    },
+    {
+      "command": "source hack/dev-env.sh; BOOTC_FIXTURE_WAIT_SECONDS=900 BOOTC_CREDENTIAL_TIMEOUT_SECONDS=900 timeout 7200 make test-retries helm-test",
+      "status": "passed",
+      "session_id": 81740,
+      "log": "/tmp/story17-baseline-remaining.log",
+      "exit_code": 0,
+      "result": "Complete retry/restart/exhaustion/correction/missing-state suite and actual Helm upgrade/uninstall-retention/reinstall passed",
+      "retained_log": "docs/story-1.7-baseline/remaining.log"
+    }
+  ],
+  "preparation": "Existing dedicated kind node and registry running; existing CSI healthy; Python PyYAML 6.0.3; Go 1.27.3. Sandbox Podman access required escalation; no resource replacement or credential rotation.",
+  "scope": "Baseline: offline converter harnesses and all Go packages; kind API, integration, credentials, retries and Helm deployment lifecycle. Dedicated story14/15/113/16 target conversion matrices are not rerun for this planning checkpoint; no target cleanup acceptance is claimed. Story 1.7 final verification requires live runtime-specific cleanup evidence."
+}

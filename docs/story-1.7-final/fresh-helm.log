@@ -1,0 +1,70 @@
+./test/helm/lifecycle.sh
+Release "fixture" has been upgraded. Happy Helming!
+NAME: fixture
+LAST DEPLOYED: Sun Nov 15 18:29:20 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 17
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+deployment "fixture-bootc" successfully rolled out
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com unchanged
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com condition met
+serviceaccount/tenant unchanged
+role.rbac.authorization.k8s.io/tenant unchanged
+rolebinding.rbac.authorization.k8s.io/tenant unchanged
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+configmap/denial-sentinel unchanged
+no
+no
+bootcimage.bootc-volume-populator.redhat-cop.com/fixture unchanged
+persistentvolumeclaim/fixture-508425add856-output created
+pod/fixture-508425add856-reader created
+pod/fixture-508425add856-reader condition met
+pod "fixture-508425add856-reader" deleted from bootc-fixture-tenant namespace
+pod/fixture-508425add856-reader created
+pod/fixture-508425add856-reader condition met
+persistentvolumeclaim/fixture-508425add856-output annotated
+Simulated fixture handoff, persisted bytes and tenant denial verified.
+bootcimage.bootc-volume-populator.redhat-cop.com/invalid-fixture unchanged
+persistentvolumeclaim/rejected-508425add856-output created
+persistentvolumeclaim/rejected-508425add856-output annotated
+Release "fixture" has been upgraded. Happy Helming!
+NAME: fixture
+LAST DEPLOYED: Sun Nov 15 18:31:40 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 18
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+deployment "fixture-bootc" successfully rolled out
+release "fixture" uninstalled
+persistentvolumeclaim/fixture-508425add856-output annotated
+Release "fixture" does not exist. Installing it now.
+NAME: fixture
+LAST DEPLOYED: Sun Nov 15 18:31:41 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+deployment "fixture-bootc" successfully rolled out
+pod "fixture-508425add856-reader" deleted from bootc-fixture-tenant namespace
+pod/fixture-508425add856-reader created
+pod/fixture-508425add856-reader condition met
+Baseline Helm upgrade, uninstall retention and reinstall verified.

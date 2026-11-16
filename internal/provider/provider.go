@@ -503,6 +503,12 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 	if r.Cleanup.Prime == "retained" || r.Cleanup.Finalizer == "retained" {
 		fields["cleanup"] = "manual-intervention"
 	}
+	if r.CleanupDiagnostic != nil {
+		fields["cleanup-reason"] = r.CleanupDiagnostic.Reason
+		if r.CleanupDiagnostic.Reason != "CleanupPending" {
+			fields["cleanup"] = "manual-intervention"
+		}
+	}
 	if r.Attempt != nil {
 		fields["attempt-number"] = strconv.Itoa(r.Attempt.Ordinal)
 		if r.Attempt.Worker != nil {
@@ -524,7 +530,7 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 			changed = true
 		}
 	}
-	for _, k := range []string{"attempt", "attempt-number", "next-retry-at", "capacity-volume", "capacity-required-bytes", "capacity-available-bytes"} {
+	for _, k := range []string{"cleanup-reason", "attempt", "attempt-number", "next-retry-at", "capacity-volume", "capacity-required-bytes", "capacity-available-bytes"} {
 		if _, ok := fields[k]; !ok {
 			if _, exists := copy.Annotations[state.Prefix+k]; exists {
 				delete(copy.Annotations, state.Prefix+k)
@@ -546,6 +552,15 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 			eventType = corev1.EventTypeWarning
 		}
 		_, err = p.Client.CoreV1().Events(copy.Namespace).Create(ctx, &corev1.Event{ObjectMeta: metav1.ObjectMeta{GenerateName: "bootc-", Namespace: copy.Namespace}, InvolvedObject: corev1.ObjectReference{APIVersion: "v1", Kind: "PersistentVolumeClaim", Namespace: copy.Namespace, Name: copy.Name, UID: copy.UID}, Reason: r.Reason, Message: populationMessage(r), Type: eventType, Source: corev1.EventSource{Component: "bootc-volume-populator"}, FirstTimestamp: now, LastTimestamp: now, Count: 1}, metav1.CreateOptions{})
+	}
+	if r.CleanupDiagnostic != nil && claim.Annotations[state.Prefix+"cleanup-reason"] != r.CleanupDiagnostic.Reason {
+		now := metav1.Now()
+		reason := "CleanupRequired"
+		if r.CleanupDiagnostic.Reason == "CleanupPending" {
+			reason = "CleanupPending"
+		}
+		_, eventErr := p.Client.CoreV1().Events(copy.Namespace).Create(ctx, &corev1.Event{ObjectMeta: metav1.ObjectMeta{GenerateName: "bootc-cleanup-", Namespace: copy.Namespace}, InvolvedObject: corev1.ObjectReference{APIVersion: "v1", Kind: "PersistentVolumeClaim", Namespace: copy.Namespace, Name: copy.Name, UID: copy.UID}, Reason: reason, Message: "Cleanup observation: " + r.CleanupDiagnostic.Reason + "; inspect the trusted request record and cleanup-recovery documentation", Type: corev1.EventTypeWarning, Source: corev1.EventSource{Component: "bootc-volume-populator"}, FirstTimestamp: now, LastTimestamp: now, Count: 1}, metav1.CreateOptions{})
+		err = errors.Join(err, eventErr)
 	}
 	return safe(err)
 }
@@ -585,12 +600,34 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 	if err != nil {
 		return safe(err)
 	}
-	if r.Retry != nil && r.Attempt.Worker != nil && r.Attempt.WritersStoppedAt == "" {
+	if r.Attempt.Worker != nil && r.Attempt.WritersStoppedAt == "" {
 		pod, e := p.Client.CoreV1().Pods(r.Attempt.Worker.Namespace).Get(ctx, r.Attempt.Worker.Name, metav1.GetOptions{})
 		if e != nil || identity(pod) != *r.Attempt.Worker || !worker.Matches(pod, worker.Pod(r, "", "")) {
 			return state.ErrRecovery
 		}
 		if (pod.Status.Phase != corev1.PodSucceeded && pod.Status.Phase != corev1.PodFailed) || len(pod.Status.ContainerStatuses) != 1 || pod.Status.ContainerStatuses[0].Name != worker.ContainerName || pod.Status.ContainerStatuses[0].State.Terminated == nil {
+			if r.Attempt.Invocation == nil || r.Attempt.Invocation.StopVersion != 1 || !hasWriterFinalizer(pod) {
+				return state.ErrRecovery
+			}
+			if r.Attempt.StopRequestedAt == "" {
+				r.Attempt.StopRequestedAt = p.now().UTC().Format(time.RFC3339)
+				if _, e = p.Store.Save(ctx, cm, r); e != nil {
+					return safe(e)
+				}
+			}
+			if pod.DeletionTimestamp != nil && r.Attempt.StopRequestedAt != "" {
+				stoppedAt, parseErr := time.Parse(time.RFC3339, r.Attempt.StopRequestedAt)
+				terminal := pod.Status.Phase == corev1.PodSucceeded || pod.Status.Phase == corev1.PodFailed
+				if terminal || pod.Spec.NodeName == "" || parseErr == nil && p.now().Sub(stoppedAt) >= 2*time.Minute {
+					return state.ErrRecovery
+				}
+			}
+			if pod.DeletionTimestamp == nil {
+				uid, rv := pod.UID, pod.ResourceVersion
+				if e = p.Client.CoreV1().Pods(pod.Namespace).Delete(ctx, pod.Name, metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid, ResourceVersion: &rv}}); e != nil {
+					return safe(e)
+				}
+			}
 			return errors.New("CleanupPending")
 		}
 		r.Attempt.WritersStoppedAt = p.now().UTC().Format(time.RFC3339)
@@ -613,6 +650,19 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 		} else {
 			if identity(pod) != *id || !worker.Matches(pod, worker.Pod(r, p.WorkerImage, p.WorkerServiceAccount)) {
 				return state.ErrRecovery
+			}
+			if hasWriterFinalizer(pod) {
+				copy := pod.DeepCopy()
+				copy.Finalizers = nil
+				for _, f := range pod.Finalizers {
+					if f != worker.WriterFinalizer {
+						copy.Finalizers = append(copy.Finalizers, f)
+					}
+				}
+				pod, err = p.Client.CoreV1().Pods(id.Namespace).Update(ctx, copy, metav1.UpdateOptions{})
+				if err != nil {
+					return safe(err)
+				}
 			}
 			uid := types.UID(id.UID)
 			rv := pod.ResourceVersion
@@ -733,7 +783,7 @@ func (p *Provider) selectInvocation(r *state.Record, claim, prime *corev1.Persis
 		}
 	} else {
 		r.SchemaVersion = 1
-		r.Attempt.Invocation = &state.Invocation{Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass, InsecureRegistry: p.Resolver.Insecure}
+		r.Attempt.Invocation = &state.Invocation{StopVersion: 1, Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass, InsecureRegistry: p.Resolver.Insecure}
 	}
 
 	return nil

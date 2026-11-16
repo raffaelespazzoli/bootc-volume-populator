@@ -1,0 +1,22 @@
+namespace/bootc-fixture-storage unchanged
+serviceaccount/csi-provisioner unchanged
+clusterrole.rbac.authorization.k8s.io/external-provisioner-runner unchanged
+clusterrolebinding.rbac.authorization.k8s.io/csi-provisioner-role unchanged
+role.rbac.authorization.k8s.io/external-provisioner-cfg unchanged
+rolebinding.rbac.authorization.k8s.io/csi-provisioner-role-cfg unchanged
+serviceaccount/csi-attacher unchanged
+clusterrole.rbac.authorization.k8s.io/external-attacher-runner unchanged
+clusterrolebinding.rbac.authorization.k8s.io/csi-attacher-role unchanged
+role.rbac.authorization.k8s.io/external-attacher-cfg unchanged
+rolebinding.rbac.authorization.k8s.io/csi-attacher-role-cfg unchanged
+serviceaccount/csi-hostpathplugin-sa unchanged
+clusterrolebinding.rbac.authorization.k8s.io/csi-hostpathplugin-attacher-cluster-role unchanged
+clusterrolebinding.rbac.authorization.k8s.io/csi-hostpathplugin-provisioner-cluster-role unchanged
+rolebinding.rbac.authorization.k8s.io/csi-hostpathplugin-attacher-role unchanged
+rolebinding.rbac.authorization.k8s.io/csi-hostpathplugin-provisioner-role unchanged
+statefulset.apps/csi-hostpathplugin unchanged
+csidriver.storage.k8s.io/hostpath.csi.k8s.io unchanged
+storageclass.storage.k8s.io/bootc-fixture-csi unchanged
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+Fresh fixture prepared at /tmp/bootc-story17-final-fixture (context kind-bootc-story17-final). Existing fixture and registry preserved.

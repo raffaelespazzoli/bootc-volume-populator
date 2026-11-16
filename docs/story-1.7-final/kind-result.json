@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "scope": "kind simulated fixture",
+  "cases": [
+    "verified-delete-error-restart-readback",
+    "running-abandonment",
+    "source-deletion-preserves-admitted-work",
+    "stale-identity-readonly-replacement",
+    "failed-source-deletion",
+    "operator-library-recovery-retirement"
+  ],
+  "protectedSecretCount": 164
+}

@@ -14,6 +14,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/util/workqueue"
+	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
@@ -65,9 +66,19 @@ func (p *Provider) setupObserver(ctx context.Context, mgr manager.Manager) error
 		Watches(&corev1.PersistentVolumeClaim{}, mapper, builder.WithPredicates(predicate.ResourceVersionChangedPredicate{})).
 		Watches(&corev1.PersistentVolume{}, mapper, builder.WithPredicates(predicate.ResourceVersionChangedPredicate{})).
 		Watches(&corev1.Pod{}, mapper, builder.WithPredicates(predicate.ResourceVersionChangedPredicate{})).
-		WithOptions(controller.Options{MaxConcurrentReconciles: 4, ReconciliationTimeout: 30 * time.Second,
-			RateLimiter: workqueue.NewTypedItemExponentialFailureRateLimiter[reconcile.Request](time.Second, 30*time.Second)}).
+		WithOptions(observerControllerOptions()).
 		Complete(reconcile.Func(p.reconcileRequest))
+}
+
+func observerControllerOptions() controller.Options {
+	return controller.Options{
+		// Restart discoveries must not starve behind live updates. The default
+		// priority queue gives initial-list records lower priority without aging.
+		UsePriorityQueue:        ptr.To(false),
+		MaxConcurrentReconciles: 4,
+		ReconciliationTimeout:   30 * time.Second,
+		RateLimiter:             workqueue.NewTypedItemExponentialFailureRateLimiter[reconcile.Request](time.Second, 30*time.Second),
+	}
 }
 
 func resourceKey(kind, namespace, name string) string { return kind + "/" + namespace + "/" + name }
@@ -143,7 +154,7 @@ func (p *Provider) reconcileRequest(ctx context.Context, request reconcile.Reque
 		cm, e := p.Client.CoreV1().ConfigMaps(p.Store.Namespace).Get(ctx, request.Name, metav1.GetOptions{})
 		if e == nil {
 			r, e := state.Decode([]byte(cm.Data["request.json"]))
-			if e == nil && r.Retry != nil && r.Result == nil {
+			if e == nil && (r.Retry != nil && r.Result == nil || r.CleanupDiagnostic != nil) {
 				return reconcile.Result{RequeueAfter: 5 * time.Second}, nil
 			}
 		}
@@ -177,7 +188,7 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 	}
 	if missing || claim.DeletionTimestamp != nil {
 		// Provider resources may be reclaimed; cleanup never deletes prime/PV/result.
-		return p.cleanup(ctx, cm, r)
+		return p.reconcileCleanup(ctx, cm, r, true)
 	}
 	if r.Result != nil {
 		pv, e := p.Client.CoreV1().PersistentVolumes().Get(ctx, r.Result.PV.Name, metav1.GetOptions{})
@@ -224,6 +235,17 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 			return e
 		}
 		e = p.populateLocked(ctx, params)
+		// Even a nil return may have advanced into active work. Always reload
+		// before deciding whether this attempt still requires failure cleanup.
+		var loadErr error
+		cm, r, loadErr = p.Store.Load(ctx, r.Request)
+		if loadErr != nil {
+			return loadErr
+		}
+
+		if r.Result == nil && r.Attempt != nil && r.Attempt.State == "failed" {
+			return p.reconcileCleanup(ctx, cm, r, false)
+		}
 		if e != nil && (e.Error() == "RetryScheduled" || e.Error() == "RetryExhausted" || e.Error() == r.Reason) {
 			return p.project(ctx, r)
 		}
@@ -243,7 +265,7 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 	if r.Phase == "failed" || r.Phase == "succeeded" {
 		// Tenant status delivery cannot gate cleanup of trusted owned resources.
 		// Retry either failure while retaining both independent obligations.
-		return errors.Join(projectionErr, p.cleanup(ctx, cm, r))
+		return errors.Join(projectionErr, p.reconcileCleanup(ctx, cm, r, false))
 	}
 	return projectionErr
 }

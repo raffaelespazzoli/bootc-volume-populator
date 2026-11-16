@@ -1,0 +1,46 @@
+./test/integration/run.sh
+Release "fixture" does not exist. Installing it now.
+NAME: fixture
+LAST DEPLOYED: Sun Nov 15 17:55:55 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+deployment "fixture-bootc" successfully rolled out
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com unchanged
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com condition met
+serviceaccount/tenant created
+role.rbac.authorization.k8s.io/tenant created
+rolebinding.rbac.authorization.k8s.io/tenant created
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+configmap/denial-sentinel created
+no
+no
+bootcimage.bootc-volume-populator.redhat-cop.com/fixture created
+persistentvolumeclaim/fixture-963558780658-output created
+pod/fixture-963558780658-reader created
+pod/fixture-963558780658-reader condition met
+pod "fixture-963558780658-reader" deleted from bootc-fixture-tenant namespace
+pod/fixture-963558780658-reader created
+pod/fixture-963558780658-reader condition met
+persistentvolumeclaim/fixture-963558780658-output annotated
+Simulated fixture handoff, persisted bytes and tenant denial verified.
+bootcimage.bootc-volume-populator.redhat-cop.com/invalid-fixture created
+persistentvolumeclaim/rejected-963558780658-output created
+persistentvolumeclaim/rejected-963558780658-output annotated

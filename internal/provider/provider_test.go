@@ -182,7 +182,8 @@ func addScratch(t *testing.T, p *Provider, params machinery.PopulatorParams) *co
 	return pvc
 }
 func TestCleanupErrorsRetainObligationsAndStopWriterFirst(t *testing.T) {
-	p, params, _ := fixtureProvider(t)
+	p, params, pod := fixtureProvider(t)
+	terminate(t, p, pod, success, 0)
 	addScratch(t, p, params)
 	client := p.Client.(*fake.Clientset)
 	blocked := true

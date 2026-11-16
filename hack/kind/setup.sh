@@ -2,9 +2,9 @@
 # Administrator prerequisite setup. Never called implicitly by tests or Helm.
 set -euo pipefail
 export KIND_EXPERIMENTAL_PROVIDER=podman
-name=bootc-fixture-tracer
 registry=bootc-fixture-registry
 source hack/dev-env.sh
+name=$BOOTC_FIXTURE_CLUSTER_NAME
 state_dir=$BOOTC_FIXTURE_STATE_DIR
 mkdir -p -m 700 "$state_dir"
 if kind get clusters | grep -Fxq "$name"; then echo "Cluster $name already exists; preserve it and reuse its state directory." >&2; exit 1; fi

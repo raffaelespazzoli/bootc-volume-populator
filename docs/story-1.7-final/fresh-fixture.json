@@ -1,0 +1,13 @@
+{
+  "cluster": "bootc-story17-final",
+  "context": "kind-bootc-story17-final",
+  "state_dir": "/tmp/bootc-story17-final-fixture",
+  "original_cluster": "bootc-fixture-tracer",
+  "original_values_restored": true,
+  "original_rollout_ready": true,
+  "registry": "bootc-fixture-registry",
+  "registry_reused": true,
+  "separate_installation_and_key": true,
+  "reason": "Bounded final regression without historic retained-request backlog",
+  "initial_storage_wait": "timed out while pinned images downloaded; readiness rerun passed without recreation"
+}

@@ -1,0 +1,11 @@
+./test/integration/cleanup.sh
+Traceback (most recent call last):
+  File "/home/rspazzol/git/bootc-volume-populator/test/integration/cleanup.py", line 137, in <module>
+    name, uid = request('verified')
+               ~~~~~~~~^^^^^^^^^^^^
+  File "/home/rspazzol/git/bootc-volume-populator/test/integration/cleanup.py", line 67, in wait
+    return value
+    ^^^^^^^^^
+KeyboardInterrupt
+Failure diagnostics retained in /home/rspazzol/.local/state/bootc-volume-populator/fixture/diagnostics; no test resources deleted.
+make: *** [Makefile:66: test-cleanup] Error 130

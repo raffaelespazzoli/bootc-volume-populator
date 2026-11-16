@@ -1,0 +1,71 @@
+{
+  "run": "story17-live-1115c",
+  "scope": "live etl7 Block/ontap-san, appliance/VM/reset abandonment and real-disk readback",
+  "cases": {
+    "appliance": {
+      "passed": true,
+      "request": {
+        "namespace": "bootc-volume-upload-test",
+        "name": "story17-live-1115c-appliance",
+        "uid": "de718574-2f34-47e9-94c8-0b936645da46"
+      },
+      "cleanup": {
+        "worker": "complete",
+        "credentials": "complete",
+        "scratch": "complete",
+        "prime": "retained",
+        "finalizer": "retained"
+      },
+      "stopRequestedAt": "2026-11-15T22:12:11Z",
+      "writersStoppedAt": "2026-11-15T22:14:14Z",
+      "resetStoppedAt": null,
+      "resetRemoved": null
+    },
+    "vm": {
+      "passed": true,
+      "request": {
+        "namespace": "bootc-volume-upload-test",
+        "name": "story17-live-1115c-vm",
+        "uid": "4fd42cfa-2370-4158-8ccc-fc9dfa775ab3"
+      },
+      "cleanup": {
+        "worker": "complete",
+        "credentials": "complete",
+        "scratch": "complete",
+        "prime": "retained",
+        "finalizer": "retained"
+      },
+      "stopRequestedAt": "2026-11-15T22:23:06Z",
+      "writersStoppedAt": "2026-11-15T22:24:02Z",
+      "resetStoppedAt": null,
+      "resetRemoved": null
+    },
+    "reset": {
+      "passed": true,
+      "request": {
+        "namespace": "bootc-volume-upload-test",
+        "name": "story17-live-1115c-reset",
+        "uid": "5f418c72-7f31-4358-a1c3-9257aa81018f"
+      },
+      "cleanup": {
+        "worker": "not-created",
+        "credentials": "not-created",
+        "scratch": "not-created",
+        "prime": "retained",
+        "finalizer": "retained"
+      },
+      "stopRequestedAt": null,
+      "writersStoppedAt": null,
+      "resetStoppedAt": "2026-11-15T22:38:30.659885063Z",
+      "resetRemoved": true
+    },
+    "readback-before": {
+      "uid": "aae596ec-97ef-403d-85c3-f15cb6d2d7e5",
+      "phase": "Succeeded"
+    },
+    "readback-after": {
+      "uid": "e9d32056-bec1-434e-aa3d-ad3bf1bb9e71",
+      "phase": "Succeeded"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+ok  	github.com/redhat-cop/bootc-volume-populator/internal/state	0.076s
+ok  	github.com/redhat-cop/bootc-volume-populator/internal/worker	0.012s
+--- FAIL: TestCredentialCopyCreateWriteWindowAndReadRecovery (0.01s)
+    credentials_test.go:382: read error changed population state <nil>
+FAIL
+FAIL	github.com/redhat-cop/bootc-volume-populator/internal/provider	4.917s
+FAIL

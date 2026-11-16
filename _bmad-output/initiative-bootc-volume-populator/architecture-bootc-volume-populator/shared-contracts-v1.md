@@ -167,3 +167,31 @@ Retry failure and eligibility timestamps retain RFC3339 fractional seconds, so
 no reservation begins before the full policy delay. Explicit credential
 selection excludes unselected default-Secret configuration from its correction
 projection; selected default changes still participate normally.
+
+## Cleanup and retirement extension v1 — Story 1.7
+
+Optional `cleanupDiagnostic` is `{version:1, reason, resource?, observedAt}`.
+Reason is one of `CleanupPending`, `WriterCessationRequired`,
+`ResourceIdentityMismatch`, `LibraryPrimeRetained`, `LibraryVolumeRetained`,
+`LibraryFinalizerRetained`. Resource is an exact namespace/name/UID identity;
+PV identities use an empty namespace. Diagnostics contain no arbitrary messages,
+API errors or credentials and do not replace population phase, failure or result.
+Keep the timestamp unchanged until the diagnosis changes.
+
+New fixture invocations freeze `stopVersion:1`. Their writer has the existing
+provider `retain-writer` finalizer; `attempt.stopRequestedAt` records stop intent
+before normal UID/resourceVersion-conditional deletion. Persist exact terminal
+Pod/container cessation in `writersStoppedAt` before releasing that finalizer
+and removing dependencies. Legacy invocations retain their original rendering;
+nonterminal legacy writers without the finalizer require intervention. Missing
+writers without durable cessation are never proof of termination.
+
+The independent observer records library prime/finalizer obligations even after
+the original disappears. Retained PVs whose claimRef identifies the original or
+prime remain operator obligations, including Retain-policy backend storage.
+No observer action deletes library storage/finalizers. Provider callbacks wait
+only for provider obligations. Request retirement requires a fresh protected
+record, original UID absent (termination is still presence), no prime or linked
+PV obligation, and completed provider obligations. Delete only that ConfigMap
+using both its UID and resourceVersion; conflicts and read failures retain it.
+Source deletion alone does not cancel frozen admitted work.

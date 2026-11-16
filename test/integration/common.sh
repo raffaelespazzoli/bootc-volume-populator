@@ -10,7 +10,7 @@ release=fixture
 chart=charts/bootc-volume-populator
 test -s "$KUBECONFIG"
 test -s "$state_dir/values.json"
-[[ "$(kubectl config current-context)" == kind-bootc-fixture-tracer ]]
+[[ "$(kubectl config current-context)" == "kind-$BOOTC_FIXTURE_CLUSTER_NAME" ]]
 # Verify prerequisites, including immutability, without printing key values.
 kubectl -n "$system" get secret bootc-revision-key -o json | jq -e '.immutable==true and (.data.key|length)>=44' >/dev/null
 function diagnostics() {
