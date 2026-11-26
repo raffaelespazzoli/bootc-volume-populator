@@ -72,6 +72,14 @@ reopen stopped requests; successful output never reopens. Cleanup retries do not
 replace primary failure or success. Failed prime/PV/finalizer obligations may
 need manual recovery because the unmodified library owns them.
 
+Resource events wake the independent observer immediately. Its fallback checks
+run every five seconds for active retries or pending cleanup, every minute for
+terminal retry requests awaiting corrected inputs, and every five minutes for
+other retained cleanup diagnostics. Selected Secrets are not watched, so a
+credential-only correction relies on polling. These are reconciliation intervals,
+not completion guarantees; API throttling and retained-request backlogs can add
+delay. They do not change the persisted retry schedule or authorize cleanup.
+
 Events are best-effort transition notifications, including stage, attempt and
 retry-deadline changes. Repeated unchanged observations do not create provider
 events. There is no durable event outbox: a failed event write after annotation

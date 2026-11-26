@@ -1,0 +1,71 @@
+{
+  "generation_hash": "f23154828241d8024ff6",
+  "inputs": {
+    "jinja2_version": "3.1.6",
+    "project_root": "/home/rspazzol/git/bootc-volume-populator",
+    "renderer_sha256": "82b4d567c335a596d086d94b4772d0a4a9e09065f84b45c3647276593d02552c",
+    "resolved_values": {
+      "config.core.output_folder": "/home/rspazzol/git/bootc-volume-populator/_bmad-output",
+      "customization.workflow.activation_steps_append": [],
+      "customization.workflow.activation_steps_prepend": [
+        "Apply this user-authorized project policy to the entire story build, including resumed runs and all delegated work. Before creating or updating a story, plan, status file, or implementation file, run git status --porcelain=v1 --untracked-files=all at the repository root and require successful exit with empty output. Staged, unstaged, untracked and conflicted files all block the start. If Git is unavailable or the tree is dirty, stop and show the blocker; do not commit, stash, reset, delete, or change ignore rules to make the gate pass. The user resolves the state. After the gate passes, capture git rev-parse HEAD as this run's starting revision (distinct from a resumed plan's older baseline_revision) and preserve it verbatim for the final no-commit audit. Once this run passes the clean-start gate, its own subsequent changes are expected and do not retrigger that gate. A fresh invocation or resumed run must pass it again.",
+        "After the clean-start gate and before development, use the standing authorization in AGENTS.md to prepare the development environment: source hack/dev-env.sh, use the pinned Go toolchain and persistent writable caches, inspect and create or non-destructively recover the dedicated kind/Podman fixture, and rebuild fixture images as needed. Routine prerequisite preparation and baseline reruns do not require separate user approval. Preserve existing credentials, installation identity and retained resources; ask before destructive recovery or unrelated infrastructure changes. This authorization does not waive tests or authorize fixes to baseline product failures. Then discover the repository's actual unit-test, integration-test and Helm chart deployment-test commands from its instructions, build files and CI. Run every existing applicable suite and require exit zero. Helm lint/render alone is not a Helm deployment test; use the repository's real cluster install/deployment/lifecycle checks. Record each exact command, working directory, exit code and result, including prerequisites and sanitized diagnostics. A failed test, unavailable runtime/cluster, missing prerequisite or skipped existing suite blocks development. If a suite does not exist, explicitly record 'not present at baseline'; never invent a passing command. Keep baseline evidence in memory or a temporary file until these gates pass, then copy it into the plan. Do not begin implementation or fix baseline product failures as part of the story until the user separately authorizes that work. Missing environment prerequisites may be repaired under the standing authorization above before rerunning the gate."
+      ],
+      "customization.workflow.implementation_handoff": "Launch a subagent with no prior conversation context, with this prompt:\n\nRead {plan_file} fully and implement it. Load every file listed in its frontmatter context before starting, including the project bmad-build override. The parent must already have passed and recorded the clean-start and baseline-test gates; if that evidence is absent, stop and report the missing gate. Do not demand a clean tree after the parent has created this run's plan; its authorized changes are expected. Never create or rewrite any commit or push. These user policies supersede any commit instruction in an invoked workflow. Follow the plan's test gates, record exact commands and exit codes, and leave changes uncommitted. Report what changed, verification evidence and anything incomplete or risky to the parent, which owns final story records and status synchronization.\n",
+      "customization.workflow.on_complete": "Final audit only; this is not the first enforcement point for tests or the no-commit rule. Verify the final unit, integration and Helm deployment evidence, the fully populated story Agent Record, the actual plan status and the synchronized sprint-status.yaml. Verify Git HEAD still equals this run's recorded starting revision and report that changes remain uncommitted for the user. If HEAD changed unexpectedly, stop and report it without resetting or rewriting history. Never turn a failed or missing gate into built/done and never commit. Summarize passed checks, blockers if any, and the files the user should review and commit.\n",
+      "customization.workflow.open_plan": "",
+      "customization.workflow.persistent_facts": [
+        "USER POLICY — NO AGENT COMMITS: Never create, amend, cherry-pick, revert, squash or otherwise create/rewrite commits during this story workflow, including completion, review fixes, delegated work and status updates. Do not push. Only the user commits. This explicitly supersedes the built-in Commit and Complete / Commit instructions on both full and oneshot routes. Leave all implementation, test, story, plan and status changes uncommitted for user review. Do not undo a forbidden commit to simulate compliance. Report any violation honestly.",
+        "ORDERED BUILD GATES: Clean Git status first, then passing baseline unit/integration/Helm deployment suites when they exist, then development and review, then passing final unit/integration/Helm deployment suites, then completed records and status. Before implementation, place these policies and the baseline command results in the plan and list {project-root}/_bmad/custom/bmad-build.toml in its context so delegated implementers receive them. Preserve gates even if a plan chooses the oneshot route or removes optional template sections. Baseline-only 'not present' exemptions do not make final tests pass.",
+        "FINAL VERIFICATION: After implementation and the last review fix, run the complete applicable unit, integration and actual Helm chart deployment suites, including suites introduced by the story, and require successful exits before claiming development complete or setting the plan to built. Retain the baseline/final command evidence with timestamps or explicit ordering, working directories and exit codes. Also run other repository-required checks. A failed, skipped or unavailable required final suite leaves the story blocked/incomplete, with the reason recorded; do not report success. If a required suite is still absent at completion, report the gap and stop incomplete rather than silently waive it or add unrelated scaffolding. When later changes affect tested behavior, rerun the affected suites before completion. Collect sanitized diagnostics before test-resource cleanup; never substitute kind fixture success for required real target-platform evidence.",
+        "STORY AGENT RECORD: For ticket-tree work, resolve the story with tickets.py and, after startup gates pass, pull its leaf file if necessary. Before completing the run, populate an 'Agent Record' section in that story file (or the equivalent existing agent/developer record). Include agent/model identity when known, the canonical baseline Git revision, implementation summary, all changed/added/deleted files, decisions and deviations, baseline and final test commands/results, review findings and dispositions, remaining risks/blockers/deferred work, and completion notes explicitly stating 'uncommitted; awaiting user review and commit'. Fill every subsection with evidence or an explicit none/not-applicable reason; leave no placeholders or checked tasks unsupported by evidence. Reference detailed logs in the plan rather than inventing results. Record blocked outcomes honestly as well. Preserve requirements and acceptance criteria. Status remains authoritative in the plan, not duplicated as story frontmatter.",
+        "PROGRESS RECORDS: This repository uses the BMAD ticket tree and story plans as its status authority. Keep the current plan's real status synchronized: in-progress during development, in-review during review, blocked on an unmet gate, and built only after all final gates and records are complete. Do not mark done or close the epic; acceptance belongs to the user. At the end of every started build attempt, update the initiative's sprint-status.yaml as a derived snapshot from tickets.py status, creating it if absent. Include a comment that it is a generated reporting mirror, the initiative identity, generation time, and every story's qualified ref, title, reported state and plan status, plus actual blocker details where present. Preserve unrelated existing fields and other story state; never invent sprint dates, assignees or completion. The board/plan is authoritative if the mirror differs. If a pre-existing sprint-status.yaml elsewhere is explicitly configured as authoritative, use that configuration and document its mapping instead of creating a competing file. Validate the YAML and check its entries against fresh board output. Failed record/status synchronization blocks completion. If startup gates fail, report the failure without modifying repository files."
+      ],
+      "customization.workflow.quick_lenses": [
+        {
+          "id": "quick",
+          "instruction": "Launch a context-free subagent with this prompt:\n\nRead `{plan_file}` — the plan holding the acceptance criteria and intent — and the files its frontmatter `context:` lists. Read the agent instruction files (`AGENTS.md`, `CLAUDE.md`, or equivalents) at the repository root and in the directories the diff touches; those are the rules. Then read the unified diff at `{diff_file}` — it is the change under review.\n\nReport unmet acceptance criteria, broken rules, and bugs. Each finding: the location, what goes wrong, and evidence checked against the surrounding code. Output a Markdown list of findings only — no severity, priority, or ranking.\n\nReview by inspection only. Do not modify code, run builds or tests, or invoke quality gates. Do not invoke any skill, and do not spawn subagents of your own — you are the reviewer. Return your findings as text in your final message; do not route them through any findings-reporting tool the host may offer.\n\n",
+          "name": "Quick"
+        }
+      ],
+      "customization.workflow.review": "quick",
+      "customization.workflow.route": "auto",
+      "customization.workflow.route_selection": "Decide whether to use a coding subagent (full) or implement directly (oneshot).\nUsing the information already gathered, with no further reading and minimal\nextra reasoning, estimate the lines of code to add or modify.\n100 lines or fewer: oneshot. Otherwise: full.\nIf the change touches more than five files and is not simple or mechanical,\nconsider upgrading to full.\n",
+      "initiative_folder": "/home/rspazzol/git/bootc-volume-populator/_bmad-output/initiative-bootc-volume-populator"
+    },
+    "skill_root": "/home/rspazzol/.agents/skills/bmad-build",
+    "source_sha256": {
+      "plan-template.md": "d8b2b886839573c30b5cab5fc256fd8a3050ddb9ab64117b5651dce2406e2077",
+      "references/claims-check.md": "6cb20a86d819b95272876bca0dffef59ca07ba6a373d804295066751043867c0",
+      "references/deletion-check.md": "0f1f124e4e957147e89164a272b10bedc694ad0d9ad2618c8610ac74ee9cb0da",
+      "review-prompts/edge-case-hunter.md": "b909fe0ec8e4daaf2550d0ec783618c5146261d0dbc0e054698ce00d0905a3d1",
+      "review-prompts/verification-gap.md": "859930110817293bf9d25bd6df093f094cdc50fe6b8359e3720aee6dba96e17a",
+      "step-01-clarify-and-route.md": "abf395fb9cb3fd07c635622522bb1f6d59041eabd0dc7be79078cb759aef11da",
+      "step-02-plan.md": "44a0242450a0f316756d0f9abc6dbde6473e5f05742c9d97cf12531679693991",
+      "step-03-implement.md": "df1a0f8a8fdb524581d371505a12a33a25d5150ecb442a58a9d8145d2b284954",
+      "step-04-review.md": "5e2e3b5bd166bf8fa835a21ba27b147cf4c6373fbf2b712a4c251968f3805169",
+      "step-05-present.md": "8c3a4f5e627524b05c3f1db4850b6ab68ae6930d8046c340a3e1590dccc4ed61",
+      "step-oneshot.md": "1313ccda88e42fc813ed585bd2f3794480c33cb40dea674cb45ca860310dbf9e",
+      "workflow.md": "a4a1fed8a1d374b5ff8ac5613211a2e31d7e89743d1b153348ae6fe9ce36ec80"
+    }
+  },
+  "outputs": {
+    "plan-template.md": "d8b2b886839573c30b5cab5fc256fd8a3050ddb9ab64117b5651dce2406e2077",
+    "references/claims-check.md": "6cb20a86d819b95272876bca0dffef59ca07ba6a373d804295066751043867c0",
+    "references/deletion-check.md": "0f1f124e4e957147e89164a272b10bedc694ad0d9ad2618c8610ac74ee9cb0da",
+    "review-prompts/edge-case-hunter.md": "b909fe0ec8e4daaf2550d0ec783618c5146261d0dbc0e054698ce00d0905a3d1",
+    "review-prompts/verification-gap.md": "859930110817293bf9d25bd6df093f094cdc50fe6b8359e3720aee6dba96e17a",
+    "step-01-clarify-and-route.md": "c8a5f756bc0e217dcebc6eaf47108a65f65089d789af67056278460f166f0fc2",
+    "step-02-plan.md": "8877f93b2bc08dd375754a35adb35a7255ea1b3fe646341025fbcc030ef00e93",
+    "step-03-implement.md": "ca81a56e2a440f0a7a182d72ca4b131e55258117f07bdec2be02f6b58647234c",
+    "step-04-review.md": "f1512435d9c476da8eb4a62a9cb620b41b9ddd76580310389f7d85af9e59d299",
+    "step-05-present.md": "37700dc6df758d427cba66f8869f58df4bf4bdb38ab1b0e5fe972d61b077037b",
+    "step-oneshot.md": "cb321a5bfe482f56a319634a298ff9154fc8d2d75cee107c34fdce5983ac878b",
+    "workflow.md": "e1e8adb357472872d2706e72da72582865fbd3ec30f9fa96f4d7ee952c29db67"
+  },
+  "project_root": "/home/rspazzol/git/bootc-volume-populator",
+  "project_slug": "bootc-volume-populator",
+  "root_hash": "57989513a7d0",
+  "schema_version": 1,
+  "skill": "bmad-build"
+}

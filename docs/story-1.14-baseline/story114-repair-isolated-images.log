@@ -1,0 +1,58 @@
+[1/2] STEP 1/1: FROM quay.io/raffaelespazzoli/bootc-volume-upload-test@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606 AS trust
+--> c5bf34d71c30
+[2/2] STEP 1/5: FROM scratch
+[2/2] STEP 2/5: COPY --from=trust /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem /etc/ssl/certs/ca-certificates.crt
+--> Using cache 8b711da3a8d0371170152797ba933daeea9438e4b367b3c70645cc169b8fd1ad
+--> 8b711da3a8d0
+[2/2] STEP 3/5: COPY --chmod=0555 bin/controller /controller
+--> Using cache 336d184e28b9601a0cb3b12d49ae5aaadaa9c84f022188af63a816f2f1afca65
+--> 336d184e28b9
+[2/2] STEP 4/5: USER 65532:65532
+--> Using cache cabd569ba7693d436daad55972f65cde7e551d41a2ab6597592fecd652a187fa
+--> cabd569ba769
+[2/2] STEP 5/5: ENTRYPOINT ["/controller"]
+--> Using cache 3450c676c4a120a7aab7f65b86892a659a56c03d6d262334fb95e600b4a0d794
+[2/2] COMMIT localhost:5001/controller:v1
+--> 3450c676c4a1
+Successfully tagged localhost:5001/controller:v1
+3450c676c4a120a7aab7f65b86892a659a56c03d6d262334fb95e600b4a0d794
+STEP 1/4: FROM scratch
+STEP 2/4: COPY --chmod=0555 bin/fixture-worker /fixture-worker
+--> Using cache b26a1ec0c3acca05a549999f42a76070cbc29d42fd592f5f465fde62aa74b3a9
+--> b26a1ec0c3ac
+STEP 3/4: USER 65532:65532
+--> Using cache 06573ee06147b7336602d84f8e2683b34b517a46cf91a833e8dd3263ce60aaf1
+--> 06573ee06147
+STEP 4/4: ENTRYPOINT ["/fixture-worker"]
+--> Using cache f6ff3107c9cca2f68c964f4c71f14aba222fa6626fcf017ce41301095d1b5f16
+COMMIT localhost:5001/fixture:v1
+--> f6ff3107c9cc
+Successfully tagged localhost:5001/fixture:v1
+f6ff3107c9cca2f68c964f4c71f14aba222fa6626fcf017ce41301095d1b5f16
+STEP 1/4: FROM scratch
+STEP 2/4: COPY --chmod=0555 bin/reset-worker /reset-worker
+--> Using cache 3b2535aca3f30ddaeb7cbaa9a74b50f363dd335cfb9dff518164c71ed1ba4bb1
+--> 3b2535aca3f3
+STEP 3/4: USER 65532:65532
+--> Using cache 58940d1b042261fabecf0ed7d602d203166b0dacb6b6a43ded07af656c236823
+--> 58940d1b0422
+STEP 4/4: ENTRYPOINT ["/reset-worker"]
+--> Using cache e9746a8e01b70bf45ba2a860484b4d657768d267af8a4337979102ad48812270
+COMMIT localhost:5001/reset:v1
+--> e9746a8e01b7
+Successfully tagged localhost:5001/reset:v1
+e9746a8e01b70bf45ba2a860484b4d657768d267af8a4337979102ad48812270
+Getting image source signatures
+Copying blob sha256:7e44e978d70f72a9985dd46e31efc55c037f082e1441851f5e3bccbe1e5b4e73
+Copying config sha256:e9746a8e01b70bf45ba2a860484b4d657768d267af8a4337979102ad48812270
+Writing manifest to image destination
+Getting image source signatures
+Copying blob sha256:568ebec6be52f1d39b3963201863fe5e9c920e027640a527031b9e7fe43c9db0
+Copying blob sha256:455f1588e8ce80c845dab6ef14e32db5542454af960988b75eebd5ac7487d36c
+Copying config sha256:3450c676c4a120a7aab7f65b86892a659a56c03d6d262334fb95e600b4a0d794
+Writing manifest to image destination
+Getting image source signatures
+Copying blob sha256:8442a4e23875bb81369554d57758e05cb4021d52160d2c910238c5584bc9b755
+Copying config sha256:f6ff3107c9cca2f68c964f4c71f14aba222fa6626fcf017ce41301095d1b5f16
+Writing manifest to image destination
+Digest-pinned fixture values written to /tmp/bootc-story17-final-fixture/values.json

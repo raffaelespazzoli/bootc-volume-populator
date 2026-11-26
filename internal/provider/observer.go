@@ -154,12 +154,32 @@ func (p *Provider) reconcileRequest(ctx context.Context, request reconcile.Reque
 		cm, e := p.Client.CoreV1().ConfigMaps(p.Store.Namespace).Get(ctx, request.Name, metav1.GetOptions{})
 		if e == nil {
 			r, e := state.Decode([]byte(cm.Data["request.json"]))
-			if e == nil && (r.Retry != nil && r.Result == nil || r.CleanupDiagnostic != nil) {
-				return reconcile.Result{RequeueAfter: 5 * time.Second}, nil
+			if e == nil {
+				return reconcile.Result{RequeueAfter: observationInterval(r)}, nil
 			}
 		}
 	}
 	return reconcile.Result{}, safe(err)
+}
+
+// observationInterval retains fast progress for active work without repeatedly
+// spending the shared API budget on settled requests needing operator recovery.
+// Indexed resource events still wake those requests immediately. Terminal retry
+// records need a shorter fallback because credential corrections are not watched.
+func observationInterval(r state.Record) time.Duration {
+	if r.CleanupDiagnostic != nil && r.CleanupDiagnostic.Reason == "CleanupPending" {
+		return 5 * time.Second
+	}
+	if r.Retry != nil && r.Result == nil {
+		if !r.Cycle.Terminal {
+			return 5 * time.Second
+		}
+		return time.Minute
+	}
+	if r.CleanupDiagnostic != nil {
+		return 5 * time.Minute
+	}
+	return 0
 }
 
 func (p *Provider) observeRequest(ctx context.Context, name string) error {

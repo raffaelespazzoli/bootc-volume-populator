@@ -1,0 +1,40 @@
+./test/integration/run.sh
+Release "fixture" has been upgraded. Happy Helming!
+NAME: fixture
+LAST DEPLOYED: Mon Nov 16 08:40:01 2026
+NAMESPACE: bootc-fixture-system
+STATUS: deployed
+REVISION: 35
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+deployment "fixture-bootc" successfully rolled out
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com unchanged
+customresourcedefinition.apiextensions.k8s.io/bootcimages.bootc-volume-populator.redhat-cop.com condition met
+serviceaccount/tenant unchanged
+role.rbac.authorization.k8s.io/tenant unchanged
+rolebinding.rbac.authorization.k8s.io/tenant unchanged
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+no
+configmap/denial-sentinel unchanged
+no
+no
+bootcimage.bootc-volume-populator.redhat-cop.com/fixture unchanged
+persistentvolumeclaim/fixture-bcf44e433661-output created
+pod/fixture-bcf44e433661-reader created
+Timed out waiting for fixture-bcf44e433661-output phase succeeded
+Failure diagnostics retained in /home/rspazzol/.local/state/bootc-volume-populator/fixture/diagnostics; no test resources deleted.
+make: *** [Makefile:37: test-integration] Error 1

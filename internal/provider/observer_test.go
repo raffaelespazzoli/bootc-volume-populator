@@ -278,3 +278,116 @@ func TestObserverInitialListFairness(t *testing.T) {
 		})
 	}
 }
+
+func TestObservationIntervalsPreserveActiveRetryAndCorrectionPolling(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		retry      bool
+		terminal   bool
+		diagnostic string
+		want       time.Duration
+	}{
+		{"scheduled retry", true, false, "", 5 * time.Second},
+		{"active retry with retained prime", true, false, "LibraryPrimeRetained", 5 * time.Second},
+		{"terminal correction", true, true, "", time.Minute},
+		{"terminal correction with retained finalizer", true, true, "LibraryFinalizerRetained", time.Minute},
+		{"pending cleanup overrides terminal", true, true, "CleanupPending", 5 * time.Second},
+		{"manual finalizer recovery", false, true, "LibraryFinalizerRetained", 5 * time.Minute},
+		{"manual identity recovery", false, true, "ResourceIdentityMismatch", 5 * time.Minute},
+		{"settled", false, true, "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := state.Record{}
+			r.Cycle.Terminal = tc.terminal
+			r.Cycle.AttemptsStarted = 2
+			if tc.retry {
+				r.Retry = &state.Retry{Version: 1}
+				if !tc.terminal {
+					r.Cycle.NextRetryAt = "2026-11-16T12:00:30Z"
+				}
+			}
+			if tc.diagnostic != "" {
+				r.CleanupDiagnostic = &state.CleanupDiagnostic{Version: 1, Reason: tc.diagnostic}
+			}
+			before := r.Cycle
+			if got := observationInterval(r); got != tc.want {
+				t.Fatalf("interval %s, want %s", got, tc.want)
+			}
+			if r.Cycle != before {
+				t.Fatal("poll selection altered durable retry budget or deadline")
+			}
+		})
+	}
+}
+
+func TestManualCleanupResourceEventBypassesSlowFallback(t *testing.T) {
+	p, params, pod := fixtureProvider(t)
+	ctx := context.Background()
+	// Begin with provider-owned resources already cleaned; only the library
+	// prime remains, as on a retained failed request after restart.
+	if err := p.Client.CoreV1().Pods(pod.Namespace).Delete(ctx, pod.Name, metav1.DeleteOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Fail("WorkerInterrupted")
+	r.Attempt.WritersStoppedAt = "2026-11-16T12:00:00Z"
+	r.Cleanup.Worker = "complete"
+	r.Cleanup.Scratch = "complete"
+	if _, err = p.Store.Save(ctx, cm, r); err != nil {
+		t.Fatal(err)
+	}
+	key := reconcile.Request{NamespacedName: types.NamespacedName{Namespace: cm.Namespace, Name: cm.Name}}
+	var result reconcile.Result
+	for i := 0; i < 4; i++ {
+		result, err = p.reconcileRequest(ctx, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.RequeueAfter == 5*time.Minute {
+			break
+		}
+	}
+	if result.RequeueAfter != 5*time.Minute {
+		t.Fatalf("manual cleanup still polls quickly: %+v", result)
+	}
+	cm, r, err = p.Store.Load(ctx, identity(params.Pvc))
+	if err != nil || r.CleanupDiagnostic == nil || r.CleanupDiagnostic.Reason != "LibraryPrimeRetained" {
+		t.Fatalf("expected retained-prime diagnostic: %+v, %v", r.CleanupDiagnostic, err)
+	}
+	before := r.Cycle
+	scheme := runtime.NewScheme()
+	_ = corev1.AddToScheme(scheme)
+	reader := crfake.NewClientBuilder().WithScheme(scheme).WithObjects(cm).WithIndex(&corev1.ConfigMap{}, relatedResourceIndex, p.relatedResources).Build()
+	q := workqueue.NewTypedRateLimitingQueue(observerControllerOptions().RateLimiter)
+	defer q.ShutDown()
+	q.AddAfter(key, result.RequeueAfter)
+	// Simulate the library/operator completing its obligation. Its deletion
+	// event must bypass the five-minute fallback and reconcile fresh API state.
+	if err = p.Client.CoreV1().PersistentVolumeClaims(params.PvcPrime.Namespace).Delete(ctx, params.PvcPrime.Name, metav1.DeleteOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	h := handler.EnqueueRequestsFromMapFunc(p.mapResource(reader))
+	h.Delete(ctx, event.DeleteEvent{Object: params.PvcPrime}, q)
+	if q.Len() != 1 {
+		t.Fatal("prime deletion did not enqueue immediate recovery")
+	}
+	actual, _ := q.Get()
+	q.Done(actual)
+	if actual != key {
+		t.Fatal("event routed to a different request")
+	}
+	result, err = p.reconcileRequest(ctx, actual)
+	if err != nil || result.RequeueAfter != 0 {
+		t.Fatalf("recovery did not settle: %+v, %v", result, err)
+	}
+	_, r, err = p.Store.Load(ctx, identity(params.Pvc))
+	if err != nil || r.CleanupDiagnostic != nil || r.Cleanup.Prime != "complete" || r.Cycle != before {
+		t.Fatalf("recovery changed budget or retained diagnostic: %+v, %v", r, err)
+	}
+	if _, err = p.Client.CoreV1().PersistentVolumes().Get(ctx, "pv", metav1.GetOptions{}); err != nil {
+		t.Fatalf("observer removed library-owned volume: %v", err)
+	}
+}

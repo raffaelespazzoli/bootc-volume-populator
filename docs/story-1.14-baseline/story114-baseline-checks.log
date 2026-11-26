@@ -1,0 +1,8 @@
+go vet ./...
+./hack/generate-check.sh
+make[1]: Entering directory '/home/rspazzol/git/bootc-volume-populator'
+./hack/tools.sh controller-gen object paths=./api/... crd rbac:roleName=bootc-volume-populator paths=./... output:crd:artifacts:config=config/crd/bases output:rbac:artifacts:config=config/rbac
+mkdir -p charts/bootc-volume-populator/crds
+cp config/crd/bases/*.yaml charts/bootc-volume-populator/crds/
+make[1]: Leaving directory '/home/rspazzol/git/bootc-volume-populator'
+go build ./cmd/...
