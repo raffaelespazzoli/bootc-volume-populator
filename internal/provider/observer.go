@@ -276,10 +276,8 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 			return e
 		}
 	}
-	if r.SchemaVersion == 2 && r.Phase != "failed" && r.Result == nil {
-		if expired, e := p.expireVM(ctx, cm, r); expired || e != nil {
-			return p.reportVMError(ctx, r, e)
-		}
+	if r.SchemaVersion == 2 {
+		return state.ErrRecovery
 	}
 	if r.Attempt != nil && r.Attempt.State == "running" && r.Result == nil && r.Failure == nil {
 		return p.observeActiveDiagnostic(ctx, cm, r)

@@ -52,10 +52,12 @@ func Validate(spec api.BootcImageSpec) (reference.Named, error) {
 
 // Resolver permits only the administrator's fixed fixture registry/repository.
 // Its transport does not follow redirects, use ambient credentials or forward authorization.
+// TrustPEM is the only HTTPS root set. An empty bundle fails closed; TLS is never disabled.
 type Resolver struct {
 	ArbitrarySource bool
 	AllowedImage    string
 	Insecure        bool
+	TrustPEM        []byte
 }
 
 // Resolve verifies a registry manifest and freezes its sha256 content digest.
@@ -107,7 +109,10 @@ func (r Resolver) ResolveWithAuth(ctx context.Context, spec api.BootcImageSpec, 
 		req.SetBasicAuth(auth.Username, auth.Password)
 	}
 	req.Header.Set("Accept", "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json")
-	client := &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}
+	client, err := TrustedClient(r.Insecure, r.TrustPEM)
+	if err != nil {
+		return "", err
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", errors.New("RegistryUnavailable")

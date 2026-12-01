@@ -43,20 +43,21 @@ type Failure struct {
 
 // Profile freezes tooling/storage/placement. SizingVersion 2 plans each source in its guest.
 type Profile struct {
-	SizingVersion     int                         `json:"sizingVersion,omitempty"`
-	ScratchClassUID   string                      `json:"scratchClassUid"`
-	SourceDigest      string                      `json:"sourceDigest"`
-	BuilderImage      string                      `json:"builderImage"`
-	OutputMode        corev1.PersistentVolumeMode `json:"outputMode"`
-	OutputClass       string                      `json:"outputClass"`
-	OutputClassUID    string                      `json:"outputClassUid"`
-	BindingMode       storagev1.VolumeBindingMode `json:"bindingMode"`
-	SelectedNode      string                      `json:"selectedNode,omitempty"`
-	ScratchClass      string                      `json:"scratchClass"`
-	OutputBytes       int64                       `json:"outputBytes"`
-	OutputDeviceBytes int64                       `json:"outputDeviceBytes"`
-	ScratchBytes      int64                       `json:"scratchBytes"`
-	RawBytes          int64                       `json:"rawBytes"`
+	SizingVersion        int                         `json:"sizingVersion,omitempty"`
+	ScratchClassUID      string                      `json:"scratchClassUid"`
+	SourceDigest         string                      `json:"sourceDigest"`
+	BuilderImage         string                      `json:"builderImage"`
+	BuilderArchiveSHA256 string                      `json:"builderArchiveSHA256,omitempty"`
+	OutputMode           corev1.PersistentVolumeMode `json:"outputMode"`
+	OutputClass          string                      `json:"outputClass"`
+	OutputClassUID       string                      `json:"outputClassUid"`
+	BindingMode          storagev1.VolumeBindingMode `json:"bindingMode"`
+	SelectedNode         string                      `json:"selectedNode,omitempty"`
+	ScratchClass         string                      `json:"scratchClass"`
+	OutputBytes          int64                       `json:"outputBytes"`
+	OutputDeviceBytes    int64                       `json:"outputDeviceBytes"`
+	ScratchBytes         int64                       `json:"scratchBytes"`
+	RawBytes             int64                       `json:"rawBytes"`
 }
 
 // Admission versions persisted semantics separately from the closed v2 outcome.
@@ -96,11 +97,25 @@ func Select(o Options, builder, appliance string, claim, prime *corev1.Persisten
 
 // SelectAppliance admits only the separately versioned packaged runtime. Its
 // image pin is frozen by record v3; legacy VM admission keeps its original pin.
-func SelectAppliance(o Options, builder, image string, claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) *Admission {
-	if builder != MeasuredBuilder || !regexp.MustCompile(`^quay\.io/[^\s@]+@sha256:[a-f0-9]{64}$`).MatchString(image) {
+func SelectAppliance(o Options, builder, archive, image string, claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) *Admission {
+	embedded := archive != ""
+	if embedded && (builder != "" || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(archive)) || !embedded && builder != MeasuredBuilder || !regexp.MustCompile(`^quay\.io/[^\s@]+@sha256:[a-f0-9]{64}$`).MatchString(image) {
 		return &Admission{Version: 2, Failure: &Failure{Reason: "UnsupportedConfiguration"}}
 	}
-	a := selectStorage(o, builder, claim, prime, sc)
+	// selectStorage validates BuilderImage before the archive fingerprint is
+	// attached; stage the measured pin only for that check, then replace it.
+	admitBuilder := builder
+	if embedded {
+		admitBuilder = MeasuredBuilder
+	}
+	a := selectStorage(o, admitBuilder, claim, prime, sc)
+	if embedded && a.Profile != nil {
+		a.Profile.BuilderImage = ""
+		a.Profile.BuilderArchiveSHA256 = archive
+		if !a.Profile.Valid() || !a.Profile.ClaimsMatch(claim, prime, sc) {
+			return &Admission{Version: 2, Failure: &Failure{Reason: "UnsupportedConfiguration"}}
+		}
+	}
 	a.Version = 2
 	return a
 }
@@ -170,7 +185,14 @@ func (a *Admission) Valid() bool {
 // Valid checks the serialized candidate independently of mutable defaults.
 func (p *Profile) Valid() bool {
 	name := regexp.MustCompile(`^[a-z0-9](?:[-a-z0-9.]*[a-z0-9])?$`)
-	if p == nil || p.ScratchClassUID == "" || p.BuilderImage != MeasuredBuilder || p.OutputClassUID == "" || len(p.OutputClass) > 253 || !name.MatchString(p.OutputClass) || p.ScratchClass != "ontap-san" {
+	if p == nil || p.ScratchClassUID == "" || p.OutputClassUID == "" || len(p.OutputClass) > 253 || !name.MatchString(p.OutputClass) || p.ScratchClass != "ontap-san" {
+		return false
+	}
+	if p.BuilderArchiveSHA256 != "" {
+		if p.BuilderImage != "" || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(p.BuilderArchiveSHA256) {
+			return false
+		}
+	} else if p.BuilderImage != MeasuredBuilder {
 		return false
 	}
 	if p.SizingVersion == 2 {

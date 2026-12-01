@@ -20,10 +20,11 @@ var sourceResource = schema.GroupVersionResource{Group: "bootc-volume-populator.
 // liveParams reads only the referenced source; watch payloads are never authority.
 func (p *Provider) liveParams(ctx context.Context, claim, prime *corev1.PersistentVolumeClaim) (machinery.PopulatorParams, error) {
 	params := machinery.PopulatorParams{Pvc: claim, PvcPrime: prime}
-	if p.VMClient == nil || claim.Spec.DataSourceRef == nil || claim.Spec.DataSourceRef.Name == "" || claim.Spec.DataSourceRef.Kind != "BootcImage" || claim.Spec.DataSourceRef.APIGroup == nil || *claim.Spec.DataSourceRef.APIGroup != sourceResource.Group || claim.Spec.DataSourceRef.Namespace != nil && *claim.Spec.DataSourceRef.Namespace != claim.Namespace {
+	client := p.Dynamic
+	if client == nil || claim.Spec.DataSourceRef == nil || claim.Spec.DataSourceRef.Name == "" || claim.Spec.DataSourceRef.Kind != "BootcImage" || claim.Spec.DataSourceRef.APIGroup == nil || *claim.Spec.DataSourceRef.APIGroup != sourceResource.Group || claim.Spec.DataSourceRef.Namespace != nil && *claim.Spec.DataSourceRef.Namespace != claim.Namespace {
 		return params, state.ErrRecovery
 	}
-	obj, e := p.VMClient.Resource(sourceResource).Namespace(claim.Namespace).Get(ctx, claim.Spec.DataSourceRef.Name, metav1.GetOptions{})
+	obj, e := client.Resource(sourceResource).Namespace(claim.Namespace).Get(ctx, claim.Spec.DataSourceRef.Name, metav1.GetOptions{})
 	if e != nil && !apierrors.IsNotFound(e) {
 		return params, state.ErrRecovery
 	}
@@ -100,6 +101,9 @@ func (p *Provider) retryAttempt(ctx context.Context, cm *corev1.ConfigMap, r sta
 		return false, e
 	}
 	if e = p.selectInvocation(&r, claim, prime, params); e != nil {
+		return false, e
+	}
+	if e = p.freezeTrust(ctx, &r); e != nil {
 		return false, e
 	}
 	if _, e = p.Store.Save(ctx, cm, r); e != nil {

@@ -1,4 +1,4 @@
-// Package provider connects fixture and VM workers to the unmodified volume-populator library.
+// Package provider connects fixture and appliance workers to the unmodified volume-populator library.
 package provider
 
 import (
@@ -33,8 +33,9 @@ type Provider struct {
 	ResetImage                                      string
 	Now                                             func() time.Time
 	Candidate                                       *storage.Options
-	VMClient                                        dynamic.Interface
-	VMConfig                                        *state.VMInvocation
+	TrustPEM                                        []byte
+	TrustPath                                       string
+	Dynamic                                         dynamic.Interface
 	ApplianceConfig                                 *state.ApplianceInvocation
 	Client                                          kubernetes.Interface
 	Store                                           state.Store
@@ -44,6 +45,20 @@ type Provider struct {
 	SourcePullSecretName                            string
 	CredentialKey                                   credentials.Key
 	locks                                           requestLocks
+}
+
+var errVMObservation = errors.New("VMObservationUnavailable")
+
+// vmSafe keeps transient API failures distinct from validated contradictions,
+// while preventing raw API diagnostics from reaching tenant events.
+func vmSafe(err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, state.ErrRecovery) || apierrors.IsNotFound(err) {
+		return state.ErrRecovery
+	}
+	return errVMObservation
 }
 
 func identity(o metav1.Object) state.Identity {
@@ -85,8 +100,8 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 		}
 		return safe(err)
 	}
-	// A v2 request requires the VM API adapter, including after controller reinstall.
-	if r.SchemaVersion == 2 && p.VMClient == nil {
+	// Schema 2 is not executed. Leave the record and retained output unchanged.
+	if r.SchemaVersion == 2 {
 		return state.ErrRecovery
 	}
 	if r.Result == nil && r.InputObservation != nil && r.InputObservation.Credential.State != "anonymous" && r.InputObservation.CheckKey(p.CredentialKey) != nil {
@@ -117,6 +132,9 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 			return err
 		}
 		if err = p.selectInvocation(&r, claim, prime, params); err != nil {
+			return err
+		}
+		if err = p.freezeTrust(ctx, &r); err != nil {
 			return err
 		}
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
@@ -256,10 +274,7 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 		return p.ensureAppliance(ctx, cm, r)
 	}
 	if r.SchemaVersion == 2 {
-		if err := p.checkMeasuredStorage(ctx, r); err != nil {
-			return err
-		}
-		return p.ensureVM(ctx, cm, r)
+		return state.ErrRecovery
 	}
 	desired := worker.Pod(r, p.WorkerImage, p.WorkerServiceAccount)
 	pod, e := p.Client.CoreV1().Pods(p.Store.Namespace).Get(ctx, desired.Name, metav1.GetOptions{})
@@ -298,7 +313,7 @@ func (p *Provider) storageAllowed(claim, prime *corev1.PersistentVolumeClaim, pa
 			return admission.Valid() && admission.Profile != nil && admission.Profile.ClaimsMatch(claim, prime, params.StorageClass)
 		}
 	}
-	class, useVM := p.StorageClass, p.VMConfig != nil
+	class, useVM := p.StorageClass, false
 	if len(records) > 0 {
 		r := records[0]
 		useVM = r.SchemaVersion == 2
@@ -384,11 +399,7 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 		return p.completeAppliance(ctx, cm, r)
 	}
 	if r.SchemaVersion == 2 {
-		if r.Phase == "failed" {
-			return false, errors.New(r.Reason)
-		}
-		done, err := p.completeVM(ctx, cm, r)
-		return done, p.reportVMError(ctx, r, err)
+		return false, state.ErrRecovery
 	}
 	if r.Phase == "failed" {
 		return false, errors.New(r.Reason)
@@ -590,8 +601,7 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 		return p.cleanupAppliance(ctx, cm, r)
 	}
 	if r.SchemaVersion == 2 {
-		err := p.cleanupVM(ctx, cm, r)
-		return p.reportVMError(ctx, r, err)
+		return state.ErrRecovery
 	}
 	if r.Attempt == nil || (r.Cleanup.Worker == "complete" && r.Cleanup.Scratch == "complete" && (r.Cleanup.Credentials == "complete" || r.Cleanup.Credentials == "not-created")) {
 		return nil
@@ -692,6 +702,13 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 			pending = true
 		}
 	}
+	if !pending {
+		trustPending, e := p.deleteOwnedTrust(ctx, r)
+		if e != nil {
+			return safe(e)
+		}
+		pending = trustPending
+	}
 	if !pending && r.Attempt != nil && r.Attempt.Scratch != nil && r.Cleanup.Scratch != "complete" {
 		id := r.Attempt.Scratch
 		pvc, err := p.Client.CoreV1().PersistentVolumeClaims(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
@@ -749,23 +766,24 @@ func (p *Provider) selectInvocation(r *state.Record, claim, prime *corev1.Persis
 		r.SchemaVersion = 3
 		r.Attempt.Appliance = &state.ApplianceRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.ApplianceConfig}
 		i := &r.Attempt.Appliance.Invocation
-		i.Storage = storage.SelectAppliance(*p.Candidate, i.BuilderImage, i.Image, claim, prime, params.StorageClass)
-	} else if p.VMConfig != nil {
-		r.SchemaVersion = 2
-		r.Attempt.VM = &state.VMRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.VMConfig}
-		if p.Candidate != nil {
-			i := &r.Attempt.VM.Invocation
-			i.Storage = storage.Select(*p.Candidate, i.BuilderImage, i.ApplianceImage, claim, prime, params.StorageClass)
-			if i.Storage.Profile != nil {
-				i.StorageClass = i.Storage.Profile.OutputClass
-				i.OutputBytes = i.Storage.Profile.OutputBytes
-				i.ScratchBytes = i.Storage.Profile.ScratchBytes
-				i.ArtifactBytes = i.Storage.Profile.RawBytes
-			}
+		i.Storage = storage.SelectAppliance(*p.Candidate, i.BuilderImage, i.BuilderArchiveSHA256, i.Image, claim, prime, params.StorageClass)
+		bundle, err := p.currentTrust()
+		if err != nil {
+			return err
+		}
+		if len(bundle) > 0 {
+			i.TrustSHA256 = source.TrustFingerprint(bundle)
 		}
 	} else {
 		r.SchemaVersion = 1
 		r.Attempt.Invocation = &state.Invocation{StopVersion: 1, Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass, InsecureRegistry: p.Resolver.Insecure}
+		bundle, err := p.currentTrust()
+		if err != nil {
+			return err
+		}
+		if len(bundle) > 0 {
+			r.Attempt.Invocation.TrustSHA256 = source.TrustFingerprint(bundle)
+		}
 	}
 
 	return nil

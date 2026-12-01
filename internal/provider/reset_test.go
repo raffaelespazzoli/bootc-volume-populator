@@ -3,17 +3,12 @@ package provider
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	machinery "github.com/kubernetes-csi/lib-volume-populator/v3/populator-machinery"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	discoveryfake "k8s.io/client-go/discovery/fake"
-	dynamicfake "k8s.io/client-go/dynamic/fake"
 
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
 	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
@@ -461,24 +456,5 @@ func TestOriginalDeletionWaitsForRunningAndCompletedResetCleanup(t *testing.T) {
 				t.Fatal("PV removed")
 			}
 		})
-	}
-}
-
-func TestResetOutputRefusesActiveVMIWithoutActivePod(t *testing.T) {
-	ctx := context.Background()
-	p, params, r := pendingResetFixture(t)
-	p.Client.Discovery().(*discoveryfake.FakeDiscovery).Resources = []*metav1.APIResourceList{{GroupVersion: "kubevirt.io/v1", APIResources: []metav1.APIResource{{Name: "virtualmachineinstances", Namespaced: true}}}}
-	vmi := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "kubevirt.io/v1", "kind": "VirtualMachineInstance", "metadata": map[string]any{"name": "competing", "namespace": r.Prime.Namespace}, "status": map[string]any{"phase": "Running"}, "spec": map[string]any{"volumes": []any{map[string]any{"name": "output", "persistentVolumeClaim": map[string]any{"claimName": r.Prime.Name}}}}}}
-	p.VMClient = dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), map[schema.GroupVersionResource]string{worker.VMIResource: "VirtualMachineInstanceList"}, vmi)
-	cm, r, e := p.Store.Load(ctx, r.Request)
-	if e != nil {
-		t.Fatal(e)
-	}
-	if ready, e := p.resetOutput(ctx, cm, r, params.Pvc, params.PvcPrime); ready || !errors.Is(e, state.ErrRecovery) {
-		t.Fatalf("active VMI allowed: %v %v", ready, e)
-	}
-	pods, e := p.Client.CoreV1().Pods(r.Prime.Namespace).List(ctx, metav1.ListOptions{})
-	if e != nil || len(pods.Items) != 0 {
-		t.Fatal("reset created beside active VMI")
 	}
 }

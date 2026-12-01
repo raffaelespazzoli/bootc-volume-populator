@@ -48,7 +48,7 @@ func TestPreflightRetryRestartAndCorrection(t *testing.T) {
 	})
 	dyn := dynamicfake.NewSimpleDynamicClient(runtime.NewScheme(), input)
 	now := time.Date(2026, 11, 14, 12, 0, 0, 0, time.UTC)
-	p := &Provider{Client: client, VMClient: dyn, Store: state.Store{Client: client, Namespace: "control", InstallationID: installation}, StorageClass: class, WorkerServiceAccount: "worker", WorkerImage: "registry.test/worker@sha256:" + strings.Repeat("a", 64), ResetImage: "registry.test/reset@sha256:" + strings.Repeat("b", 64), RetryLimit: 3, Resolver: source.Resolver{AllowedImage: image, Insecure: true}, Now: func() time.Time { return now }}
+	p := &Provider{Client: client, Dynamic: dyn, Store: state.Store{Client: client, Namespace: "control", InstallationID: installation}, StorageClass: class, WorkerServiceAccount: "worker", WorkerImage: "registry.test/worker@sha256:" + strings.Repeat("a", 64), ResetImage: "registry.test/reset@sha256:" + strings.Repeat("b", 64), RetryLimit: 3, Resolver: source.Resolver{AllowedImage: image, Insecure: true}, Now: func() time.Time { return now }}
 	params := machinery.PopulatorParams{Pvc: claim, PvcPrime: prime, StorageClass: &storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: class}}, Unstructured: input}
 	for ordinal := 1; ordinal <= 4; ordinal++ {
 		_ = p.Populate(ctx, params)
@@ -93,7 +93,7 @@ func TestPreflightRetryRestartAndCorrection(t *testing.T) {
 			t.Fatal("not exhausted")
 		}
 		// Recreate the provider to model loss of every controller-local retry variable.
-		p = &Provider{Client: client, VMClient: dyn, Store: p.Store, StorageClass: class, WorkerServiceAccount: p.WorkerServiceAccount, WorkerImage: p.WorkerImage, ResetImage: p.ResetImage, RetryLimit: 3, Resolver: p.Resolver, Now: func() time.Time { return now }}
+		p = &Provider{Client: client, Dynamic: dyn, Store: p.Store, StorageClass: class, WorkerServiceAccount: p.WorkerServiceAccount, WorkerImage: p.WorkerImage, ResetImage: p.ResetImage, RetryLimit: 3, Resolver: p.Resolver, Now: func() time.Time { return now }}
 	}
 	obj, _ := dyn.Resource(sourceResource).Namespace("tenant").Get(ctx, "source", metav1.GetOptions{})
 	obj.SetAnnotations(map[string]string{"metadata-only": "true"})

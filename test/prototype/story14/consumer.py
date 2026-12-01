@@ -82,7 +82,10 @@ def main():
     trusted=[json.loads(cm['data']['request.json']) for cm in records if cm['metadata'].get('labels',{}).get('bootc-volume-populator.redhat-cop.com/request-uid')==claim['metadata']['uid'] and cm['metadata'].get('labels',{}).get('bootc-volume-populator.redhat-cop.com/component')=='request-state']
     if len(trusted)!=1:raise ValueError('missing trusted population record')
     r=trusted[0]
-    if r['schemaVersion']!=2 or r['phase']!='succeeded' or r['request']['uid']!=claim['metadata']['uid'] or not r['result']['verified'] or r['result']['pv']['uid']!=pv['metadata']['uid'] or r['result']['vm']['converterExitCode']!=0 or r['result']['vm']['verifierExitCode']!=0:raise ValueError('trusted population evidence mismatch')
+    appliance=r['result'].get('appliance') or {}
+    if (r['schemaVersion']!=3 or r['phase']!='succeeded' or r['request']['uid']!=claim['metadata']['uid'] or not r['result']['verified']
+        or r['result']['pv']['uid']!=pv['metadata']['uid'] or appliance.get('converterExitCode')!=0 or appliance.get('verifierExitCode')!=0):
+        raise ValueError('trusted population evidence mismatch')
     name='story14-consumer-'+str(uuid.uuid4())[:8]
     vm=dict(apiVersion='kubevirt.io/v1',kind='VirtualMachine',metadata=dict(name=name,namespace='bootc-volume-upload-test',labels={'bootc-volume-populator.redhat-cop.com/story14':'external-consumer'}),spec=dict(runStrategy='Once',template=dict(spec=dict(terminationGracePeriodSeconds=30,domain=dict(cpu=dict(cores=2),memory=dict(guest='2Gi'),devices=dict(autoattachPodInterface=False,autoattachSerialConsole=True,logSerialConsole=True,disks=[dict(name='root',disk=dict(bus='virtio'),bootOrder=1)])),volumes=[dict(name='root',persistentVolumeClaim=dict(claimName=args.claim))]))))
     result=subprocess.run(BASE+['create','-f','-','-o','json'],input=json.dumps(vm).encode(),capture_output=True,check=True,timeout=30)

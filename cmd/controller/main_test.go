@@ -6,14 +6,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/command"
 	storagepolicy "github.com/redhat-cop/bootc-volume-populator/internal/storage"
 	storagev1 "k8s.io/api/storage/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func TestVMImagePinsRejectUnsupportedRegistryBeforeReconciliation(t *testing.T) {
+func TestImagePinsRejectUnsupportedRegistryBeforeReconciliation(t *testing.T) {
 	valid := "quay.io/example/worker@sha256:" + strings.Repeat("a", 64)
-	if !vmImagePinsValid(valid, valid, valid) {
+	if !command.ImagePinsValid(valid, valid) {
 		t.Fatal("accepted Quay pins rejected")
 	}
 	for _, invalid := range []string{
@@ -21,21 +22,17 @@ func TestVMImagePinsRejectUnsupportedRegistryBeforeReconciliation(t *testing.T) 
 		"quay.io/example/worker:latest", "", "quay.io/example/worker@sha256:" + strings.Repeat("A", 64),
 		"quay.io/example/worker @sha256:" + strings.Repeat("a", 64),
 	} {
-		for index := 0; index < 3; index++ {
-			pins := []string{valid, valid, valid}
-			pins[index] = invalid
-			if vmImagePinsValid(pins...) {
-				t.Fatalf("accepted unsupported pin at position %d: %q", index, invalid)
-			}
+		if command.ImagePinsValid(valid, invalid) || command.ImagePinsValid(invalid, valid) {
+			t.Fatalf("accepted unsupported pin %q", invalid)
 		}
 	}
 }
 
-func TestVMReconciliationPollIsBoundedWithoutChangingFixtureQueue(t *testing.T) {
-	if populationLimiter("fixture") != nil {
-		t.Fatal("fixture must retain the library default queue")
+func TestApplianceReconciliationPollIsBoundedWithoutChangingFixtureQueue(t *testing.T) {
+	if command.PopulationLimiter("fixture") != nil || command.PopulationLimiter("vm") != nil {
+		t.Fatal("fixture and removed vm mode must retain no special queue")
 	}
-	limiter := populationLimiter("vm")
+	limiter := command.PopulationLimiter("appliance")
 	for n := 0; n < 30; n++ {
 		delay := limiter.When("pvc/test/request")
 		if delay < time.Second || delay > 30*time.Second || n > 5 && delay != 30*time.Second {
@@ -63,7 +60,7 @@ func TestCandidateScratchStartupFailureDisablesAdmission(t *testing.T) {
 		{nil, nil, "CandidateAdmissionDisabled: UnsupportedConfiguration"}, {&storagev1.StorageClass{}, nil, "CandidateAdmissionDisabled: UnsupportedConfiguration"},
 	} {
 		candidate := &storagepolicy.Options{Enabled: true}
-		if got := configureCandidateScratch(candidate, tc.sc, tc.err); got != tc.want {
+		if got := command.ConfigureCandidateScratch(candidate, tc.sc, tc.err); got != tc.want {
 			t.Fatalf("diagnostic %q", got)
 		}
 		if tc.want != "" && (candidate.Enabled || candidate.ScratchClassUID != "") {

@@ -54,3 +54,15 @@ func TestManifestAndBuildInputsIdentical(t *testing.T) {
 		t.Fatal("manifest/build customization drift")
 	}
 }
+
+func TestFrozenTrustDisablesAmbientCertDirectories(t *testing.T) {
+	cfg := testConfig()
+	cfg.TrustSHA256 = strings.Repeat("d", 64)
+	args := strings.Join(builderArgs(cfg, true), "\n")
+	if !strings.Contains(args, "SSL_CERT_FILE=/trust/ca-bundle.crt") || !strings.Contains(args, "SSL_CERT_DIR="+exclusiveCertDir) || !strings.Contains(args, exclusiveCertDir+":"+exclusiveCertDir+":ro") {
+		t.Fatal(args)
+	}
+	if strings.Contains(args, "tls-ca-bundle.pem") {
+		t.Fatal(args)
+	}
+}

@@ -1,4 +1,8 @@
 
+- source_plan: `_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-admit-rwx-output-and-remove-storage-vendor-hardcodes.md`
+  summary: SUPERSEDED 2026-12-01 by Story 1.15 (Admit RWX output and remove storage-vendor hardcodes). Prior note: Measure and admit Block/ReadWriteMany (RWX) output for live-migratable consumer VMs; admission was Block/RWO-only on ontap-san.
+  evidence: Promoted to Story 1.15 with storage-agnostic product code (Helm-configured classes; no multi-class matrix). Tests may retain Trident values.
+
 - source_plan: `_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-integrate-verified-raw-output-and-external-guest-boot-plan.md`
   summary: Unverified medium concern that namespace-wide VM writer scans may cause API latency or lease pressure under concurrency.
   evidence: Review B7 confirmed namespace scans but not starvation; measure API latency and lease renewal with concurrent VM attempts and retained resources. The shared API limiter and bounded polling already exist; any optimization must still detect unrelated Pods/VMIs using either claim.

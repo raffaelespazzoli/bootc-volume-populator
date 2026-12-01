@@ -62,7 +62,7 @@ spec:
             - {{ printf "--appliance-resources-json=%s" (toJson .Values.worker.resources) | quote }}
             - --appliance-runtime-sha256={{ .Values.worker.runtimeSHA256 }}
             - --vm-appliance-image={{ .Values.worker.applianceImage }}
-            - --builder-image={{ .Values.worker.builderImage }}
+            - --builder-archive-sha256={{ .Values.worker.builderArchiveSHA256 }}
             - --verifier-image={{ .Values.worker.verifierImage }}
             - --candidate-enabled={{ .Values.worker.candidate.enabled }}
             - --candidate-filesystem-class={{ .Values.worker.candidate.filesystemClassName }}
@@ -79,6 +79,9 @@ spec:
             - --credential-revision-key-secret-name={{ .Values.credentialRevisionKeySecretName }}
             - --source-pull-secret-name={{ .Values.sourcePullSecretName }}
             - --insecure-fixture-registry={{ .Values.fixture.insecureRegistry }}
+            {{- if .Values.trustBundleSecretName }}
+            - --trust-bundle=/var/run/bootc-trust/ca-bundle.crt
+            {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -88,6 +91,11 @@ spec:
             - name: revision-key
               mountPath: /var/run/bootc-key
               readOnly: true
+            {{- if .Values.trustBundleSecretName }}
+            - name: trust-bundle
+              mountPath: /var/run/bootc-trust
+              readOnly: true
+            {{- end }}
       volumes:
         - name: revision-key
           secret:
@@ -95,3 +103,10 @@ spec:
             items:
               - {key: key, path: key}
               - {key: keyId, path: keyId}
+        {{- if .Values.trustBundleSecretName }}
+        - name: trust-bundle
+          secret:
+            secretName: {{ .Values.trustBundleSecretName }}
+            items:
+              - {key: ca.crt, path: ca-bundle.crt}
+        {{- end }}

@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/redhat-cop/bootc-volume-populator/internal/command"
 )
 
 type cancelAfterRemoval struct {
@@ -34,7 +36,7 @@ func TestCancelledFilesystemRunDoesNotPublishSuccess(t *testing.T) {
 		} else {
 			cancel()
 		}
-		err := run(runContext, "Filesystem", dir, "invocation", result)
+		err := command.Reset(runContext, "Filesystem", dir, "invocation", result)
 		cancel()
 		if err == nil {
 			t.Fatal("cancelled run succeeded")

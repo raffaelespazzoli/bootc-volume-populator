@@ -1,3 +1,8 @@
+# Superseded for new worker admission on 2026-11-26
+
+New releases use `docs/runtime-packaging.md`: one Pod-hosted QEMU image built from
+a virt-customize Fedora Cloud disk. This file remains the historical AD-18 record.
+
 # Adopted VM worker and Fedora bootc appliance
 
 Status: adopted direction by explicit user instruction, 2026-11-08. Build pipeline and controller integration remain implementation work. This decision is AD-18 in the architecture spine.

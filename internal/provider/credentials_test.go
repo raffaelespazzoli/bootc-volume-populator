@@ -412,7 +412,6 @@ func TestRetainedPreflightResolverPolicySurvivesAdmissionModeChange(t *testing.T
 				p.Resolver = source.Resolver{AllowedImage: fixtureImage, Insecure: true}
 				guest := source.Resolver{AllowedImage: guestImage, Insecure: true}
 				p.GuestResolver = &guest
-				p.VMConfig = nil
 				p.ApplianceConfig = nil
 				_, r, err := p.Store.Load(context.Background(), identity(params.Pvc))
 				if err != nil {

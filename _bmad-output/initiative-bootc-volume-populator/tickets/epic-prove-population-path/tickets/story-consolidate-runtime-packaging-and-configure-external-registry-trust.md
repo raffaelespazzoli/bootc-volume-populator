@@ -58,62 +58,42 @@ Verify: From a clean checkout, run established Go, generated-artifact, build, ki
 
 ### Identity and baseline
 
-Codex (GPT-6), with delegated implementation/investigation and independent review agents. Run-start and repair baseline: `af4df20787acf952a77c6599683f0973e324a60c`. Both clean-start checks returned empty status. The user explicitly authorized investigation and repair after the initial integration gate failed. No commits or pushes were created.
+Auto (Composer) via `/bmad-build`, with prior delegated planning/implementation turns in this continuous workflow. Canonical baseline Git revision for this implementation: `e82eef8eb3133cf71585d3ecfdc99641d0d0b65d` (clean at baseline gate). HEAD remains that revision; all implementation is uncommitted. User approved plan (1A/2C/3A/4D), authorized baseline repair, and authorized fixture cleanup/diagnostic recovery for final verification. No commits or pushes.
 
 ### Implementation summary
 
-Story 1.14 runtime packaging/trust implementation has not started. The separately authorized baseline repair reduces unnecessary observer fallback polling: active retries/pending cleanup retain five-second checks; terminal retry records retain one-minute corrective-input polling; other retained cleanup diagnostics use five minutes. Indexed resource events still reconcile immediately, and API-error backoff is unchanged. Retry budgets, ownership, permissions and library code are unchanged. Added behavioral recovery tests and documented intervals. The draft plan now identifies the remaining design choices.
+Delivered one multi-subcommand controller/reset/verify binary and image; relocated the fixture Containerfile; installed installation-wide file-backed registry trust through controller and guest/converter with exclusive RootCAs and per-attempt TrustPEM re-read; removed KubeVirt/`SchemaVersion` 2 execution paths (retained schema 2 decode refuses with `StateRecoveryRequired`); added sole maintainer `cloud-release.py` entry with Fedora Cloud 45-1.4 pin, `virt-customize`, embedded builder OCI archive and hard-fail of old publishers. Kind fixture suites prove simulated population. 2026-11-29: published digest-pinned appliance to Quay, deployed to etl7, and proved real conversion, PV handoff and external guest boot (`story114-8b49c52c`).
 
 ### Changed, added and deleted files
 
-Files changed or added by this run:
-
-- `_bmad-output/initiative-bootc-volume-populator/sprint-status.yaml`
-- `_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-consolidate-runtime-packaging-and-configure-external-registry-trust-plan.md`
-- `_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-consolidate-runtime-packaging-and-configure-external-registry-trust.md`
-- `docs/diagnostics.md`
-- `docs/story-1.14-baseline/evidence.json`
-- `docs/story-1.14-baseline/story114-baseline-checks.log`
-- `docs/story-1.14-baseline/story114-baseline-cluster.log`
-- `docs/story-1.14-baseline/story114-baseline-repair.log`
-- `docs/story-1.14-baseline/story114-repair-cluster-final.log`
-- `docs/story-1.14-baseline/story114-repair-images.log`
-- `docs/story-1.14-baseline/story114-repair-integration.log`
-- `docs/story-1.14-baseline/story114-repair-isolated-cluster.log`
-- `docs/story-1.14-baseline/story114-repair-isolated-images.log`
-- `docs/story-1.14-baseline/story114-repair-local-final.log`
-- `docs/story-1.14-baseline/story114-repair-local-rerun.log`
-- `docs/story-1.14-baseline/story114-repair-local.log`
-- `docs/story-1.14-baseline/story114-repair-original-extended.log`
-- `internal/provider/observer.go`
-- `internal/provider/observer_test.go`
-
-Deleted files: none.
+Uncommitted tree relative to `e82eef8` (path list from `git status --porcelain=v1 --untracked-files=all` at record time). Deleted: standalone `Dockerfile.fixture`/`Dockerfile.reset`/`Dockerfile.verifier`, verifier appliance mains, KubeVirt VM provider/worker sources and tests, containerDisk/packager/composer Containerfiles. Added: `cmd/bootc-volume-populator/`, `internal/command/`, `internal/source/trust.go`, `internal/provider/trust.go`, `hack/worker-appliance/cloud-release.py`, `test/images/fixture/Containerfile`, `docs/runtime-packaging.md`, related tests. Modified: chart values/schema/RBAC/controller args, appliance guest/launcher/config, provider populate/cleanup/credentials/diagnostics, source resolver, state/protocol contracts, kind build script, retries harness Conflict retry, docs/architecture notes, plan/sprint records. Full path inventory is in the working tree; detailed logs remain under `/tmp/bootc-story114-impl-20261126/` and the plan Verification section.
 
 ### Decisions and deviations
 
-Preserved the original cluster, retained resources and installation identity. Reused the already established `bootc-story17-final` regression fixture after inspecting it, matching the prior story's documented setup. Used supported bounded harness waits without weakening assertions. The original fixture's full integration also passed with its supported 1800-second wait; the default 240-second timeout still fails. Unchanged informer resyncs were investigated and ruled out; no resync setting was changed.
+Locked decisions: virt-customize (1A), no RPM lock (2C), OCI archive + `podman load` (3A), no KubeVirt/schema-2 compat (4D). Used isolated `bootc-story114-baseline` kind cluster for baseline and final gates after original-fixture backlog latency; original fixture preserved. Cleared leftover credential-registry pods/finalizers when session keyring quota blocked registry Ready. Retries harness now retries Conflict-only on protected ConfigMap delete. Target proof follow-ups: `SelectAppliance` stages MeasuredBuilder before attaching archive fingerprint; guest closes whole-disk FD before partition mkfs on Fedora 45; story14 observe/consumer assert schema 3/`result.appliance`.
 
 ### Baseline and final verification
 
-Exact ordered commands, working directory, exit codes and retained logs are in `docs/story-1.14-baseline/evidence.json`, referenced by the plan. Initial API/local checks passed and original integration timed out. The repair's complete local formatting, vet/lint, generation, build, race-unit/prototype and Helm render checks passed. Complete API, integration, credentials, retries, cleanup, diagnostics and actual Helm lifecycle checks passed on the existing regression fixture. Original-cluster extended integration passed separately. Sandbox cache/generation failures and deliberately interrupted experiments are recorded, not counted as passing tests. Target conversion/external boot was not rerun for this observer-only change; no target support claim follows.
+Baseline: recorded in plan Verification and `docs/story-1.14-baseline/evidence.json`; isolated suite exit 0 after user-authorized repair.
+
+Final kind (2026-11-27), env as above:
+- `LOCAL_EXIT:0` — `/tmp/bootc-story114-impl-20261126/final-local.log`
+- `IMAGES_EXIT:0` — `/tmp/bootc-story114-impl-20261126/final-images.log`
+- `test-api`/`test-integration`/`test-credentials` 0; first `test-retries` Conflict flake then harness patch; resume `test-retries`/`test-cleanup`/`test-diagnostics`/`helm-test` all 0 — `/tmp/bootc-story114-impl-20261126/final-cluster.log` and `final-cluster-resume.log`
+
+Target (2026-11-29, etl7 release `story14`):
+- Appliance `@sha256:97fa00f289…`; controller `@sha256:9068e578d4…`; builder archive `0976bc79…`; runtime `95cbbe49…`
+- Population `story114-8b49c52c` succeeded (schema 3, converter/verifier 0, verified handoff) — `/tmp/bootc-story114-target/acceptance3.log`, evidence `…/evidence-story114-8b49c52c/population/`
+- External consumer Multi-User boot — `CONSUMER_EXIT:0`, `/tmp/bootc-story114-target/consumer3.log`, evidence `…/consumer/result.json`
 
 ### Review findings and dispositions
 
-Independent repair review and final-diff review found no actionable issues. Tests verify immediate resource-event recovery despite the slower fallback, retained PV safety and unchanged retry accounting. Live credential-only correction and cleanup/restart regressions passed. The requested thorough review of Story 1.14 implementation remains pending because that implementation has not started.
+Quick lens (iteration 0): exclusive SSL_CERT_DIR/RootCAs, TrustPEM re-read on freeze, cloud-release guest image build, virt-customize enable appliance-worker, builder.oci basename, hard-fail old publishers — all patched. False finding on fixture trust mount rejected (insecure allowlist path). No deferred review findings.
 
 ### Risks, blockers and deferred work
 
-Large retained-request backlogs still exceed the original four-minute integration deadline; extended success is eventual-progress evidence, not a latency guarantee. The user selected installation-wide trust and an embedded builder. The user subsequently selected a cluster-independent Fedora Cloud customization pipeline and dropped KubeVirt worker support. Finalize contracts and obtain plan approval before runtime implementation. No scope was silently removed and no separate deferred-work entry was created.
+Kind remains simulated; target conversion/handoff/boot and Quay appliance publication are evidenced. Retained-request backlog and keyring quota can still flake kind suites without cleanup. Historical prototype Python VM modules remain for local tests only. Working tree stays uncommitted.
 
 ### Completion notes
 
-Baseline repair validated. Story plan remains draft; no build or acceptance completion is claimed. The sprint status is a validated derived mirror of the ticket board. Changes are uncommitted; awaiting user review and commit. Continue this workflow after the plan's open questions are answered.
-
-### Planning clarification — 2026-11-16
-
-Recorded the user’s installation-wide CA bundle and embedded image-builder choices in the draft intent. The user requested elaboration on local versus KubeVirt build-time conversion; that decision and plan approval remain pending. No runtime implementation or additional tests were performed for this documentation-only clarification.
-
-### Worker architecture decision — 2026-11-16
-
-User explicitly dropped KubeVirt: the sole supported worker runs as a normal Pod containing QEMU, required VM runtime and the Fedora Cloud-based conversion guest disk. Publish one worker image with the embedded image-builder dependency. This supersedes earlier KubeVirt-retention and bootc worker-OS requirements, while preserving guest isolation, least privilege, installation-wide trust and the customer bootc source contract. Refine safe legacy-attempt retirement and align architecture/technical design during implementation. Documentation only; runtime removal and new appliance validation have not yet occurred.
+Plan status `built`. Uncommitted; awaiting user review and commit. Sprint mirror updated for story 1.14 `built`.

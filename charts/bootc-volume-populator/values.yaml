@@ -16,13 +16,13 @@ worker:
   mode: fixture
   applianceImage: ""
   runtimeSHA256: ""
+  builderArchiveSHA256: ""
   securityProfile: restricted-kvm-v1
   # These requests/limits size only the outer Pod. The QEMU guest remains
   # fixed at 2 vCPUs and 8 GiB RAM; overrides do not resize the guest.
   resources:
     requests: {cpu: "1", memory: 9Gi, ephemeral-storage: 16Gi, devices.kubevirt.io/kvm: "1"}
     limits: {cpu: "2", memory: 12Gi, ephemeral-storage: 24Gi, devices.kubevirt.io/kvm: "1"}
-  builderImage: ""
   verifierImage: ""
   # New VM admissions are opt-in; each source is planned inside its isolated guest.
   candidate:
@@ -36,4 +36,6 @@ fixture:
   image: ""
   insecureRegistry: false
 storageClassName: ""
+# Installation-wide PEM bundle. Required for appliance mode and for fixture HTTPS.
+trustBundleSecretName: ""
 imagePullSecrets: []

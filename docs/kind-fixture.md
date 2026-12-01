@@ -106,8 +106,9 @@ existing key, digest-pinned controller/worker images and fixture/storage setting
 must be supplied. `retryLimit` defaults to 3 and accepts nonnegative administrator overrides.
 New records snapshot that limit per cycle and use the version-1 retry extension;
 retained records without it preserve their original single-attempt semantics.
-`resetImage` is a required digest-pinned output-only worker. Build it with
-`Dockerfile.reset`; `hack/kind/build-images.sh` supplies the fixture digest.
+`resetImage` is a required digest-pinned output-only worker. The kind build
+publishes the unified `cmd/bootc-volume-populator` image for both the controller
+and reset roles; `hack/kind/build-images.sh` supplies that digest.
 Automatic retries persist 30s/2m/5m deadlines (5m thereafter), and corrected
 readable source/selected-credential projections can reopen terminal requests.
 Metadata changes and remote tag movement do not reopen requests. The controller

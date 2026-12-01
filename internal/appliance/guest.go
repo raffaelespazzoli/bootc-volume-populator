@@ -23,6 +23,32 @@ import (
 )
 
 const scratchRoot = "/var/lib/bootc-scratch"
+const embeddedBuilder = "localhost/image-builder:embedded"
+const builderArchivePath = "/appliance/builder.oci"
+
+// exclusiveCertDir replaces Go's default certDirectories. SSL_CERT_FILE alone
+// still loads packaged CAs from those directories.
+const exclusiveCertDir = "/run/bootc-trust/certs"
+
+func builderReference(cfg Config) string {
+	if cfg.BuilderArchiveSHA256 != "" {
+		return embeddedBuilder
+	}
+	return cfg.BuilderImage
+}
+
+func fileSHA256(path string) (string, error) {
+	f, e := os.Open(path)
+	if e != nil {
+		return "", ErrCommand
+	}
+	defer f.Close()
+	sum := sha256.New()
+	if _, e = io.Copy(sum, f); e != nil {
+		return "", ErrCommand
+	}
+	return hex.EncodeToString(sum.Sum(nil)), nil
+}
 
 var errCapacity = errors.New("InsufficientCapacity")
 
@@ -137,7 +163,11 @@ func prepareAuthAt(path, selected string, cfg Config) error {
 func builderArgs(cfg Config, manifest bool) []string {
 	args := []string{"run", "--rm", "--privileged", "--security-opt", "label=disable", "--user", "0", "--entrypoint", "/usr/bin/image-builder",
 		"--env", "CONTAINERS_STORAGE_CONF=" + scratchRoot + "/storage.conf", "--env", "CONTAINERS_GRAPHROOT=" + scratchRoot + "/storage", "--env", "CONTAINERS_RUNROOT=" + scratchRoot + "/run/storage", "--env", "CONTAINERS_CONF=/usr/share/containers/containers.conf", "--env", "TMPDIR=" + scratchRoot + "/tmp", "--env", "REGISTRY_AUTH_FILE=/run/bootc-auth/auth.json",
-		"--volume", scratchRoot + ":" + scratchRoot, "--volume", "/dev:/dev", "--volume", "/run/bootc-auth:/run/bootc-auth:ro", "--volume", "/run/bootc-selected:/run/bootc-selected:ro", cfg.BuilderImage}
+		"--volume", scratchRoot + ":" + scratchRoot, "--volume", "/dev:/dev", "--volume", "/run/bootc-auth:/run/bootc-auth:ro", "--volume", "/run/bootc-selected:/run/bootc-selected:ro"}
+	if cfg.TrustSHA256 != "" {
+		args = append(args, "--volume", "/trust/ca-bundle.crt:/trust/ca-bundle.crt:ro", "--volume", exclusiveCertDir+":"+exclusiveCertDir+":ro", "--env", "SSL_CERT_FILE=/trust/ca-bundle.crt", "--env", "SSL_CERT_DIR="+exclusiveCertDir)
+	}
+	args = append(args, builderReference(cfg))
 	if manifest {
 		args = append(args, "manifest")
 	} else {
@@ -168,6 +198,7 @@ func Guest(parent context.Context, cfg Config) error {
 	resultReady := false
 	var scratch *os.File
 	var output *os.File
+	var scratchPath string
 	var scratchSize, outputSize int64
 	reportStage := func(name string) {
 		r.Stage = guestOutcomeStage(name)
@@ -183,7 +214,8 @@ func Guest(parent context.Context, cfg Config) error {
 		if e != nil {
 			return e
 		}
-		scratchPath, capacity, e := SelectDisk(inventory, "scratch-"+cfg.InvocationID[:8], cfg.ScratchBytes)
+		var capacity int64
+		scratchPath, capacity, e = SelectDisk(inventory, "scratch-"+cfg.InvocationID[:8], cfg.ScratchBytes)
 		if e != nil {
 			return e
 		}
@@ -242,6 +274,12 @@ func Guest(parent context.Context, cfg Config) error {
 			return e
 		}
 		resultReady = true
+		// Fedora 45 rejects mkfs/mount on the partition while the parent
+		// whole-disk descriptor stays open. Reopen only for result commit.
+		if e = scratch.Close(); e != nil {
+			return e
+		}
+		scratch = nil
 		reportStage("scratch-filesystem")
 		if e = run("mkfs.xfs", "-N", scratchPath+"1"); e != nil {
 			return ErrPlan
@@ -282,16 +320,49 @@ func Guest(parent context.Context, cfg Config) error {
 		if e = os.Setenv("TMPDIR", scratchRoot+"/tmp"); e != nil {
 			return e
 		}
-		for i, image := range []string{cfg.SourceDigest, cfg.BuilderImage} {
-			if i == 0 {
-				reportStage("source-pull")
-			} else {
-				reportStage("builder-pull")
+		if cfg.TrustSHA256 != "" {
+			if e = os.MkdirAll("/trust", 0700); e != nil {
+				return e
 			}
+			if e = run("mount", "-t", "virtiofs", "-o", "ro", "trust", "/trust"); e != nil {
+				return e
+			}
+			sum, e := fileSHA256("/trust/ca-bundle.crt")
+			if e != nil || sum != cfg.TrustSHA256 {
+				return ErrCommand
+			}
+			if e = os.MkdirAll(exclusiveCertDir, 0700); e != nil {
+				return e
+			}
+			if e = os.Setenv("SSL_CERT_FILE", "/trust/ca-bundle.crt"); e != nil {
+				return e
+			}
+			if e = os.Setenv("SSL_CERT_DIR", exclusiveCertDir); e != nil {
+				return e
+			}
+		}
+		reportStage("source-pull")
+		if e = prepareAuth(cfg); e != nil {
+			return e
+		}
+		if e = run("podman", "--log-level=error", "pull", "--authfile", "/run/bootc-auth/auth.json", cfg.SourceDigest); e != nil {
+			return e
+		}
+		if cfg.BuilderArchiveSHA256 != "" {
+			reportStage("builder-load")
+			sum, e := fileSHA256(builderArchivePath)
+			if e != nil || sum != cfg.BuilderArchiveSHA256 {
+				return ErrCommand
+			}
+			if e = run("podman", "--log-level=error", "load", "--input", builderArchivePath); e != nil {
+				return e
+			}
+		} else {
+			reportStage("builder-pull")
 			if e = prepareAuth(cfg); e != nil {
 				return e
 			}
-			if e = run("podman", "--log-level=error", "pull", "--authfile", "/run/bootc-auth/auth.json", image); e != nil {
+			if e = run("podman", "--log-level=error", "pull", "--authfile", "/run/bootc-auth/auth.json", cfg.BuilderImage); e != nil {
 				return e
 			}
 		}
@@ -362,11 +433,18 @@ func Guest(parent context.Context, cfg Config) error {
 	if output != nil {
 		defer output.Close()
 	}
-	if scratch == nil || !resultReady {
+	if !resultReady {
 		if scratch != nil {
 			_ = scratch.Close()
 		}
 		return ErrCommand
+	}
+	if scratch == nil {
+		reopened, _, e := openDevice(scratchPath)
+		if e != nil {
+			return ErrCommand
+		}
+		scratch = reopened
 	}
 	defer scratch.Close()
 	if err == nil && ctx.Err() == nil {
@@ -385,7 +463,7 @@ func Guest(parent context.Context, cfg Config) error {
 // guestOutcomeStage maps our own execution boundaries, never subprocess text.
 func guestOutcomeStage(name string) string {
 	switch name {
-	case "source-pull", "builder-pull":
+	case "source-pull", "builder-pull", "builder-load":
 		return "pulling"
 	case "artifact-verify", "output-write":
 		return "verifying"

@@ -42,7 +42,12 @@ def main():
                     pvc=get('pvc','bootc-volume-upload-test',args.name)
                     result=r['result'];pv=get('pv','bootc-volume-upload',result['pv']['name'])
                     claimref=pv['spec']['claimRef']
-                    if r['schemaVersion']!=2 or r['request']['uid']!=expected or pvc['metadata']['uid']!=expected or not result.get('verified') or result.get('vm',{}).get('converterExitCode')!=0 or result['vm'].get('verifierExitCode')!=0 or pvc['status']['phase']!='Bound' or pvc['spec']['volumeName']!=pv['metadata']['name'] or pv['metadata']['uid']!=result['pv']['uid'] or claimref['uid']!=expected or claimref['namespace']!='bootc-volume-upload-test' or claimref['name']!=args.name:
+                    appliance=result.get('appliance') or {}
+                    if (r['schemaVersion']!=3 or r['request']['uid']!=expected or pvc['metadata']['uid']!=expected or not result.get('verified')
+                        or appliance.get('converterExitCode')!=0 or appliance.get('verifierExitCode')!=0
+                        or pvc['status']['phase']!='Bound' or pvc['spec']['volumeName']!=pv['metadata']['name']
+                        or pv['metadata']['uid']!=result['pv']['uid'] or claimref['uid']!=expected
+                        or claimref['namespace']!='bootc-volume-upload-test' or claimref['name']!=args.name):
                         raise ValueError('trusted handoff mismatch')
                     (args.evidence_dir/'pv.json').write_text(json.dumps(pv,indent=2)+'\n')
                     success=True

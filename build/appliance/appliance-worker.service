@@ -11,7 +11,7 @@ TimeoutStartSec=86500
 TimeoutStopSec=30
 KillMode=control-group
 StandardOutput=journal+console
-StandardError=null
+StandardError=journal+console
 SuccessExitStatus=2
 ExecStartPost=/usr/bin/systemctl --no-block poweroff
 

@@ -24,6 +24,14 @@ REPO = BUILD.REPOSITORY
 
 
 class FinalizationTests(unittest.TestCase):
+    def test_retired_publication_entries_fail_closed(self):
+        modules = [BUILD, FINAL, load('package'), load('publish-retained'), load('compose-retained')]
+        for module in modules:
+            with self.subTest(module=module.__name__):
+                with self.assertRaises(SystemExit) as raised:
+                    module.main()
+                self.assertIn('cloud-release.py', str(raised.exception))
+
     def test_original_source_is_required_and_cannot_be_rewritten(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

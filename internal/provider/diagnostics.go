@@ -127,16 +127,13 @@ func (p *Provider) observePodDiagnostic(ctx context.Context, cm *corev1.ConfigMa
 // observeActiveDiagnostic reads fresh identity-checked resources independently
 // of cleanup observations so diagnostic writes cannot hold writer cessation.
 func (p *Provider) observeActiveDiagnostic(ctx context.Context, cm *corev1.ConfigMap, r state.Record) error {
+	if r.SchemaVersion == 2 {
+		return state.ErrRecovery
+	}
 	if r.Attempt == nil || r.Attempt.Worker == nil || r.Attempt.State != "running" || r.Failure != nil || r.Result != nil || r.Stage == "verifying" {
 		return p.project(ctx, r)
 	}
 	id := r.Attempt.Worker
-	if r.SchemaVersion == 2 {
-		if r.Attempt.VM == nil || len(r.Attempt.VM.Launchers) != 1 {
-			return p.project(ctx, r)
-		}
-		id = &r.Attempt.VM.Launchers[0]
-	}
 	pod, err := p.Client.CoreV1().Pods(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
 	if err != nil {
 		return vmSafe(err)
@@ -150,9 +147,7 @@ func (p *Provider) observeActiveDiagnostic(ctx context.Context, cm *corev1.Confi
 			return state.ErrRecovery
 		}
 	case 2:
-		if !launcherAllowed(pod, r) || !placementMatches(r, pod.Spec.NodeName) {
-			return state.ErrRecovery
-		}
+		return state.ErrRecovery
 	case 3:
 		desired, e := worker.AppliancePod(r)
 		if e != nil || !applianceMatches(pod, desired) || !appliancePlacementMatches(r, pod.Spec.NodeName) {

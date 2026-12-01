@@ -34,6 +34,7 @@ def bootstrap_writer_evidence(directory, vm_uid):
 
 
 def main():
+    raise SystemExit("retired publication path; use hack/worker-appliance/cloud-release.py")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bootstrap', type=Path, required=True)
     parser.add_argument('--evidence', type=Path, required=True)

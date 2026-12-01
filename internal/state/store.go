@@ -107,6 +107,7 @@ func (s Store) Save(ctx context.Context, cm *corev1.ConfigMap, r Record) (*corev
 		expected.Attempt.Invocation = r.Attempt.Invocation
 		expected.Attempt.VM = r.Attempt.VM
 		expected.Attempt.Appliance = r.Attempt.Appliance
+		expected.Attempt.TrustBundle = r.Attempt.TrustBundle
 		if !reflect.DeepEqual(expected, r) || r.Attempt.Worker != nil || r.Attempt.Scratch != nil || r.Attempt.CredentialCopy != nil || r.Attempt.VM != nil && (r.Attempt.VM.CreateRequestedAt != "" || r.Attempt.VM.PayloadSecret != nil || r.Attempt.VM.VMI != nil || len(r.Attempt.VM.Launchers) != 0 || r.Attempt.VM.Verifier != nil || r.Attempt.VM.WritersStoppedAt != "") || r.Attempt.Appliance != nil && (r.Attempt.Appliance.CreateRequestedAt != "" || r.Attempt.Appliance.ConfigMap != nil || r.Attempt.Appliance.Verifier != nil || r.Attempt.Appliance.WritersStoppedAt != "") {
 			return nil, ErrRecovery
 		}
@@ -144,6 +145,9 @@ func (s Store) Save(ctx context.Context, cm *corev1.ConfigMap, r Record) (*corev
 		return nil, ErrRecovery
 	}
 	if old.Attempt != nil && old.Attempt.Invocation != nil && !reflect.DeepEqual(old.Attempt.Invocation, r.Attempt.Invocation) {
+		return nil, ErrRecovery
+	}
+	if old.Attempt != nil && old.Attempt.TrustBundle != nil && (r.Attempt == nil || r.Attempt.TrustBundle == nil || *old.Attempt.TrustBundle != *r.Attempt.TrustBundle) {
 		return nil, ErrRecovery
 	}
 	if old.SchemaVersion != r.SchemaVersion && !(old.SchemaVersion == 1 && old.Attempt == nil && (r.SchemaVersion == 2 || r.SchemaVersion == 3)) {

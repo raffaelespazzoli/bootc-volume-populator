@@ -1,3 +1,0 @@
-FROM scratch
-COPY --chown=107:107 --chmod=0440 disk.raw /disk/disk.img
-LABEL org.opencontainers.image.title="Bootc Volume Populator Fedora worker containerDisk"

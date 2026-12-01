@@ -87,6 +87,22 @@ func TestAdmissionRejectsUnknownAndUndersizedInputs(t *testing.T) {
 	}
 }
 
+func TestSelectApplianceEmbeddedArchive(t *testing.T) {
+	o, c, p, sc := candidate(corev1.PersistentVolumeBlock, storagev1.VolumeBindingImmediate)
+	archive := "0976bc79d378401586c1e9cd529948605920856bf278ee32f8ce68d4c9e59a07"
+	image := "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:ae1172aade4c62d2210aa0a587e4e929a83e061f24b6c254289641e816c8c571"
+	a := SelectAppliance(o, "", archive, image, c, p, sc)
+	if !a.Valid() || a.Version != 2 || a.Profile == nil || a.Profile.BuilderImage != "" || a.Profile.BuilderArchiveSHA256 != archive {
+		t.Fatalf("embedded archive rejected: %+v", a)
+	}
+	if SelectAppliance(o, MeasuredBuilder, archive, image, c, p, sc).Failure == nil {
+		t.Fatal("builder+archive both set accepted")
+	}
+	if SelectAppliance(o, "", "not-a-hash", image, c, p, sc).Failure == nil {
+		t.Fatal("invalid archive accepted")
+	}
+}
+
 func TestDynamicRequestCapacities(t *testing.T) {
 	for _, size := range []string{"8Gi", "12Gi", "20Gi", "30Gi", "100Gi"} {
 		o, c, p, sc := candidate(corev1.PersistentVolumeBlock, storagev1.VolumeBindingImmediate)

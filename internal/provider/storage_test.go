@@ -11,15 +11,12 @@ import (
 	api "github.com/redhat-cop/bootc-volume-populator/api/v1alpha1"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
 	"github.com/redhat-cop/bootc-volume-populator/internal/storage"
-	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
 	corev1 "k8s.io/api/core/v1"
 	storagev1 "k8s.io/api/storage/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	dynamicfake "k8s.io/client-go/dynamic/fake"
 	"k8s.io/client-go/kubernetes/fake"
 	ktesting "k8s.io/client-go/testing"
 )
@@ -55,7 +52,7 @@ func measuredFixture(t *testing.T) (*Provider, state.Record, *storagev1.StorageC
 	}
 	r.SchemaVersion = 2
 	r.Input = &state.Input{Source: state.Identity{Namespace: "tenant", Name: "source", UID: "source-uid"}, Image: storage.MeasuredSource, ResolvedDigest: storage.MeasuredSource, Credential: state.Credential{Mode: "anonymous"}}
-	r.Attempt.VM = &state.VMRuntime{InvocationID: "12345678-1234-1234-1234-123456789abc", Invocation: state.VMInvocation{Storage: admission, ApplianceImage: storage.MeasuredAppliance, BuilderImage: storage.MeasuredBuilder, VerifierImage: storage.MeasuredBuilder, PayloadSHA256: worker.PayloadSHA256(), ServiceAccount: "worker", StorageClass: class, OutputBytes: storage.OutputBytes, ScratchBytes: storage.ScratchBytes, ArtifactBytes: storage.RawBytes, DeadlineSeconds: 3600}}
+	r.Attempt.VM = &state.VMRuntime{InvocationID: "12345678-1234-1234-1234-123456789abc", Invocation: state.VMInvocation{Storage: admission, ApplianceImage: storage.MeasuredAppliance, BuilderImage: storage.MeasuredBuilder, VerifierImage: storage.MeasuredBuilder, PayloadSHA256: strings.Repeat("b", 64), ServiceAccount: "worker", StorageClass: class, OutputBytes: storage.OutputBytes, ScratchBytes: storage.ScratchBytes, ArtifactBytes: storage.RawBytes, DeadlineSeconds: 3600}}
 	pv := &corev1.PersistentVolume{ObjectMeta: metav1.ObjectMeta{Name: "prime-pv", UID: "pv-uid"}, Spec: corev1.PersistentVolumeSpec{StorageClassName: class, VolumeMode: &mode, Capacity: corev1.ResourceList{corev1.ResourceStorage: resource.MustParse("20Gi")}, PersistentVolumeSource: corev1.PersistentVolumeSource{CSI: &corev1.CSIPersistentVolumeSource{Driver: "csi.trident.netapp.io"}}, ClaimRef: &corev1.ObjectReference{Name: prime.Name, Namespace: prime.Namespace, UID: prime.UID}}}
 	p := &Provider{Store: state.Store{Namespace: "control", InstallationID: installation}, StorageClass: "changed-default", Candidate: &options}
 	scratch := p.scratch(r)
@@ -70,7 +67,6 @@ func measuredFixture(t *testing.T) (*Provider, state.Record, *storagev1.StorageC
 func TestMeasuredRecoveryDoesNotWaitForScratchBindingOrReadNewDefaults(t *testing.T) {
 	p, r, sc, claim, prime := measuredFixture(t)
 	p.Candidate = &storage.Options{Enabled: true, ScratchClassUID: "changed", ScratchBytes: 1}
-	p.VMConfig = &state.VMInvocation{StorageClass: "changed", ScratchBytes: 1}
 	if err := p.checkMeasuredStorage(context.Background(), r); err != nil {
 		t.Fatal(err)
 	}
@@ -100,62 +96,45 @@ func TestMeasuredRecoveryRejectsReplacedScratchClass(t *testing.T) {
 	}
 }
 
-func TestMeasuredCapacityFailurePersistsWithoutLaunchingResources(t *testing.T) {
-	for _, which := range []string{"output", "scratch", "unavailable"} {
-		t.Run(which, func(t *testing.T) {
-			p, _, sc, claim, prime := measuredFixture(t)
-			ctx := context.Background()
-			prime.Spec.VolumeName = ""
-			if which == "output" {
-				claim.Spec.Resources.Requests[corev1.ResourceStorage] = resource.MustParse("8Gi")
-			}
-			if which == "scratch" {
-				p.Candidate.ScratchBytes = 1
-			}
-			if which == "unavailable" {
-				p.Candidate.Enabled = false
-			}
-			client := fake.NewClientset(claim, prime)
-			client.PrependReactor("create", "*", func(a ktesting.Action) (bool, runtime.Object, error) {
-				m := a.(ktesting.CreateAction).GetObject().(metav1.Object)
-				m.SetUID("created-uid")
-				if m.GetName() == "" {
-					m.SetName("event")
-				}
-				return false, nil, nil
-			})
-			p.Client = client
-			p.Store.Client = client
-			p.VMClient = dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), map[schema.GroupVersionResource]string{worker.VMResource: "VirtualMachineList", worker.VMIResource: "VirtualMachineInstanceList"})
-			p.VMConfig = &state.VMInvocation{ApplianceImage: storage.MeasuredAppliance, BuilderImage: storage.MeasuredBuilder, VerifierImage: storage.MeasuredBuilder, PayloadSHA256: worker.PayloadSHA256(), ServiceAccount: "worker", StorageClass: "ontap-san", OutputBytes: storage.OutputBytes, ScratchBytes: storage.ScratchBytes, ArtifactBytes: storage.RawBytes, DeadlineSeconds: 3600}
-			input := api.BootcImage{ObjectMeta: metav1.ObjectMeta{Name: "source", Namespace: "tenant", UID: "source-uid"}, Spec: api.BootcImageSpec{Image: storage.MeasuredSource}}
-			obj, _ := runtime.DefaultUnstructuredConverter.ToUnstructured(&input)
-			params := machinery.PopulatorParams{Pvc: claim, PvcPrime: prime, StorageClass: sc, Unstructured: &unstructured.Unstructured{Object: obj}}
-			if err := p.Populate(ctx, params); err == nil {
-				t.Fatal("capacity failure accepted")
-			}
-			_, r, err := p.Store.Load(ctx, identity(claim))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if r.Cycle.AttemptsStarted != 1 || r.Attempt.Worker != nil || r.Attempt.Scratch != nil || r.Attempt.VM.Invocation.Storage.Failure == nil {
-				t.Fatal("rejection lost authority or budget")
-			}
-			if strings.Contains(populationMessage(r), "requiredBytes=") {
-				t.Fatal("unjustified required capacity inferred")
-			}
-			p.Candidate = nil
-			_ = p.Populate(ctx, params)
-			_, again, err := p.Store.Load(ctx, identity(claim))
-			if err != nil || again.Cycle.AttemptsStarted != 1 {
-				t.Fatal("rejection restarted")
-			}
-			for _, action := range client.Actions() {
-				if action.GetVerb() == "create" && (action.GetResource().Resource == "secrets" || action.GetResource().Resource == "pods" || action.GetResource().Resource == "persistentvolumeclaims") {
-					t.Fatal("rejected request created worker resources")
-				}
-			}
-		})
+func TestRetainedSchema2IsNotDriven(t *testing.T) {
+	p, r, sc, claim, prime := measuredFixture(t)
+	ctx := context.Background()
+	data, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: state.Name("request", installation, r.Request.Namespace, r.Request.UID, 0), Namespace: "control", UID: "record-uid", Labels: map[string]string{state.Prefix + "installation-id": installation, state.Prefix + "request-uid": r.Request.UID, state.Prefix + "component": "request-state"}}, Data: map[string]string{"request.json": string(data)}}
+	if prime.Annotations == nil {
+		prime.Annotations = map[string]string{}
+	}
+	prime.Annotations[state.Prefix+"request-record-uid"] = "record-uid"
+	client := fake.NewClientset(claim, prime, cm)
+	p.Client = client
+	p.Store.Client = client
+	input := api.BootcImage{ObjectMeta: metav1.ObjectMeta{Name: "source", Namespace: "tenant", UID: "source-uid"}, Spec: api.BootcImageSpec{Image: storage.MeasuredSource}}
+	obj, _ := runtime.DefaultUnstructuredConverter.ToUnstructured(&input)
+	params := machinery.PopulatorParams{Pvc: claim, PvcPrime: prime, StorageClass: sc, Unstructured: &unstructured.Unstructured{Object: obj}}
+	if err = p.Populate(ctx, params); !errors.Is(err, state.ErrRecovery) {
+		t.Fatal(err)
+	}
+	if _, err = p.Complete(ctx, params); !errors.Is(err, state.ErrRecovery) {
+		t.Fatal(err)
+	}
+	if err = p.Cleanup(ctx, params); !errors.Is(err, state.ErrRecovery) {
+		t.Fatal(err)
+	}
+	got, err := p.Client.CoreV1().PersistentVolumeClaims(prime.Namespace).Get(ctx, prime.Name, metav1.GetOptions{})
+	if err != nil || got.UID != prime.UID {
+		t.Fatal("retained output removed", err)
+	}
+	_, loaded, err := p.Store.Load(ctx, r.Request)
+	if err != nil || loaded.SchemaVersion != 2 || loaded.Attempt == nil || loaded.Attempt.VM == nil || loaded.Attempt.VM.InvocationID != r.Attempt.VM.InvocationID {
+		t.Fatal("schema 2 record changed", err)
+	}
+	for _, action := range client.Actions() {
+		if action.GetVerb() == "create" && (action.GetResource().Resource == "secrets" || action.GetResource().Resource == "pods" || action.GetResource().Resource == "persistentvolumeclaims" || action.GetResource().Resource == "virtualmachines") {
+			t.Fatal("schema 2 created a writer")
+		}
 	}
 }
 

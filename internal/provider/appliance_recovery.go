@@ -261,6 +261,11 @@ func (p *Provider) cleanupAppliance(ctx context.Context, cm *corev1.ConfigMap, r
 		}
 		r.Cleanup.Credentials = "complete"
 	}
+	if pending, e := p.deleteOwnedTrust(ctx, r); e != nil {
+		return vmSafe(e)
+	} else if pending {
+		return errors.New("CleanupPending")
+	}
 	if r.Attempt.Scratch != nil {
 		id := r.Attempt.Scratch
 		obj, e := p.Client.CoreV1().PersistentVolumeClaims(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})

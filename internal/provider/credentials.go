@@ -93,6 +93,11 @@ func (p *Provider) observeInput(ctx context.Context, r *state.Record, input api.
 	if (r.SchemaVersion == 2 || r.SchemaVersion == 3) && p.GuestResolver != nil {
 		resolver = *p.GuestResolver
 	}
+	if frozen, e := p.frozenTrust(ctx, *r); e != nil {
+		return nil, e
+	} else if frozen != nil {
+		resolver.TrustPEM = frozen
+	}
 	digest, err := resolver.ResolveWithAuth(ctx, input.Spec, auth)
 	if err != nil {
 		return nil, err

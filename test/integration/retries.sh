@@ -135,10 +135,24 @@ spec:
 YAML
 wait_annotation "$missing" failed
 missing_uid=$(kubectl -n "$tenant" get pvc "$missing" -o jsonpath='{.metadata.uid}')
-kubectl -n "$system" get configmaps -l "bootc-volume-populator.redhat-cop.com/request-uid=$missing_uid,bootc-volume-populator.redhat-cop.com/component=request-state" -o json | jq -e '.items|select(length==1)|.[0]' >"$evidence/missing-state-before.json"
-record_name=$(jq -r '.metadata.name' "$evidence/missing-state-before.json")
-jq '{apiVersion:"v1",kind:"DeleteOptions",preconditions:{uid:.metadata.uid,resourceVersion:.metadata.resourceVersion}}' "$evidence/missing-state-before.json" >"$evidence/missing-state-delete.json"
-kubectl delete --raw "/api/v1/namespaces/$system/configmaps/$record_name" -f "$evidence/missing-state-delete.json"
+# Controller may bump the protected record between read and delete; retry only Conflict on the exact UID.
+deleted=0
+for _ in 1 2 3 4 5 6 7 8; do
+  kubectl -n "$system" get configmaps -l "bootc-volume-populator.redhat-cop.com/request-uid=$missing_uid,bootc-volume-populator.redhat-cop.com/component=request-state" -o json | jq -e '.items|select(length==1)|.[0]' >"$evidence/missing-state-before.json"
+  record_name=$(jq -r '.metadata.name' "$evidence/missing-state-before.json")
+  jq '{apiVersion:"v1",kind:"DeleteOptions",preconditions:{uid:.metadata.uid,resourceVersion:.metadata.resourceVersion}}' "$evidence/missing-state-before.json" >"$evidence/missing-state-delete.json"
+  if out=$(kubectl delete --raw "/api/v1/namespaces/$system/configmaps/$record_name" -f "$evidence/missing-state-delete.json" 2>&1); then
+    deleted=1
+    break
+  fi
+  printf '%s\n' "$out" >"$evidence/missing-state-delete.err"
+  if ! grep -q 'Conflict\|the ResourceVersion in the precondition' "$evidence/missing-state-delete.err"; then
+    cat "$evidence/missing-state-delete.err" >&2
+    exit 1
+  fi
+  sleep 1
+done
+((deleted == 1))
 kubectl -n "$tenant" annotate pvc "$missing" bootc-volume-populator.redhat-cop.com/phase=pending --overwrite
 sleep 10
 # The marker is retained and no replacement protected record or writer is allowed.

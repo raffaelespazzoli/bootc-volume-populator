@@ -11,6 +11,7 @@ import subprocess
 
 
 def main():
+    raise SystemExit("retired publication path; use hack/worker-appliance/cloud-release.py")
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--evidence-dir',type=Path,required=True)
     parser.add_argument('--image',default='quay.io/raffaelespazzoli/bootc-volume-upload-worker:story14-appliance')

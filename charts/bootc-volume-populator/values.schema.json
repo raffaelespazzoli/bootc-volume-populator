@@ -10,7 +10,8 @@
     "fixture",
     "storageClassName",
     "retryLimit",
-    "resetImage"
+    "resetImage",
+    "trustBundleSecretName"
   ],
   "properties": {
     "installationId": {
@@ -62,7 +63,6 @@
           "type": "string",
           "enum": [
             "fixture",
-            "vm",
             "appliance"
           ]
         },
@@ -70,9 +70,9 @@
           "type": "string",
           "pattern": "^$|^quay\\.io/[^\\s@]+@sha256:[0-9a-f]{64}$"
         },
-        "builderImage": {
+        "builderArchiveSHA256": {
           "type": "string",
-          "pattern": "^$|^quay\\.io/[^\\s@]+@sha256:[0-9a-f]{64}$"
+          "pattern": "^$|^[a-f0-9]{64}$"
         },
         "verifierImage": {
           "type": "string",
@@ -233,6 +233,11 @@
     "resetImage": {
       "type": "string",
       "pattern": "^.+@sha256:[0-9a-f]{64}$"
+    },
+    "trustBundleSecretName": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^$|^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
     }
   },
   "allOf": [
@@ -242,10 +247,7 @@
           "worker": {
             "properties": {
               "mode": {
-                "enum": [
-                  "vm",
-                  "appliance"
-                ]
+                "const": "appliance"
               }
             },
             "required": [
@@ -261,8 +263,8 @@
               "applianceImage": {
                 "minLength": 1
               },
-              "builderImage": {
-                "minLength": 1
+              "builderArchiveSHA256": {
+                "minLength": 64
               },
               "verifierImage": {
                 "minLength": 1
@@ -270,12 +272,15 @@
             },
             "required": [
               "applianceImage",
-              "builderImage",
+              "builderArchiveSHA256",
               "verifierImage"
             ]
           },
           "storageClassName": {
             "const": "ontap-san"
+          },
+          "trustBundleSecretName": {
+            "minLength": 1
           },
           "fixture": {
             "properties": {
@@ -316,7 +321,7 @@
             "required": [
               "runtimeSHA256",
               "applianceImage",
-              "builderImage",
+              "builderArchiveSHA256",
               "verifierImage"
             ],
             "properties": {
@@ -326,8 +331,8 @@
               "applianceImage": {
                 "minLength": 1
               },
-              "builderImage": {
-                "minLength": 1
+              "builderArchiveSHA256": {
+                "minLength": 64
               },
               "verifierImage": {
                 "minLength": 1

@@ -1,13 +1,11 @@
 **
+!bin/bootc-volume-populator
 !bin/controller
 !bin/fixture-worker
-
 !bin/verifier
 !build/worker-appliance/packages.lock
 !bin/appliance-worker
 !bin/appliance-launcher
 !build/appliance/appliance-worker.service
 !hack/worker-appliance/oci-pack.py
-
-
 !hack/worker-appliance/oci-compose.py

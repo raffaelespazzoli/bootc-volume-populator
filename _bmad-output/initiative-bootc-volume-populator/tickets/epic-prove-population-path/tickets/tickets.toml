@@ -115,13 +115,35 @@ refine = true
 unknown = "Settle per-source BootcImage trust selection versus installation-wide mounted trust, and whether the converter dependency is embedded or remains a pinned runtime pull, before implementation."
 
 [[entry]]
+id = 15
+type = "story"
+title = "Admit RWX output and remove storage-vendor hardcodes"
+description = "After Story 1.14, make product admission and PV checks storage-agnostic: remove hardcoded Trident provisioner, ontap-* class names and exact StorageClass parameter equality from controller/provider/storage/chart product paths. Drive output and scratch class selection from typed Helm/controller configuration (Immediate and WFFC class names, scratch class name, optional provisioner allowlist empty meaning any). Admit original and prime PVCs that share a single access mode of ReadWriteOnce or ReadWriteMany; keep request-owned scratch Block and ReadWriteOnce. Update architecture/contracts that still claim RWO-only or ontap-only product policy. Do not build a multi-class support matrix; prove one configured RWX Block conversion through handoff and external boot on the existing target, and keep kind/etl7 values pointing at the measured Trident classes for tests only."
+verify = "Unit and fake-client tests accept non-Trident StorageClasses and RWX when configured, and still reject mismatched claim/prime access modes, unsupported volume modes and invalid sizes. With Helm values set to the current etl7 classes, existing Block/Filesystem paths still pass. On etl7, one RWX Block request using the configured class completes conversion, independent verification, original-PVC handoff and external guest boot. Grep of product (non-test) code shows no remaining csi.trident.netapp.io, ontap-san/ontap-nas or Trident parameter equality gates."
+covers = ["R3", "R5", "R11", "R12"]
+after = [14]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 16
+type = "story"
+title = "Expose gated appliance conversion logs"
+description = "After Story 1.15, add an installation-scoped logLevel (Helm/controller → frozen per attempt on the worker/guest config). Default keeps today's safe serial allowlist and adds the missing builder-load stage. logLevel=debug disables the launcher diagnosticWriter filter and redirects guest conversion subprocess stderr (and non-captured build output) to the serial console that already reaches the appliance Pod stdout, accepting possible credential or registry leakage in that mode. Never expose logLevel on BootcImage or other user request fields. Document the debug risk and how to collect oc logs from the worker Pod."
+verify = "Unit tests prove default filtering still drops arbitrary serial lines while emitting stages including builder-load, and debug passes through representative builder/planner text. A kind or etl7 conversion with default logLevel shows builder-load in worker logs without raw image-builder stderr; the same path with debug shows planner/builder failure detail in the appliance container log. Confirm logLevel cannot be set from BootcImage and that credentials are not required to appear in default-mode logs."
+covers = ["R9", "R12"]
+after = [15]
+hitl = false
+risk = "medium"
+
+[[entry]]
 id = 9
 type = "story"
 title = "Verify the prototype Helm lifecycle and retained identity"
-description = "Consume Story 1.14 runtime-image, external-trust and chart configuration contracts. Complete baseline typed lowerCamelCase values/schema, release-aware names, stable selectors, resources and least-privilege RBAC. Exercise install/upgrade/uninstall/reinstall against the implemented state and cleanup contracts with stable installationId and retained administrator fingerprint key. Preserve dynamic workers/scratch/primes/copies, request records and populated PVCs at uninstall, adopt valid retained resources after reinstall, and use selected default CRD lifecycle without custom preservation/deletion hooks. Document configuration, prerequisites and retention; epic 4 still owns full supported-release operations and matrix."
+description = "Consume Story 1.14 runtime-image, external-trust and chart configuration contracts plus Stories 1.15–1.16 storage and logLevel configuration. Complete baseline typed lowerCamelCase values/schema, release-aware names, stable selectors, resources and least-privilege RBAC. Exercise install/upgrade/uninstall/reinstall against the implemented state and cleanup contracts with stable installationId and retained administrator fingerprint key. Preserve dynamic workers/scratch/primes/copies, request records and populated PVCs at uninstall, adopt valid retained resources after reinstall, and use selected default CRD lifecycle without custom preservation/deletion hooks. Document configuration, prerequisites and retention; epic 4 still owns full supported-release operations and matrix."
 verify = "Run Helm lint/render default/override/schema checks and kind lifecycle scenarios with active, failed and completed requests: upgrade/reinstall preserves budget/evidence and adopts safely, uninstall preserves required resources, wrong identity/key fails closed, and CRD behavior matches documented packaging defaults."
 covers = ["R5", "R6", "R7", "R8", "R11", "R12"]
-after = [14]
+after = [16]
 hitl = false
 risk = "high"
 
@@ -140,10 +162,10 @@ risk = "medium"
 id = 11
 type = "story"
 title = "Refactor sweep"
-description = "After stories 1–10, 13 and 14, inspect their implementation plans and deferred review findings and perform cleanup-only refactoring of the baseline, controller, worker, chart and test harness. Determine scope at story start; no feature omitted from another story may be moved here. Preserve the adopted shared interfaces, security policy and measured behavior; keep any unresolved functional scope as separately planned work."
+description = "After stories 1–10 and 13–16, inspect their implementation plans and deferred review findings and perform cleanup-only refactoring of the baseline, controller, worker, chart and test harness. Determine scope at story start; no feature omitted from another story may be moved here. Preserve the adopted shared interfaces, security policy and measured behavior; keep any unresolved functional scope as separately planned work."
 verify = "Run all established applicable formatting, static, generation, build, unit, kind and Helm checks after cleanup; show the addressed review findings and unchanged public contracts, with no functional acceptance work hidden in this sweep."
 covers = []
-after = [1, 2, 3, 4, 5, 13, 6, 7, 8, 14, 9, 10]
+after = [1, 2, 3, 4, 5, 13, 6, 7, 8, 14, 15, 16, 9, 10]
 hitl = false
 risk = "medium"
 

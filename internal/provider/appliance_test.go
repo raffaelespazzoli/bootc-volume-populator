@@ -7,8 +7,6 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	dynamicfake "k8s.io/client-go/dynamic/fake"
 	"k8s.io/client-go/kubernetes/fake"
 	ktesting "k8s.io/client-go/testing"
 
@@ -138,7 +136,6 @@ func TestApplianceCompletionAndFrozenDispatch(t *testing.T) {
 	if !verifierMatches(reader, worker.ApplianceVerifier(frozen)) {
 		t.Fatal("reader shape")
 	}
-	p.VMConfig = &state.VMInvocation{ApplianceImage: "changed"}
 	p.ApplianceConfig = &state.ApplianceInvocation{Image: "changed"}
 	ok, e := p.Complete(context.Background(), params)
 	if e != nil || !ok {
@@ -238,26 +235,6 @@ func TestApplianceFrozenRecordAndCrossRuntimeState(t *testing.T) {
 	}
 }
 
-func TestLegacyVMCleanupIgnoresNewApplianceConfiguration(t *testing.T) {
-	p, params, _ := vmProvider(t)
-	p.ApplianceConfig = &state.ApplianceInvocation{Image: "changed"}
-	p.VMConfig = nil
-	done, e := p.Complete(context.Background(), params)
-	if e != nil || !done {
-		t.Fatal(done, e)
-	}
-	for i := 0; i < 5; i++ {
-		e = p.Cleanup(context.Background(), params)
-		if e != nil && e.Error() != "CleanupPending" {
-			t.Fatal(e)
-		}
-	}
-	_, r, e := p.Store.Load(context.Background(), identity(params.Pvc))
-	if e != nil || r.SchemaVersion != 2 || r.Result.VM == nil || r.Result.Appliance != nil {
-		t.Fatal("VM reinterpreted", e)
-	}
-}
-
 func TestApplianceRejectedAdmissionChargesOnceWithoutResources(t *testing.T) {
 	for _, which := range []string{"output", "scratch", "unavailable"} {
 		t.Run(which, func(t *testing.T) {
@@ -284,7 +261,6 @@ func TestApplianceRejectedAdmissionChargesOnceWithoutResources(t *testing.T) {
 			})
 			p.Client = client
 			p.Store.Client = client
-			p.VMClient = dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), map[schema.GroupVersionResource]string{worker.VMResource: "VirtualMachineList", worker.VMIResource: "VirtualMachineInstanceList"})
 			p.ApplianceConfig = &state.ApplianceInvocation{SecurityProfile: "restricted-kvm-v1", Resources: state.DefaultApplianceResources(), Image: storage.MeasuredAppliance, BuilderImage: storage.MeasuredBuilder, VerifierImage: storage.MeasuredBuilder, RuntimeSHA256: strings.Repeat("d", 64), ServiceAccount: "worker", DeadlineSeconds: 6600}
 			input := api.BootcImage{ObjectMeta: metav1.ObjectMeta{Name: "source", Namespace: "tenant", UID: "source-uid"}, Spec: api.BootcImageSpec{Image: storage.MeasuredSource}}
 			obj, _ := runtime.DefaultUnstructuredConverter.ToUnstructured(&input)

@@ -161,6 +161,31 @@ func Launch(parent context.Context, cfg Config) (resultErr error) {
 	if helper != nil {
 		args = append(args, "-chardev", "socket,id=credentials,path=/work/credentials.sock", "-device", "vhost-user-fs-pci,chardev=credentials,tag=credentials")
 	}
+	var trustHelper *exec.Cmd
+	if cfg.TrustSHA256 != "" {
+		if e = os.MkdirAll("/work", 0700); e != nil {
+			return ErrCommand
+		}
+		trustHelper = exec.CommandContext(ctx, "/usr/libexec/virtiofsd", "--shared-dir", "/trust", "--socket-path", "/work/trust.sock", "--sandbox", "none", "--readonly", "--cache", "never", "--inode-file-handles=never", "--translate-uid", "squash-guest:0:"+strconv.Itoa(os.Getuid())+":4294967295", "--translate-gid", "squash-guest:0:"+strconv.Itoa(os.Getgid())+":4294967295")
+		trustHelper.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		trustHelper.Cancel = func() error { return syscall.Kill(-trustHelper.Process.Pid, syscall.SIGKILL) }
+		trustHelper.WaitDelay = 5 * time.Second
+		if trustHelper.Start() != nil {
+			return ErrCommand
+		}
+		defer func() { _ = syscall.Kill(-trustHelper.Process.Pid, syscall.SIGKILL); _ = trustHelper.Wait() }()
+		deadline := time.Now().Add(30 * time.Second)
+		for {
+			if info, err := os.Lstat("/work/trust.sock"); err == nil && info.Mode()&os.ModeSocket != 0 {
+				break
+			}
+			if ctx.Err() != nil || time.Now().After(deadline) {
+				return ErrCommand
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		args = append(args, "-chardev", "socket,id=trustfs,path=/work/trust.sock", "-device", "vhost-user-fs-pci,chardev=trustfs,tag=trust")
+	}
 	fmt.Println("bootc-appliance stage=guest-start")
 	qemuDone := make(chan error, 1)
 	qemuStopped := make(chan struct{})

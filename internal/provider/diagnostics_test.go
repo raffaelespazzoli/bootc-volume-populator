@@ -11,7 +11,6 @@ import (
 	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
 	ktesting "k8s.io/client-go/testing"
@@ -140,14 +139,11 @@ func TestFixtureHostileOptionalFailurePreservesStage(t *testing.T) {
 }
 
 func TestGuestFailureDiagnosticStages(t *testing.T) {
-	for _, runtimeName := range []string{"vm", "appliance"} {
+	for _, runtimeName := range []string{"appliance"} {
 		for _, stage := range []string{"pulling", "converting", "verifying"} {
 			t.Run(runtimeName+"/"+stage, func(t *testing.T) {
 				ctx := context.Background()
-				p, params, verifier := vmProvider(t)
-				if runtimeName == "appliance" {
-					p, params, _, verifier = applianceFixture(t)
-				}
+				p, params, _, verifier := applianceFixture(t)
 				var result map[string]any
 				if err := json.Unmarshal([]byte(verifier.Status.ContainerStatuses[0].State.Terminated.Message), &result); err != nil {
 					t.Fatal(err)
@@ -185,13 +181,10 @@ func TestGuestFailureDiagnosticStages(t *testing.T) {
 }
 
 func TestActiveDiagnosticNoopRepairsProjection(t *testing.T) {
-	for _, name := range []string{"verifying", "terminal-pod", "vm-no-launcher"} {
+	for _, name := range []string{"verifying", "terminal-pod"} {
 		t.Run(name, func(t *testing.T) {
 			ctx := context.Background()
 			p, params, pod := fixtureProvider(t)
-			if name == "vm-no-launcher" {
-				p, params, _ = vmProvider(t)
-			}
 			cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
 			if err != nil {
 				t.Fatal(err)
@@ -221,7 +214,7 @@ func TestActiveDiagnosticNoopRepairsProjection(t *testing.T) {
 }
 
 func TestObservedWaitsPreserveAttemptAndBudget(t *testing.T) {
-	for _, runtimeName := range []string{"fixture", "appliance", "vm"} {
+	for _, runtimeName := range []string{"fixture", "appliance"} {
 		for _, driver := range []string{"complete", "observer"} {
 			for _, tc := range []struct {
 				name, stage, reason string
@@ -235,37 +228,6 @@ func TestObservedWaitsPreserveAttemptAndBudget(t *testing.T) {
 					p, params, pod := fixtureProvider(t)
 					if runtimeName == "appliance" {
 						p, params, pod, _ = applianceFixture(t)
-					}
-					if runtimeName == "vm" {
-						p, params, _ = vmProvider(t)
-						var e error
-						pod, e = p.Client.CoreV1().Pods("control").Get(ctx, "launcher", metav1.GetOptions{})
-						if e != nil {
-							t.Fatal(e)
-						}
-						vmis, e := p.VMClient.Resource(worker.VMIResource).Namespace("control").List(ctx, metav1.ListOptions{})
-						if e != nil || len(vmis.Items) != 1 {
-							t.Fatal("VMI fixture", e)
-						}
-						vmi := &vmis.Items[0]
-						if e = unstructured.SetNestedField(vmi.Object, "Running", "status", "phase"); e != nil {
-							t.Fatal(e)
-						}
-						if _, e = p.VMClient.Resource(worker.VMIResource).Namespace("control").Update(ctx, vmi, metav1.UpdateOptions{}); e != nil {
-							t.Fatal(e)
-						}
-						pod.Status = tc.status
-						if _, e = p.Client.CoreV1().Pods(pod.Namespace).UpdateStatus(ctx, pod, metav1.UpdateOptions{}); e != nil {
-							t.Fatal(e)
-						}
-						cm, r, e := p.Store.Load(ctx, identity(params.Pvc))
-						if e != nil {
-							t.Fatal(e)
-						}
-						_, _, stopped, e := p.observeVM(ctx, cm, r)
-						if e != nil || stopped {
-							t.Fatal("active launcher discovery", e)
-						}
 					}
 					cm, before, err := p.Store.Load(ctx, identity(params.Pvc))
 					if err != nil {

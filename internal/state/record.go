@@ -74,6 +74,7 @@ type Invocation struct {
 	ServiceAccount   string `json:"serviceAccount"`
 	StorageClass     string `json:"storageClass"`
 	InsecureRegistry bool   `json:"insecureRegistry,omitempty"`
+	TrustSHA256      string `json:"trustSHA256,omitempty"`
 }
 
 type Attempt struct {
@@ -82,6 +83,7 @@ type Attempt struct {
 	Appliance        *ApplianceRuntime `json:"appliance,omitempty"`
 	VM               *VMRuntime        `json:"vm,omitempty"`
 	Invocation       *Invocation       `json:"invocation,omitempty"`
+	TrustBundle      *Identity         `json:"trustBundle,omitempty"`
 	Sequence         int               `json:"sequence"`
 	Ordinal          int               `json:"ordinal"`
 	State            string            `json:"state"`
@@ -229,7 +231,10 @@ func (r Record) Validate() error {
 		if a.Sequence < 1 || a.Ordinal < 1 || r.NextAttemptSequence != a.Sequence+1 || r.Cycle.AttemptsStarted != a.Ordinal || !oneOf(a.State, "reserved", "running", "verified", "failed") || !validTime(a.StartedAt) {
 			return ErrRecovery
 		}
-		if a.Worker != nil && !validID(*a.Worker) || a.Scratch != nil && !validID(*a.Scratch) {
+		if a.Worker != nil && !validID(*a.Worker) || a.Scratch != nil && !validID(*a.Scratch) || a.TrustBundle != nil && (!validID(*a.TrustBundle) || a.TrustBundle.Namespace != r.Prime.Namespace) {
+			return ErrRecovery
+		}
+		if a.Invocation != nil && a.Invocation.TrustSHA256 != "" && !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(a.Invocation.TrustSHA256) {
 			return ErrRecovery
 		}
 		if a.State == "running" && (a.Worker == nil || a.Scratch == nil || r.Input == nil) {

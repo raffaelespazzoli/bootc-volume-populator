@@ -54,6 +54,7 @@ def verify_compilation_target(build_info):
 
 
 def main():
+    raise SystemExit("retired publication path; use hack/worker-appliance/cloud-release.py")
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--evidence',type=Path,required=True)
     p.add_argument('--authfile',type=Path)

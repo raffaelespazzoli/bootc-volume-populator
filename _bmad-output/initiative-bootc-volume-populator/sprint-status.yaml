@@ -1,6 +1,6 @@
 # Generated reporting mirror; ticket board and plans are authoritative.
 initiative: initiative-bootc-volume-populator
-generated_at: '2026-11-16T15:53:08.560311+00:00'
+generated_at: '2026-12-01T14:20:00Z'
 authority: tickets.py status and story plans
 stories:
 - ref: '1.1'
@@ -50,10 +50,19 @@ stories:
   blocker: null
 - ref: '1.14'
   title: Consolidate runtime packaging and configure external registry trust
-  state: backlog
-  plan_status: draft
-  blocker: Draft awaits final contract refinement and plan approval; installation-wide trust,
-    embedded builder, Fedora Cloud guest and Pod-only QEMU worker confirmed; implementation not started.
+  state: review
+  plan_status: built
+  blocker: null
+- ref: '1.15'
+  title: Admit RWX output and remove storage-vendor hardcodes
+  state: planned
+  plan_status: null
+  blocker: null
+- ref: '1.16'
+  title: Expose gated appliance conversion logs
+  state: planned
+  plan_status: null
+  blocker: null
 - ref: '1.9'
   title: Verify the prototype Helm lifecycle and retained identity
   state: planned

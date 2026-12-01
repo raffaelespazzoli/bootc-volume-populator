@@ -37,6 +37,7 @@ def verified_composition(evidence, binaries):
 
 
 def main():
+    raise SystemExit("retired publication path; use hack/worker-appliance/cloud-release.py")
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--evidence',type=Path,required=True);parser.add_argument('--authfile',type=Path,required=True);args=parser.parse_args()
     if args.authfile.stat().st_mode & 0o077:raise ValueError('private auth required')
     root=Path(__file__).resolve().parents[2];p=args.evidence.resolve();repo='quay.io/raffaelespazzoli/bootc-volume-upload-worker';inputs=json.loads((p/'bootstrap/inputs.json').read_text());tag='story113-'+inputs['run_id'][:8];env=os.environ.copy();env['REGISTRY_AUTH_FILE']=str(args.authfile.resolve())

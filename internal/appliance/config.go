@@ -14,6 +14,19 @@ import (
 var uuidPattern = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
 var hashPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
+func exactFields(fields map[string]json.RawMessage, keys []string) bool {
+	if len(fields) != len(keys) {
+		return false
+	}
+	for _, key := range keys {
+		raw, ok := fields[key]
+		if !ok || bytes.Equal(raw, []byte("null")) {
+			return false
+		}
+	}
+	return true
+}
+
 func validDigest(value string) bool {
 	parsed, e := reference.ParseNormalizedNamed(value)
 	if e != nil || parsed.String() != value || !strings.Contains(value, "/") {
@@ -32,20 +45,22 @@ func validDigest(value string) bool {
 // Config is data only; no executable, arbitrary path or guest command is supplied.
 // The launcher fills WorkerUID from its downward API before guest delivery.
 type Config struct {
-	SchemaVersion   int    `json:"schemaVersion"`
-	InvocationID    string `json:"invocationId"`
-	RequestUID      string `json:"requestUid"`
-	WorkerUID       string `json:"workerUid"`
-	AttemptSequence int    `json:"attemptSequence"`
-	SourceDigest    string `json:"sourceDigest"`
-	BuilderImage    string `json:"builderImage"`
-	RuntimeSHA256   string `json:"runtimeSHA256"`
-	RequestedBytes  int64  `json:"requestedBytes"`
-	ScratchBytes    int64  `json:"scratchBytes"`
-	DeadlineSeconds int    `json:"deadlineSeconds"`
-	CredentialMode  string `json:"credentialMode"`
-	CredentialType  string `json:"credentialType"`
-	OutputMode      string `json:"outputMode"`
+	SchemaVersion        int    `json:"schemaVersion"`
+	InvocationID         string `json:"invocationId"`
+	RequestUID           string `json:"requestUid"`
+	WorkerUID            string `json:"workerUid"`
+	AttemptSequence      int    `json:"attemptSequence"`
+	SourceDigest         string `json:"sourceDigest"`
+	BuilderImage         string `json:"builderImage,omitempty"`
+	BuilderArchiveSHA256 string `json:"builderArchiveSHA256,omitempty"`
+	TrustSHA256          string `json:"trustSHA256,omitempty"`
+	RuntimeSHA256        string `json:"runtimeSHA256"`
+	RequestedBytes       int64  `json:"requestedBytes"`
+	ScratchBytes         int64  `json:"scratchBytes"`
+	DeadlineSeconds      int    `json:"deadlineSeconds"`
+	CredentialMode       string `json:"credentialMode"`
+	CredentialType       string `json:"credentialType"`
+	OutputMode           string `json:"outputMode"`
 }
 
 // DecodeConfig requires the exact closed v3 configuration contract.
@@ -58,16 +73,19 @@ func DecodeConfig(data []byte, guest bool) (Config, error) {
 	if json.Unmarshal(data, &fields) != nil {
 		return cfg, ErrPlan
 	}
-	required := []string{"schemaVersion", "invocationId", "requestUid", "workerUid", "attemptSequence", "sourceDigest", "builderImage", "runtimeSHA256", "requestedBytes", "scratchBytes", "deadlineSeconds", "credentialMode", "credentialType", "outputMode"}
-	if len(fields) != len(required) {
+	legacy := []string{"schemaVersion", "invocationId", "requestUid", "workerUid", "attemptSequence", "sourceDigest", "builderImage", "runtimeSHA256", "requestedBytes", "scratchBytes", "deadlineSeconds", "credentialMode", "credentialType", "outputMode"}
+	embedded := []string{"schemaVersion", "invocationId", "requestUid", "workerUid", "attemptSequence", "sourceDigest", "builderArchiveSHA256", "trustSHA256", "runtimeSHA256", "requestedBytes", "scratchBytes", "deadlineSeconds", "credentialMode", "credentialType", "outputMode"}
+	if !exactFields(fields, legacy) && !exactFields(fields, embedded) {
 		return cfg, ErrPlan
 	}
-	for _, key := range required {
-		if raw, ok := fields[key]; !ok || bytes.Equal(raw, []byte("null")) {
-			return cfg, ErrPlan
-		}
+	if json.Unmarshal(data, &cfg) != nil || cfg.SchemaVersion != 3 || !uuidPattern.MatchString(cfg.InvocationID) || !uuidPattern.MatchString(cfg.RequestUID) || (guest || cfg.WorkerUID != "") && !uuidPattern.MatchString(cfg.WorkerUID) || cfg.AttemptSequence < 1 || !validDigest(cfg.SourceDigest) || !hashPattern.MatchString(cfg.RuntimeSHA256) || cfg.RequestedBytes <= 0 || cfg.RequestedBytes%512 != 0 || cfg.ScratchBytes < 1048576+34*512 || cfg.ScratchBytes%512 != 0 || cfg.DeadlineSeconds < 1 || cfg.DeadlineSeconds > 86400 || (cfg.OutputMode != "Block" && cfg.OutputMode != "Filesystem") {
+		return Config{}, ErrPlan
 	}
-	if json.Unmarshal(data, &cfg) != nil || cfg.SchemaVersion != 3 || !uuidPattern.MatchString(cfg.InvocationID) || !uuidPattern.MatchString(cfg.RequestUID) || (guest || cfg.WorkerUID != "") && !uuidPattern.MatchString(cfg.WorkerUID) || cfg.AttemptSequence < 1 || !validDigest(cfg.SourceDigest) || !validDigest(cfg.BuilderImage) || !hashPattern.MatchString(cfg.RuntimeSHA256) || cfg.RequestedBytes <= 0 || cfg.RequestedBytes%512 != 0 || cfg.ScratchBytes < 1048576+34*512 || cfg.ScratchBytes%512 != 0 || cfg.DeadlineSeconds < 1 || cfg.DeadlineSeconds > 86400 || (cfg.OutputMode != "Block" && cfg.OutputMode != "Filesystem") {
+	if cfg.BuilderArchiveSHA256 != "" {
+		if cfg.BuilderImage != "" || !hashPattern.MatchString(cfg.BuilderArchiveSHA256) || !hashPattern.MatchString(cfg.TrustSHA256) {
+			return Config{}, ErrPlan
+		}
+	} else if !validDigest(cfg.BuilderImage) || cfg.TrustSHA256 != "" {
 		return Config{}, ErrPlan
 	}
 	if cfg.CredentialMode == "anonymous" {

@@ -13,15 +13,17 @@ import (
 
 // ApplianceInvocation freezes the packaged runtime and storage selection.
 type ApplianceInvocation struct {
-	SecurityProfile string                      `json:"securityProfile"`
-	Resources       corev1.ResourceRequirements `json:"resources"`
-	Image           string                      `json:"image"`
-	BuilderImage    string                      `json:"builderImage"`
-	VerifierImage   string                      `json:"verifierImage"`
-	RuntimeSHA256   string                      `json:"runtimeSHA256"`
-	ServiceAccount  string                      `json:"serviceAccount"`
-	DeadlineSeconds int                         `json:"deadlineSeconds"`
-	Storage         *storage.Admission          `json:"storage"`
+	SecurityProfile      string                      `json:"securityProfile"`
+	Resources            corev1.ResourceRequirements `json:"resources"`
+	Image                string                      `json:"image"`
+	BuilderImage         string                      `json:"builderImage,omitempty"`
+	BuilderArchiveSHA256 string                      `json:"builderArchiveSHA256,omitempty"`
+	TrustSHA256          string                      `json:"trustSHA256,omitempty"`
+	VerifierImage        string                      `json:"verifierImage"`
+	RuntimeSHA256        string                      `json:"runtimeSHA256"`
+	ServiceAccount       string                      `json:"serviceAccount"`
+	DeadlineSeconds      int                         `json:"deadlineSeconds"`
+	Storage              *storage.Admission          `json:"storage"`
 }
 
 // ApplianceRuntime retains Pod-specific creation, cessation and verification.
@@ -95,14 +97,21 @@ func (r Record) validateAppliance() error {
 	i := a.Invocation
 	pinned := regexp.MustCompile(`^quay\.io/[^\s@]+@sha256:[a-f0-9]{64}$`)
 	hash := regexp.MustCompile(`^[a-f0-9]{64}$`)
-	if i.SecurityProfile != "restricted-kvm-v1" || !ValidApplianceResources(i.Resources) || !pinned.MatchString(i.Image) || !pinned.MatchString(i.BuilderImage) || !pinned.MatchString(i.VerifierImage) || !hash.MatchString(i.RuntimeSHA256) || i.ServiceAccount == "" || i.DeadlineSeconds < 300 || i.DeadlineSeconds > 7200 || i.Storage == nil || !i.Storage.Valid() {
+	if i.SecurityProfile != "restricted-kvm-v1" || !ValidApplianceResources(i.Resources) || !pinned.MatchString(i.Image) || !pinned.MatchString(i.VerifierImage) || !hash.MatchString(i.RuntimeSHA256) || i.TrustSHA256 != "" && !hash.MatchString(i.TrustSHA256) || i.ServiceAccount == "" || i.DeadlineSeconds < 300 || i.DeadlineSeconds > 7200 || i.Storage == nil || !i.Storage.Valid() {
+		return ErrRecovery
+	}
+	if i.BuilderArchiveSHA256 != "" {
+		if i.BuilderImage != "" || !hash.MatchString(i.BuilderArchiveSHA256) || i.Storage.Profile != nil && i.BuilderArchiveSHA256 != i.Storage.Profile.BuilderArchiveSHA256 {
+			return ErrRecovery
+		}
+	} else if !pinned.MatchString(i.BuilderImage) {
 		return ErrRecovery
 	}
 	if i.Storage.Failure != nil {
 		if r.Input != nil || r.Attempt.Worker != nil || r.Attempt.Scratch != nil || r.Attempt.CredentialCopy != nil || a.ConfigMap != nil || a.CreateRequestedAt != "" {
 			return ErrRecovery
 		}
-	} else if i.Storage.Version != 2 || i.Storage.Profile.SizingVersion != 2 || i.BuilderImage != i.Storage.Profile.BuilderImage {
+	} else if i.Storage.Version != 2 || i.Storage.Profile.SizingVersion != 2 || i.BuilderArchiveSHA256 == "" && i.BuilderImage != i.Storage.Profile.BuilderImage {
 		return ErrRecovery
 	}
 	for _, id := range []*Identity{a.ConfigMap, a.Verifier, r.Attempt.Worker, r.Attempt.Scratch} {

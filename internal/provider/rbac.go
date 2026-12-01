@@ -12,5 +12,3 @@ package provider
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch;create;update;delete,namespace=controller-namespace
 // +kubebuilder:rbac:groups=coordination.k8s.io,resources=leases,verbs=get;create;update,namespace=controller-namespace
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;create;delete,namespace=controller-namespace
-// +kubebuilder:rbac:groups=kubevirt.io,resources=virtualmachines,verbs=get;list;watch;create;update;delete,namespace=controller-namespace
-// +kubebuilder:rbac:groups=kubevirt.io,resources=virtualmachineinstances,verbs=get;list;watch,namespace=controller-namespace

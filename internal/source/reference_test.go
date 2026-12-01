@@ -2,17 +2,29 @@ package source
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/sha256"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
 	"fmt"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/redhat-cop/bootc-volume-populator/internal/credentials"
 
 	api "github.com/redhat-cop/bootc-volume-populator/api/v1alpha1"
 )
+
+func trustPEM(cert *x509.Certificate) []byte {
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Raw})
+}
 
 func TestCanonicalReferences(t *testing.T) {
 	for _, image := range []string{"registry.example.test/team/image:v1", "localhost:5000/team/nested/image:v1", "registry.example.test/image@sha256:" + strings.Repeat("a", 64), "registry.example.test/image:v1@sha256:" + strings.Repeat("a", 64)} {
@@ -118,16 +130,33 @@ func TestArbitrarySourceResolvesDistinctAuthenticatedDigests(t *testing.T) {
 		fmt.Fprintf(w, `{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json","path":%q}`, r.URL.Path)
 	}))
 	defer server.Close()
-	old := http.DefaultTransport
-	http.DefaultTransport = server.Client().Transport
-	defer func() { http.DefaultTransport = old }()
 	previous := ""
+	bundle := trustPEM(server.Certificate())
 	for _, name := range []string{"custom-one", "custom-two"} {
 		image := strings.TrimPrefix(server.URL, "https://") + "/" + name + ":v1"
-		got, err := (Resolver{ArbitrarySource: true, AllowedImage: "ignored.invalid/old:v1"}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: image}, &credentials.Auth{Username: "selected", Password: "secret"})
+		got, err := (Resolver{ArbitrarySource: true, AllowedImage: "ignored.invalid/old:v1", TrustPEM: bundle}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: image}, &credentials.Auth{Username: "selected", Password: "secret"})
 		if err != nil || got == previous || !strings.Contains(got, "/"+name+"@sha256:") {
 			t.Fatalf("dynamic source: %s %v", got, err)
 		}
 		previous = got
+	}
+	if _, err := (Resolver{ArbitrarySource: true}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: strings.TrimPrefix(server.URL, "https://") + "/custom-one:v1"}, &credentials.Auth{Username: "selected", Password: "secret"}); err != ErrTrust {
+		t.Fatalf("missing trust fell open: %v", err)
+	}
+	if _, err := (Resolver{ArbitrarySource: true, TrustPEM: []byte("not a certificate")}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: strings.TrimPrefix(server.URL, "https://") + "/custom-one:v1"}, nil); err != ErrTrust {
+		t.Fatalf("malformed trust fell open: %v", err)
+	}
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	template := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "unrelated"}, NotBefore: time.Now(), NotAfter: time.Now().Add(time.Hour), KeyUsage: x509.KeyUsageDigitalSignature}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	image := strings.TrimPrefix(server.URL, "https://") + "/custom-one:v1"
+	if _, err := (Resolver{ArbitrarySource: true, TrustPEM: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: image}, &credentials.Auth{Username: "selected", Password: "secret"}); err == nil || err.Error() != "RegistryUnavailable" {
+		t.Fatalf("untrusted peer accepted: %v", err)
 	}
 }

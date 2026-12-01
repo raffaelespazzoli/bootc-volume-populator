@@ -12,7 +12,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/util/uuid"
 )
 
@@ -165,40 +164,6 @@ func (p *Provider) resetExclusive(ctx context.Context, r state.Record, allowed *
 		}
 		for _, v := range pod.Spec.Volumes {
 			if v.PersistentVolumeClaim != nil && v.PersistentVolumeClaim.ClaimName == r.Prime.Name {
-				return state.ErrRecovery
-			}
-		}
-	}
-	if p.VMClient == nil {
-		return nil
-	}
-	available, e := p.applianceVMIAvailable()
-	if e != nil {
-		return safe(e)
-	}
-	if !available {
-		return nil
-	}
-	vmis, e := p.VMClient.Resource(worker.VMIResource).Namespace(r.Prime.Namespace).List(ctx, metav1.ListOptions{})
-	if e != nil {
-		return safe(e)
-	}
-	for _, vmi := range vmis.Items {
-		phase, _, _ := unstructured.NestedString(vmi.Object, "status", "phase")
-		if phase == "Succeeded" || phase == "Failed" {
-			continue
-		}
-		volumes, _, e := unstructured.NestedSlice(vmi.Object, "spec", "volumes")
-		if e != nil {
-			return state.ErrRecovery
-		}
-		for _, v := range volumes {
-			m, ok := v.(map[string]any)
-			if !ok {
-				return state.ErrRecovery
-			}
-			name, _, _ := unstructured.NestedString(m, "persistentVolumeClaim", "claimName")
-			if name == r.Prime.Name {
 				return state.ErrRecovery
 			}
 		}

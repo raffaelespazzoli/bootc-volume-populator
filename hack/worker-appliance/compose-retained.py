@@ -13,6 +13,7 @@ NS='bootc-volume-upload'
 
 
 def main():
+    raise SystemExit("retired publication path; use hack/worker-appliance/cloud-release.py")
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build',type=Path,required=True)
     parser.add_argument('--authfile',type=Path,required=True)

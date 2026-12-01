@@ -27,7 +27,7 @@ func ApplianceConfig(r state.Record) (*corev1.ConfigMap, error) {
 	}
 	a := r.Attempt.Appliance
 	p := a.Invocation.Storage.Profile
-	cfg := appliance.Config{SchemaVersion: 3, InvocationID: a.InvocationID, RequestUID: r.Request.UID, AttemptSequence: r.Attempt.Sequence, SourceDigest: r.Input.ResolvedDigest, BuilderImage: a.Invocation.BuilderImage, RuntimeSHA256: a.Invocation.RuntimeSHA256, RequestedBytes: p.OutputBytes, ScratchBytes: p.ScratchBytes, DeadlineSeconds: a.Invocation.DeadlineSeconds, CredentialMode: r.Input.Credential.Mode, CredentialType: r.Input.Credential.Type, OutputMode: string(p.OutputMode)}
+	cfg := appliance.Config{SchemaVersion: 3, InvocationID: a.InvocationID, RequestUID: r.Request.UID, AttemptSequence: r.Attempt.Sequence, SourceDigest: r.Input.ResolvedDigest, BuilderImage: a.Invocation.BuilderImage, BuilderArchiveSHA256: a.Invocation.BuilderArchiveSHA256, TrustSHA256: a.Invocation.TrustSHA256, RuntimeSHA256: a.Invocation.RuntimeSHA256, RequestedBytes: p.OutputBytes, ScratchBytes: p.ScratchBytes, DeadlineSeconds: a.Invocation.DeadlineSeconds, CredentialMode: r.Input.Credential.Mode, CredentialType: r.Input.Credential.Type, OutputMode: string(p.OutputMode)}
 	data, err := json.Marshal(cfg)
 	if err != nil {
 		return nil, err
@@ -84,6 +84,10 @@ func AppliancePod(r state.Record) (*corev1.Pod, error) {
 	}
 	if p.SelectedNode != "" {
 		pod.Spec.Affinity = &corev1.Affinity{NodeAffinity: &corev1.NodeAffinity{RequiredDuringSchedulingIgnoredDuringExecution: &corev1.NodeSelector{NodeSelectorTerms: []corev1.NodeSelectorTerm{{MatchFields: []corev1.NodeSelectorRequirement{{Key: "metadata.name", Operator: corev1.NodeSelectorOpIn, Values: []string{p.SelectedNode}}}}}}}}
+	}
+	if r.Attempt.TrustBundle != nil {
+		pod.Spec.Volumes = append(pod.Spec.Volumes, corev1.Volume{Name: "trust", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: r.Attempt.TrustBundle.Name, Items: []corev1.KeyToPath{{Key: "ca.crt", Path: "ca-bundle.crt"}}, DefaultMode: ptr(int32(0444))}}})
+		c.VolumeMounts = append(c.VolumeMounts, corev1.VolumeMount{Name: "trust", MountPath: "/trust", ReadOnly: true})
 	}
 	if r.Input.Credential.Mode != "anonymous" {
 		name := r.Input.Credential.Name

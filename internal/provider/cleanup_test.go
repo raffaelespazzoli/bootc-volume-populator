@@ -15,10 +15,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/runtime/schema"
-	dynamicfake "k8s.io/client-go/dynamic/fake"
 	"k8s.io/client-go/kubernetes/fake"
 	ktesting "k8s.io/client-go/testing"
 )
@@ -156,28 +153,6 @@ func TestObserverRetiresOnlyAfterOperatorResolvesLibraryStorage(t *testing.T) {
 	}
 	if _, _, e = p.Store.Load(ctx, r.Request); !apierrors.IsNotFound(e) {
 		t.Fatal("resolved record not retired", e)
-	}
-}
-
-func TestRetirementChecksVMAndVMIReplacementNames(t *testing.T) {
-	for _, resource := range []schema.GroupVersionResource{worker.VMResource, worker.VMIResource} {
-		t.Run(resource.Resource, func(t *testing.T) {
-			p, params, _ := fixtureProvider(t)
-			_, r, _ := p.Store.Load(context.Background(), identity(params.Pvc))
-			r.SchemaVersion = 2
-			name := state.Name("worker", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
-			obj := &unstructured.Unstructured{Object: map[string]interface{}{"apiVersion": "kubevirt.io/v1", "kind": map[string]string{"virtualmachines": "VirtualMachine", "virtualmachineinstances": "VirtualMachineInstance"}[resource.Resource], "metadata": map[string]interface{}{"namespace": r.Prime.Namespace, "name": name, "uid": "replacement"}}}
-			p.VMClient = dynamicfake.NewSimpleDynamicClient(runtime.NewScheme(), obj)
-			if err := p.retirementRuntimeAbsent(context.Background(), r); err == nil {
-				t.Fatal("VM resource presence allowed retirement")
-			}
-			if err := p.VMClient.Resource(resource).Namespace(r.Prime.Namespace).Delete(context.Background(), name, metav1.DeleteOptions{}); err != nil {
-				t.Fatal(err)
-			}
-			if err := p.retirementRuntimeAbsent(context.Background(), r); err != nil {
-				t.Fatal(err)
-			}
-		})
 	}
 }
 

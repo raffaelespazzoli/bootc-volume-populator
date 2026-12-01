@@ -13,7 +13,6 @@ import (
 	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
 
 func (p *Provider) completeAppliance(ctx context.Context, cm *corev1.ConfigMap, r state.Record) (bool, error) {
@@ -144,6 +143,14 @@ func (p *Provider) completeAppliance(ctx context.Context, cm *corev1.ConfigMap, 
 		return false, vmSafe(err)
 	}
 	return true, p.project(ctx, r)
+}
+
+func placementMatches(r state.Record, node string) bool {
+	if r.Attempt == nil || r.Attempt.VM == nil || r.Attempt.VM.Invocation.Storage == nil || r.Attempt.VM.Invocation.Storage.Profile == nil {
+		return true
+	}
+	selected := r.Attempt.VM.Invocation.Storage.Profile.SelectedNode
+	return selected == "" || node == "" || node == selected
 }
 
 func appliancePlacementMatches(r state.Record, node string) bool {
@@ -359,39 +366,6 @@ func (p *Provider) applianceVolumesExclusive(ctx context.Context, r state.Record
 		}
 		return state.ErrRecovery
 	}
-	if p.VMClient != nil {
-		// Discover on each check: KubeVirt may be installed after this controller
-		// starts. Only confirmed API absence permits skipping VMI inspection;
-		// authentication, discovery and list failures remain fail-closed.
-		available, err := p.applianceVMIAvailable()
-		if err != nil {
-			return vmSafe(err)
-		}
-		if !available {
-			return nil
-		}
-		instances, e := p.VMClient.Resource(worker.VMIResource).Namespace(r.Prime.Namespace).List(ctx, metav1.ListOptions{})
-		if e != nil {
-			return vmSafe(e)
-		}
-		for _, vmi := range instances.Items {
-			phase, _, _ := unstructured.NestedString(vmi.Object, "status", "phase")
-			if phase == "Succeeded" || phase == "Failed" {
-				continue
-			}
-			volumes, _, _ := unstructured.NestedSlice(vmi.Object, "spec", "volumes")
-			for _, v := range volumes {
-				volume, ok := v.(map[string]any)
-				if !ok {
-					return state.ErrRecovery
-				}
-				name, _, _ := unstructured.NestedString(volume, "persistentVolumeClaim", "claimName")
-				if name == r.Prime.Name || name == r.Attempt.Scratch.Name {
-					return state.ErrRecovery
-				}
-			}
-		}
-	}
 	return nil
 }
 
@@ -404,6 +378,40 @@ func applianceExecutableShape(pod *corev1.Pod) bool {
 	}
 	c := s.Containers[0]
 	return c.Lifecycle == nil && c.LivenessProbe == nil && c.ReadinessProbe == nil && c.StartupProbe == nil && c.WorkingDir == "" && !c.Stdin && !c.StdinOnce && !c.TTY && len(c.Ports) == 0 && len(c.ResizePolicy) == 0 && len(c.RestartPolicyRules) == 0 && (c.ImagePullPolicy == "" || c.ImagePullPolicy == corev1.PullIfNotPresent)
+}
+
+func verifierMatches(actual, desired *corev1.Pod) bool {
+	if !reflect.DeepEqual(actual.Spec.Affinity, desired.Spec.Affinity) || !reflect.DeepEqual(actual.Spec.NodeSelector, desired.Spec.NodeSelector) || !reflect.DeepEqual(actual.Spec.ActiveDeadlineSeconds, desired.Spec.ActiveDeadlineSeconds) || actual.Annotations["openshift.io/scc"] != "restricted-v2" || actual.Name != desired.Name || actual.Namespace != desired.Namespace || len(actual.OwnerReferences) > 0 || actual.Spec.HostNetwork || actual.Spec.HostPID || actual.Spec.HostIPC || actual.Spec.AutomountServiceAccountToken == nil || *actual.Spec.AutomountServiceAccountToken || actual.Spec.RestartPolicy != corev1.RestartPolicyNever || actual.Spec.ServiceAccountName != desired.Spec.ServiceAccountName || len(actual.Spec.InitContainers) > 0 || len(actual.Spec.EphemeralContainers) > 0 || len(actual.Spec.Containers) != 1 || !reflect.DeepEqual(actual.Spec.Volumes, desired.Spec.Volumes) {
+		return false
+	}
+	a, b := actual.Spec.Containers[0], desired.Spec.Containers[0]
+	if a.SecurityContext == nil || a.SecurityContext.RunAsUser == nil || *a.SecurityContext.RunAsUser <= 0 || a.SecurityContext.RunAsGroup != nil && *a.SecurityContext.RunAsGroup <= 0 {
+		return false
+	}
+	admitted := a.SecurityContext.DeepCopy()
+	admitted.RunAsUser = nil
+	admitted.RunAsGroup = nil
+	if !reflect.DeepEqual(admitted, b.SecurityContext) {
+		return false
+	}
+	if a.Name != b.Name || a.Image != b.Image || !reflect.DeepEqual(a.Args, b.Args) || !reflect.DeepEqual(a.Resources, b.Resources) || len(a.Command) > 0 || len(a.Env) > 0 || len(a.EnvFrom) > 0 || !reflect.DeepEqual(a.VolumeMounts, b.VolumeMounts) || !reflect.DeepEqual(a.VolumeDevices, b.VolumeDevices) || a.RestartPolicy != nil || a.TerminationMessagePath != b.TerminationMessagePath || a.TerminationMessagePolicy != b.TerminationMessagePolicy {
+		return false
+	}
+	sc := actual.Spec.SecurityContext
+	if sc == nil || sc.RunAsNonRoot == nil || !*sc.RunAsNonRoot || sc.RunAsUser != nil && *sc.RunAsUser <= 0 || sc.RunAsGroup != nil && *sc.RunAsGroup <= 0 || sc.FSGroup != nil && *sc.FSGroup <= 0 || sc.SeccompProfile == nil || sc.SeccompProfile.Type != corev1.SeccompProfileTypeRuntimeDefault || len(sc.Sysctls) > 0 {
+		return false
+	}
+	for k, v := range desired.Labels {
+		if actual.Labels[k] != v {
+			return false
+		}
+	}
+	for k, v := range desired.Annotations {
+		if actual.Annotations[k] != v {
+			return false
+		}
+	}
+	return true
 }
 
 func applianceVerifierMatches(actual, expected *corev1.Pod) bool {
@@ -440,48 +448,4 @@ func (p *Provider) checkApplianceInputs(ctx context.Context, r state.Record) err
 		}
 	}
 	return nil
-}
-
-// applianceVMIAvailable uses live discovery rather than caching an absent CRD.
-// An incompatible served version is not absence: it must still block progress.
-func (p *Provider) applianceVMIAvailable() (bool, error) {
-	groups, err := p.Client.Discovery().ServerGroups()
-	if err != nil {
-		return false, err
-	}
-	if groups == nil {
-		return false, state.ErrRecovery
-	}
-	for _, group := range groups.Groups {
-		if group.Name != worker.VMIResource.Group {
-			continue
-		}
-		if len(group.Versions) == 0 {
-			return false, state.ErrRecovery
-		}
-		available, incompatible := false, false
-		for _, version := range group.Versions {
-			resources, err := p.Client.Discovery().ServerResourcesForGroupVersion(version.GroupVersion)
-			if err != nil {
-				return false, err
-			}
-			if resources == nil || resources.GroupVersion != version.GroupVersion {
-				return false, state.ErrRecovery
-			}
-			for _, resource := range resources.APIResources {
-				if resource.Name == worker.VMIResource.Resource {
-					if version.GroupVersion == worker.VMIResource.GroupVersion().String() {
-						available = true
-					} else {
-						incompatible = true
-					}
-				}
-			}
-		}
-		if incompatible && !available {
-			return false, state.ErrRecovery
-		}
-		return available, nil
-	}
-	return false, nil
 }

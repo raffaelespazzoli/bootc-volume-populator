@@ -7,11 +7,9 @@ import (
 	"time"
 
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
-	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 // reconcileCleanup keeps provider completion separate from library obligations.
@@ -129,25 +127,9 @@ func (p *Provider) reconcileCleanup(ctx context.Context, cm *corev1.ConfigMap, r
 	return errors.Join(cleanupErr, p.project(ctx, r))
 }
 
-// retirementRuntimeAbsent verifies dynamic VM resources immediately before the
-// core Store's fresh absence checks and conditional ConfigMap deletion.
-func (p *Provider) retirementRuntimeAbsent(ctx context.Context, r state.Record) error {
-	if r.SchemaVersion != 2 || r.Attempt == nil {
-		return nil
-	}
-	if p.VMClient == nil {
-		return state.ErrRecovery
-	}
-	name := state.Name("worker", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
-	for _, gvr := range []schema.GroupVersionResource{worker.VMResource, worker.VMIResource} {
-		_, e := p.VMClient.Resource(gvr).Namespace(r.Prime.Namespace).Get(ctx, name, metav1.GetOptions{})
-		if e == nil {
-			return state.ErrRecovery
-		}
-		if !apierrors.IsNotFound(e) {
-			return e
-		}
-	}
+// retirementRuntimeAbsent no longer queries KubeVirt. Schema 2 records are not
+// driven, and fixture and appliance cleanup use Pod identity checks.
+func (p *Provider) retirementRuntimeAbsent(context.Context, state.Record) error {
 	return nil
 }
 
@@ -167,17 +149,10 @@ func (p *Provider) cleanupIdentityMismatch(ctx context.Context, r state.Record) 
 		}
 		return nil
 	}
-	if id := a.Worker; id != nil {
-		if r.SchemaVersion == 2 && p.VMClient != nil {
-			obj, e := p.VMClient.Resource(worker.VMResource).Namespace(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
-			if mismatch := check(id, obj, e); mismatch != nil {
-				return mismatch
-			}
-		} else if r.SchemaVersion != 2 {
-			obj, e := p.Client.CoreV1().Pods(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
-			if mismatch := check(id, obj, e); mismatch != nil {
-				return mismatch
-			}
+	if id := a.Worker; id != nil && r.SchemaVersion != 2 {
+		obj, e := p.Client.CoreV1().Pods(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
+		if mismatch := check(id, obj, e); mismatch != nil {
+			return mismatch
 		}
 	}
 	if id := a.Scratch; id != nil {
