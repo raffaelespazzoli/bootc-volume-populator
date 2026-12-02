@@ -332,12 +332,12 @@ func (p *Provider) storageAllowed(claim, prime *corev1.PersistentVolumeClaim, pa
 	if useVM {
 		size := claim.Spec.Resources.Requests[corev1.ResourceStorage]
 		primeSize := prime.Spec.Resources.Requests[corev1.ResourceStorage]
-		return claim.Spec.VolumeMode != nil && *claim.Spec.VolumeMode == corev1.PersistentVolumeBlock && prime.Spec.VolumeMode != nil && *prime.Spec.VolumeMode == corev1.PersistentVolumeBlock && len(claim.Spec.AccessModes) == 1 && claim.Spec.AccessModes[0] == corev1.ReadWriteOnce && len(prime.Spec.AccessModes) == 1 && prime.Spec.AccessModes[0] == corev1.ReadWriteOnce && size.Cmp(resource.MustParse("20Gi")) == 0 && primeSize.Cmp(resource.MustParse("20Gi")) == 0 && params.StorageClass.VolumeBindingMode != nil && string(*params.StorageClass.VolumeBindingMode) == "Immediate"
+		return claim.Spec.VolumeMode != nil && *claim.Spec.VolumeMode == corev1.PersistentVolumeBlock && prime.Spec.VolumeMode != nil && *prime.Spec.VolumeMode == corev1.PersistentVolumeBlock && storage.SharedOutputAccess(claim, prime) && size.Cmp(resource.MustParse("20Gi")) == 0 && primeSize.Cmp(resource.MustParse("20Gi")) == 0 && params.StorageClass.VolumeBindingMode != nil && string(*params.StorageClass.VolumeBindingMode) == "Immediate"
 	}
 	if claim.Spec.VolumeMode != nil && *claim.Spec.VolumeMode != corev1.PersistentVolumeFilesystem {
 		return false
 	}
-	if len(claim.Spec.AccessModes) != 1 || claim.Spec.AccessModes[0] != corev1.ReadWriteOnce {
+	if !storage.SharedOutputAccess(claim, prime) {
 		return false
 	}
 	size := claim.Spec.Resources.Requests[corev1.ResourceStorage]

@@ -50,7 +50,7 @@ func TestApplianceReconciliationPollIsBoundedWithoutChangingFixtureQueue(t *test
 
 func TestCandidateScratchStartupFailureDisablesAdmission(t *testing.T) {
 	immediate := storagev1.VolumeBindingImmediate
-	valid := &storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: "ontap-san", UID: "frozen"}, VolumeBindingMode: &immediate, Provisioner: "csi.trident.netapp.io", Parameters: map[string]string{"backendType": "ontap-san", "clones": "true", "provisioningType": "thin", "snapshots": "true", "fsType": "xfs"}}
+	valid := &storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: "scratch-class", UID: "frozen"}, VolumeBindingMode: &immediate, Provisioner: "csi.example.io"}
 	for _, tc := range []struct {
 		sc   *storagev1.StorageClass
 		err  error
@@ -59,7 +59,7 @@ func TestCandidateScratchStartupFailureDisablesAdmission(t *testing.T) {
 		{valid, nil, ""}, {nil, errors.New("sensitive API error"), "CandidateAdmissionDisabled: StorageUnavailable"},
 		{nil, nil, "CandidateAdmissionDisabled: UnsupportedConfiguration"}, {&storagev1.StorageClass{}, nil, "CandidateAdmissionDisabled: UnsupportedConfiguration"},
 	} {
-		candidate := &storagepolicy.Options{Enabled: true}
+		candidate := &storagepolicy.Options{Enabled: true, ScratchClassName: "scratch-class"}
 		if got := command.ConfigureCandidateScratch(candidate, tc.sc, tc.err); got != tc.want {
 			t.Fatalf("diagnostic %q", got)
 		}
@@ -69,5 +69,9 @@ func TestCandidateScratchStartupFailureDisablesAdmission(t *testing.T) {
 		if tc.want == "" && candidate.ScratchClassUID != "frozen" {
 			t.Fatal("identity not frozen")
 		}
+	}
+	candidate := &storagepolicy.Options{Enabled: true, ScratchClassName: "scratch-class", AllowedProvisioners: []string{"csi.allowed.io"}}
+	if got := command.ConfigureCandidateScratch(candidate, valid, nil); got != "CandidateAdmissionDisabled: UnsupportedConfiguration" || candidate.Enabled {
+		t.Fatal("disallowed provisioner accepted")
 	}
 }

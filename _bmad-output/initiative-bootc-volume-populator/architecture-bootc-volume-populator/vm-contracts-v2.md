@@ -6,7 +6,7 @@ Status: Story 1.4 implementation contract, 2026-11-09, implementing the approved
 
 The existing v1 Pod fixture and retained v1 results remain valid under their existing decoder and completion checks. New VM requests use request-record schemaVersion 2, never a Pod record with an ambiguous worker kind. Do not migrate running v1 attempts, change accepted inputs, reset budgets or reinterpret an old worker UID as a VM UID. Unknown record versions fail closed. V2 retains the same request/prime identities, installation identity, admission witness, input observation, serialized updates, cleanup obligations and expected-PV binding gate as v1. Story 1.4 remains a single-attempt implementation; broader retry/reopening is separate work.
 
-The initial real profile is etl7, ontap-san, Block/ReadWriteOnce, 20Gi output, 40Gi scratch, amd64, Immediate binding. The demonstrated artifact candidate is 10Gi; artifact size is not inferred from compressed registry size. Reject unsupported storage profiles before launching a writer. Filesystem/1Gi remains the simulated fixture profile. Real Filesystem support is explicitly tracked by Story 1.5, not proven or removed here.
+Product admission is configuration-driven: Immediate/WFFC output class names, scratch class name, and an optional CSI provisioner allowlist (empty means any) come from Helm/controller options and are frozen per attempt. Claim and prime must share a single access mode of ReadWriteOnce or ReadWriteMany; request-owned scratch remains Block/ReadWriteOnce. Historical etl7 evidence used measured Trident class names as configured values, not product hardcodes. Reject unsupported storage profiles before launching a writer. Filesystem/1Gi remains the simulated fixture profile.
 
 ## Immutable invocation and API identity
 
@@ -59,16 +59,19 @@ The v2 result wire key set is closed and case-sensitive: reject any unknown or c
 Historical storage-version-1 contract. The correction below governs new attempts.
 
 The standalone etl7 prerequisites in `docs/story-1.5-evidence.md` establish one
-candidate at the existing appliance/builder/source pins: 20Gi Block/RWO output
-on ontap-san or 20Gi Filesystem/RWO output on ontap-nas, with 40Gi ontap-san
-Block scratch. The Filesystem PVC exposes `/disk.img` as a
-21,474,443,264-byte guest disk/file; its measured overhead is 393,216 bytes.
-The pinned manifest planner produces a 10,737,418,240-byte raw artifact, and
-actual conversion, independent restricted full readback and external boot
-matched. Separately, the initial integrated matrix passed Block and Filesystem
-with Immediate and WFFC binding, provider handoff, external boot/cessation and
-three admission negatives. Final verification after review fixes also passed the complete matrix at fresh
-final pins; human walkthrough remains pending.
+candidate at the existing appliance/builder/source pins with configured class
+names pointing at the measured Trident backends used in that environment:
+20Gi Block output (RWO, and later RWX when claim/prime agree) or 20Gi
+Filesystem/RWO output, with Block/RWO scratch. The Filesystem PVC exposes
+`/disk.img` as a 21,474,443,264-byte guest disk/file; its measured overhead is
+393,216 bytes. The pinned manifest planner produces a 10,737,418,240-byte raw
+artifact, and actual conversion, independent restricted full readback and
+external boot matched. Separately, the initial integrated matrix passed Block
+and Filesystem with Immediate and WFFC binding, provider handoff, external
+boot/cessation and three admission negatives. Final verification after review
+fixes also passed the complete matrix at fresh final pins; human walkthrough
+remains pending. Story 1.15 removes Trident/ontap product hardcodes and admits
+matching RWX Block output under the same configured-class policy.
 
 Request schemaVersion and the closed result wire remain v2. A new optional
 `invocation.storage` admission object has explicit `version: 1` and exactly
@@ -81,12 +84,13 @@ administrator defaults during adoption.
 A profile records the measured source and builder digests, output mode/class
 and StorageClass UID, binding mode, selected node, separate scratch class,
 requested output/scratch bytes, actual expected guest output bytes and planned
-raw bytes. Only the measured source/tooling/configuration is admitted. Class
-aliases must preserve the measured Trident backend parameters; independent
+raw bytes. Only the measured source/tooling/configuration is admitted. Output
+and scratch class names are taken from administrator configuration and frozen
+per attempt; optional provisioner allowlisting is empty-means-any. Independent
 WFFC derivatives are administrator-created and do not modify shared classes.
-Admission defaults disabled until the administrator selects the measured source.
-The initial policy retains exact 20Gi output/40Gi scratch, rather than inferring
-smaller supported requests from sparse scratch allocation. A rejected admission
+Admission defaults disabled until the administrator enables the candidate and
+configures classes. Dynamic sizing (below) admits sector-aligned positive
+output requests rather than a single fixed 20Gi size. A rejected admission
 retains only bounded reason and, for capacity failures, volume/required/available
 byte integers. It cannot carry an accepted input or authorize a worker.
 

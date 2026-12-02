@@ -3,7 +3,6 @@ package storage
 
 import (
 	"math"
-	"reflect"
 	"regexp"
 
 	corev1 "k8s.io/api/core/v1"
@@ -27,9 +26,12 @@ const (
 type Options struct {
 	Enabled             bool
 	ScratchClassUID     string
+	ScratchClassName    string
+	BlockClass          string
 	FilesystemClass     string
 	BlockWFFCClass      string
 	FilesystemWFFCClass string
+	AllowedProvisioners []string
 	ScratchBytes        int64
 }
 
@@ -54,6 +56,7 @@ type Profile struct {
 	BindingMode          storagev1.VolumeBindingMode `json:"bindingMode"`
 	SelectedNode         string                      `json:"selectedNode,omitempty"`
 	ScratchClass         string                      `json:"scratchClass"`
+	AllowedProvisioners  []string                    `json:"allowedProvisioners,omitempty"`
 	OutputBytes          int64                       `json:"outputBytes"`
 	OutputDeviceBytes    int64                       `json:"outputDeviceBytes"`
 	ScratchBytes         int64                       `json:"scratchBytes"`
@@ -78,13 +81,32 @@ func mode(p *corev1.PersistentVolumeClaim) corev1.PersistentVolumeMode {
 	return *p.Spec.VolumeMode
 }
 
-func parameters(m corev1.PersistentVolumeMode) map[string]string {
-	p := map[string]string{"backendType": "ontap-nas", "clones": "true", "provisioningType": "thin", "snapshots": "true"}
-	if m == corev1.PersistentVolumeBlock {
-		p["backendType"] = "ontap-san"
-		p["fsType"] = "xfs"
+// SharedOutputAccess admits claim+prime that share a single RWO or RWX mode.
+func SharedOutputAccess(claim, prime *corev1.PersistentVolumeClaim) bool {
+	if claim == nil || prime == nil || len(claim.Spec.AccessModes) != 1 || len(prime.Spec.AccessModes) != 1 {
+		return false
 	}
-	return p
+	if claim.Spec.AccessModes[0] != prime.Spec.AccessModes[0] {
+		return false
+	}
+	m := claim.Spec.AccessModes[0]
+	return m == corev1.ReadWriteOnce || m == corev1.ReadWriteMany
+}
+
+// ProvisionerAllowed treats an empty allowlist as any CSI provisioner.
+func ProvisionerAllowed(provisioner string, allowlist []string) bool {
+	if provisioner == "" {
+		return false
+	}
+	if len(allowlist) == 0 {
+		return true
+	}
+	for _, allowed := range allowlist {
+		if allowed == provisioner {
+			return true
+		}
+	}
+	return false
 }
 
 // Select freezes either a valid policy or a durable failure before resource creation.
@@ -122,7 +144,7 @@ func SelectAppliance(o Options, builder, archive, image string, claim, prime *co
 
 func selectStorage(o Options, builder string, claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) *Admission {
 	unsupported := func() *Admission { return rejected("UnsupportedConfiguration", "", 0, 0) }
-	if o.ScratchClassUID == "" || !o.Enabled || claim == nil || prime == nil || sc == nil || sc.VolumeBindingMode == nil || sc.UID == "" {
+	if o.ScratchClassUID == "" || o.ScratchClassName == "" || !o.Enabled || claim == nil || prime == nil || sc == nil || sc.VolumeBindingMode == nil || sc.UID == "" {
 		return unsupported()
 	}
 	m := mode(claim)
@@ -130,7 +152,7 @@ func selectStorage(o Options, builder string, claim, prime *corev1.PersistentVol
 	switch *sc.VolumeBindingMode {
 	case storagev1.VolumeBindingImmediate:
 		if m == corev1.PersistentVolumeBlock {
-			expected = "ontap-san"
+			expected = o.BlockClass
 		} else if m == corev1.PersistentVolumeFilesystem {
 			expected = o.FilesystemClass
 		}
@@ -141,11 +163,14 @@ func selectStorage(o Options, builder string, claim, prime *corev1.PersistentVol
 			expected = o.FilesystemWFFCClass
 		}
 	}
-	if expected == "" || sc.Name != expected || len(sc.AllowedTopologies) > 0 || len(sc.MountOptions) > 0 || sc.Provisioner != "csi.trident.netapp.io" || !reflect.DeepEqual(sc.Parameters, parameters(m)) {
+	if expected == "" || sc.Name != expected || len(sc.AllowedTopologies) > 0 || len(sc.MountOptions) > 0 || !ProvisionerAllowed(sc.Provisioner, o.AllowedProvisioners) {
+		return unsupported()
+	}
+	if !SharedOutputAccess(claim, prime) {
 		return unsupported()
 	}
 	for _, pvc := range []*corev1.PersistentVolumeClaim{claim, prime} {
-		if mode(pvc) != m || pvc.Spec.StorageClassName == nil || *pvc.Spec.StorageClassName != expected || len(pvc.Spec.AccessModes) != 1 || pvc.Spec.AccessModes[0] != corev1.ReadWriteOnce {
+		if mode(pvc) != m || pvc.Spec.StorageClassName == nil || *pvc.Spec.StorageClassName != expected {
 			return unsupported()
 		}
 		q := pvc.Spec.Resources.Requests[corev1.ResourceStorage]
@@ -157,7 +182,7 @@ func selectStorage(o Options, builder string, claim, prime *corev1.PersistentVol
 	if o.ScratchBytes < 1048576+34*512 || o.ScratchBytes%512 != 0 {
 		return unsupported()
 	}
-	p := &Profile{SizingVersion: 2, ScratchClassUID: o.ScratchClassUID, BuilderImage: builder, OutputMode: m, OutputClass: expected, OutputClassUID: string(sc.UID), BindingMode: *sc.VolumeBindingMode, ScratchClass: "ontap-san", OutputBytes: output, ScratchBytes: o.ScratchBytes}
+	p := &Profile{SizingVersion: 2, ScratchClassUID: o.ScratchClassUID, BuilderImage: builder, OutputMode: m, OutputClass: expected, OutputClassUID: string(sc.UID), BindingMode: *sc.VolumeBindingMode, ScratchClass: o.ScratchClassName, AllowedProvisioners: append([]string(nil), o.AllowedProvisioners...), OutputBytes: output, ScratchBytes: o.ScratchBytes}
 	if p.BindingMode == storagev1.VolumeBindingWaitForFirstConsumer {
 		p.SelectedNode = claim.Annotations[SelectedNode]
 	}
@@ -185,7 +210,7 @@ func (a *Admission) Valid() bool {
 // Valid checks the serialized candidate independently of mutable defaults.
 func (p *Profile) Valid() bool {
 	name := regexp.MustCompile(`^[a-z0-9](?:[-a-z0-9.]*[a-z0-9])?$`)
-	if p == nil || p.ScratchClassUID == "" || p.OutputClassUID == "" || len(p.OutputClass) > 253 || !name.MatchString(p.OutputClass) || p.ScratchClass != "ontap-san" {
+	if p == nil || p.ScratchClassUID == "" || p.OutputClassUID == "" || len(p.OutputClass) > 253 || !name.MatchString(p.OutputClass) || len(p.ScratchClass) > 253 || !name.MatchString(p.ScratchClass) {
 		return false
 	}
 	if p.BuilderArchiveSHA256 != "" {
@@ -225,11 +250,14 @@ func (p *Profile) Valid() bool {
 
 // ClaimsMatch validates immutable policy and selected-node agreement at observation.
 func (p *Profile) ClaimsMatch(claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) bool {
-	if !p.Valid() || claim == nil || prime == nil || sc == nil || sc.Name != p.OutputClass || string(sc.UID) != p.OutputClassUID || sc.VolumeBindingMode == nil || *sc.VolumeBindingMode != p.BindingMode || len(sc.AllowedTopologies) > 0 || len(sc.MountOptions) > 0 || sc.Provisioner != "csi.trident.netapp.io" || !reflect.DeepEqual(sc.Parameters, parameters(p.OutputMode)) {
+	if !p.Valid() || claim == nil || prime == nil || sc == nil || sc.Name != p.OutputClass || string(sc.UID) != p.OutputClassUID || sc.VolumeBindingMode == nil || *sc.VolumeBindingMode != p.BindingMode || len(sc.AllowedTopologies) > 0 || len(sc.MountOptions) > 0 || !ProvisionerAllowed(sc.Provisioner, p.AllowedProvisioners) {
+		return false
+	}
+	if !SharedOutputAccess(claim, prime) {
 		return false
 	}
 	for _, c := range []*corev1.PersistentVolumeClaim{claim, prime} {
-		if mode(c) != p.OutputMode || c.Spec.StorageClassName == nil || *c.Spec.StorageClassName != p.OutputClass || len(c.Spec.AccessModes) != 1 || c.Spec.AccessModes[0] != corev1.ReadWriteOnce || c.Annotations[SelectedNode] != p.SelectedNode {
+		if mode(c) != p.OutputMode || c.Spec.StorageClassName == nil || *c.Spec.StorageClassName != p.OutputClass || c.Annotations[SelectedNode] != p.SelectedNode {
 			return false
 		}
 		q := c.Spec.Resources.Requests[corev1.ResourceStorage]
@@ -240,9 +268,10 @@ func (p *Profile) ClaimsMatch(claim, prime *corev1.PersistentVolumeClaim, sc *st
 	return true
 }
 
-// ScratchClassMatches rejects an unmeasured scratch backend without new permissions.
-func ScratchClassMatches(sc *storagev1.StorageClass) bool {
-	return sc != nil && sc.Name == "ontap-san" && len(sc.AllowedTopologies) == 0 && len(sc.MountOptions) == 0 && sc.Provisioner == "csi.trident.netapp.io" && sc.VolumeBindingMode != nil && *sc.VolumeBindingMode == storagev1.VolumeBindingImmediate && reflect.DeepEqual(sc.Parameters, parameters(corev1.PersistentVolumeBlock))
+// ScratchClassMatches rejects scratch backends that disagree with the frozen class
+// name or Immediate binding policy. Provisioner allowlisting is separate.
+func ScratchClassMatches(sc *storagev1.StorageClass, name string) bool {
+	return sc != nil && name != "" && sc.Name == name && len(sc.AllowedTopologies) == 0 && len(sc.MountOptions) == 0 && sc.VolumeBindingMode != nil && *sc.VolumeBindingMode == storagev1.VolumeBindingImmediate
 }
 
 // Capacity accepts exact positive sector-aligned int64 bytes, rejecting overflow and fractional quantities.

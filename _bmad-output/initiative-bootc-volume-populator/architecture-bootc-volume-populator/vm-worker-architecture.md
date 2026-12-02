@@ -39,7 +39,7 @@ Rootful Podman and a privileged Image Builder container are permitted **inside t
 
 Cloud-init starts the existing bounded systemd service, with serial-getty disabled. Guest stdout/stderr reaches `/dev/ttyS0`; `logSerialConsole: true` exposes it through the virt-launcher Pod's `guest-console-log` container. Keep `runStrategy: Once` and power off on success, failure or deadline. Shutdown and VMI success alone do not prove conversion success. A failed or missing structured result must never authorize handoff.
 
-The worker OS disk, scratch PVC and output PVC are distinct. Scratch holds container storage, cache and intermediate artifacts. Only verified output reaches the prime. The successful prototype used ontap-san Block PVCs, but this decision does not silently change the production Filesystem contract or establish support for every storage mode.
+The worker OS disk, scratch PVC and output PVC are distinct. Scratch holds container storage, cache and intermediate artifacts. Only verified output reaches the prime. Product admission uses configured class names (historical prototypes pointed those at measured Trident classes) and admits matching RWO or RWX output; scratch remains Block/RWO. This decision does not silently establish support for every storage backend or mode.
 
 ## Evidence and implementation gates
 
@@ -56,7 +56,7 @@ This record changes the selected architecture. It does not claim the worker appl
 
 ## Story 1.4 implementation contract — 2026-11-09
 
-The approved [VM contracts v2](vm-contracts-v2.md) define the initial Block/RWO 20Gi output and 40Gi scratch profile, separate bounded scratch result slot, selected Secret virtiofs transport, VM/VMI/launcher/verifier identities, independent restricted read-only verification and retained PV-binding evidence. They supersede Pod-only transport for new v2 requests while preserving v1 fixture records and completed output. Defaults remain directly mounted and may rotate; explicit credentials use authorized filtered copies. Real Filesystem support remains Story 1.5 work. Contract publication and the Block-read probe do not establish appliance, private conversion, handoff or consumer-boot acceptance.
+The approved [VM contracts v2](vm-contracts-v2.md) define configuration-driven output admission (matching claim/prime RWO or RWX; scratch remains Block/RWO), separate bounded scratch result slot, selected Secret virtiofs transport, VM/VMI/launcher/verifier identities, independent restricted read-only verification and retained PV-binding evidence. They supersede Pod-only transport for new v2 requests while preserving v1 fixture records and completed output. Defaults remain directly mounted and may rotate; explicit credentials use authorized filtered copies. Real Filesystem support remains Story 1.5 work. Contract publication and the Block-read probe do not establish appliance, private conversion, handoff or consumer-boot acceptance.
 
 ## Story 1.13 measured Pod appliance direction — 2026-11-11
 

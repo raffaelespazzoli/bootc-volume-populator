@@ -252,10 +252,10 @@ def restore_candidate(values, deploy, directory):
             save(directory/'negative-restoration.json', outcome)
 
 
-def request(name, mode, storage_class, size, directory, source=SOURCE):
+def request(name, mode, storage_class, size, directory, source=SOURCE, access_mode='ReadWriteOnce'):
     meta = dict(name=name, namespace=USER, labels={PREFIX+'story113': name})
     create(dict(apiVersion=PREFIX.rstrip('/')+'/v1alpha1', kind='BootcImage', metadata=meta, spec=dict(image=source, pullSecretRef=dict(name='story14-source-auth'))), directory)
-    return create(dict(apiVersion='v1', kind='PersistentVolumeClaim', metadata=meta, spec=dict(storageClassName=storage_class, volumeMode=mode, accessModes=['ReadWriteOnce'], resources=dict(requests=dict(storage=size)), dataSourceRef=dict(apiGroup=PREFIX.rstrip('/'), kind='BootcImage', name=name))), directory)
+    return create(dict(apiVersion='v1', kind='PersistentVolumeClaim', metadata=meta, spec=dict(storageClassName=storage_class, volumeMode=mode, accessModes=[access_mode], resources=dict(requests=dict(storage=size)), dataSourceRef=dict(apiGroup=PREFIX.rstrip('/'), kind='BootcImage', name=name))), directory)
 
 
 def main():
@@ -276,7 +276,7 @@ def main():
             raise ValueError('Quay digest pins required')
     args.evidence.mkdir(parents=True, exist_ok=False)
     classes = prepare_classes(args.prefix, args.evidence)
-    values['worker']['candidate'] = dict(enabled=True, filesystemClassName='ontap-nas', blockWffcClassName=classes[0], filesystemWffcClassName=classes[1], scratchBytes=42949672960)
+    values['worker']['candidate'] = dict(enabled=True, blockClassName='ontap-san', filesystemClassName='ontap-nas', scratchClassName='ontap-san', allowedProvisioners=[], blockWffcClassName=classes[0], filesystemWffcClassName=classes[1], scratchBytes=42949672960)
     journal = []
     def deploy(label):
         path = args.evidence/(label+'-values.json')
@@ -288,15 +288,21 @@ def main():
         save(args.evidence/'commands.json', journal)
         result.check_returncode()
     deploy('candidate')
-    cases = [('block-immediate', 'Block', 'ontap-san'), ('filesystem-immediate', 'Filesystem', 'ontap-nas'), ('block-wffc', 'Block', classes[0]), ('filesystem-wffc', 'Filesystem', classes[1])]
+    cases = [
+        ('block-immediate', 'Block', 'ontap-san', 'ReadWriteOnce'),
+        ('filesystem-immediate', 'Filesystem', 'ontap-nas', 'ReadWriteOnce'),
+        ('block-wffc', 'Block', classes[0], 'ReadWriteOnce'),
+        ('filesystem-wffc', 'Filesystem', classes[1], 'ReadWriteOnce'),
+        ('block-rwx-immediate', 'Block', 'ontap-san', 'ReadWriteMany'),
+    ]
     sizes=[]
-    for suffix, mode, storage_class in cases:
+    for suffix, mode, storage_class, access_mode in cases:
         name = args.prefix+'-'+suffix
         directory = args.evidence/suffix
         directory.mkdir()
         size = os.environ.get('BOOTC_STORY113_'+suffix.upper().replace('-','_')+'_SIZE', '30Gi' if mode == 'Filesystem' else '20Gi')
         source = os.environ.get('BOOTC_STORY113_'+suffix.upper().replace('-','_')+'_SOURCE', SIZING_SOURCE if suffix.endswith('wffc') else SOURCE)
-        pvc = request(name, mode, storage_class, size, directory, source)
+        pvc = request(name, mode, storage_class, size, directory, source, access_mode)
         pod = placement(name, mode, values['worker']['builderImage'], directory) if suffix.endswith('wffc') else None
         completed = observe(name, pvc['metadata']['uid'], mode, storage_class, directory)
         sizes.append(completed['result']['appliance']['bytes'])
@@ -326,7 +332,7 @@ def main():
             if not enabled:
                 audit_rejection(rejected, directory)
             print('Passed candidate rejection:', suffix, flush=True)
-    save(args.evidence/'result.json', dict(matrixPassed=True, cases=4, negativeCases=2, verifiedRawSizes=sizes, simulated=False, runtime='packaged-go-appliance'))
+    save(args.evidence/'result.json', dict(matrixPassed=True, cases=5, negativeCases=2, verifiedRawSizes=sizes, simulated=False, runtime='packaged-go-appliance', rwxBlockProven=True))
 
 
 if __name__ == '__main__':

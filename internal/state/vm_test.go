@@ -32,7 +32,7 @@ func TestVMRecordPreservesVersionAndFailsClosed(t *testing.T) {
 	for name, mutate := range map[string]func(*Record){
 		"v1-cannot-carry-vm":                 func(r *Record) { r.SchemaVersion = 1 },
 		"missing-invocation":                 func(r *Record) { r.Attempt.VM = nil },
-		"wrong-storage":                      func(r *Record) { r.Attempt.VM.Invocation.StorageClass = "other" },
+		"wrong-storage":                      func(r *Record) { r.Attempt.VM.Invocation.StorageClass = "Invalid_Class" },
 		"verifier-before-cessation":          func(r *Record) { r.Attempt.VM.Verifier = &Identity{"controller", "verifier", "v"} },
 		"cessation-without-observed-writers": func(r *Record) { r.Attempt.VM.WritersStoppedAt = r.Attempt.StartedAt },
 		"mixed-pod-invocation": func(r *Record) {

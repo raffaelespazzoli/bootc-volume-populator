@@ -10,8 +10,8 @@ import (
 )
 
 func candidate(mode corev1.PersistentVolumeMode, binding storagev1.VolumeBindingMode) (Options, *corev1.PersistentVolumeClaim, *corev1.PersistentVolumeClaim, *storagev1.StorageClass) {
-	o := Options{Enabled: true, ScratchClassUID: "scratch-class", FilesystemClass: "ontap-nas", BlockWFFCClass: "story15-ontap-san-wffc", FilesystemWFFCClass: "story15-ontap-nas-wffc", ScratchBytes: ScratchBytes}
-	class := "ontap-san"
+	o := Options{Enabled: true, ScratchClassUID: "scratch-class", ScratchClassName: "ontap-san", BlockClass: "ontap-san", FilesystemClass: "ontap-nas", BlockWFFCClass: "story15-ontap-san-wffc", FilesystemWFFCClass: "story15-ontap-nas-wffc", ScratchBytes: ScratchBytes}
+	class := o.BlockClass
 	if mode == corev1.PersistentVolumeFilesystem {
 		class = o.FilesystemClass
 	}
@@ -25,7 +25,7 @@ func candidate(mode corev1.PersistentVolumeMode, binding storagev1.VolumeBinding
 	if binding == storagev1.VolumeBindingWaitForFirstConsumer {
 		claim.Annotations = map[string]string{SelectedNode: "node.example"}
 	}
-	sc := &storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: class, UID: "output-class"}, Provisioner: "csi.trident.netapp.io", VolumeBindingMode: &binding, Parameters: parameters(mode)}
+	sc := &storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: class, UID: "output-class"}, Provisioner: "csi.trident.netapp.io", VolumeBindingMode: &binding}
 	return o, claim, claim.DeepCopy(), sc
 }
 
@@ -38,7 +38,7 @@ func TestCandidateMatrixAndFrozenPlacement(t *testing.T) {
 				t.Fatalf("rejected %s/%s: %+v", mode, binding, a)
 			}
 			want := int64(0)
-			if a.Profile.OutputDeviceBytes != want || a.Profile.OutputBytes != OutputBytes || a.Profile.ScratchClassUID != "scratch-class" {
+			if a.Profile.OutputDeviceBytes != want || a.Profile.OutputBytes != OutputBytes || a.Profile.ScratchClassUID != "scratch-class" || a.Profile.ScratchClass != o.ScratchClassName {
 				t.Fatal("geometry or class identity lost")
 			}
 			sc.UID = "replacement"
@@ -56,33 +56,74 @@ func TestCandidateMatrixAndFrozenPlacement(t *testing.T) {
 	}
 }
 
+func TestAdmissionAcceptsConfiguredNonTridentAndRWX(t *testing.T) {
+	o, c, p, sc := candidate(corev1.PersistentVolumeBlock, storagev1.VolumeBindingImmediate)
+	o.AllowedProvisioners = []string{"csi.example.io"}
+	sc.Provisioner = "csi.example.io"
+	sc.Parameters = map[string]string{"vendor": "other"}
+	a := Select(o, MeasuredBuilder, MeasuredAppliance, c, p, sc)
+	if !a.Valid() || a.Profile == nil || len(a.Profile.AllowedProvisioners) != 1 || a.Profile.AllowedProvisioners[0] != "csi.example.io" {
+		t.Fatalf("non-Trident rejected: %+v", a)
+	}
+	o.AllowedProvisioners = []string{"csi.mutated.io"}
+	if !a.Profile.ClaimsMatch(c, p, sc) {
+		t.Fatal("live options overrode frozen allowlist")
+	}
+	c.Spec.AccessModes = []corev1.PersistentVolumeAccessMode{corev1.ReadWriteMany}
+	p.Spec.AccessModes = []corev1.PersistentVolumeAccessMode{corev1.ReadWriteMany}
+	a = Select(o, MeasuredBuilder, MeasuredAppliance, c, p, sc)
+	if a.Failure == nil {
+		t.Fatal("mutated allowlist accepted previous provisioner")
+	}
+	o.AllowedProvisioners = nil
+	a = Select(o, MeasuredBuilder, MeasuredAppliance, c, p, sc)
+	if !a.Valid() || a.Profile == nil {
+		t.Fatalf("matching RWX rejected: %+v", a)
+	}
+}
+
 func TestAdmissionRejectsUnknownAndUndersizedInputs(t *testing.T) {
 	for name, mutate := range map[string]func(*Options, *corev1.PersistentVolumeClaim, *corev1.PersistentVolumeClaim, *storagev1.StorageClass){
 		"disabled": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) {
 			o.Enabled = false
 		},
-		"undersized-output": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) {
-			c.Spec.Resources.Requests[corev1.ResourceStorage] = resource.MustParse("8Gi")
-		},
 		"undersized-scratch": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) { o.ScratchBytes = 1 },
-		"unmeasured-backend": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) {
-			sc.Parameters["backendType"] = "other"
+		"disallowed-provisioner": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) {
+			o.AllowedProvisioners = []string{"csi.allowed.io"}
+			sc.Provisioner = "csi.other.io"
+		},
+		"access-mode-mismatch": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) {
+			c.Spec.AccessModes = []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce}
+			p.Spec.AccessModes = []corev1.PersistentVolumeAccessMode{corev1.ReadWriteMany}
 		},
 		"unsupported-access": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) {
-			c.Spec.AccessModes = []corev1.PersistentVolumeAccessMode{corev1.ReadWriteMany}
+			c.Spec.AccessModes = []corev1.PersistentVolumeAccessMode{corev1.ReadOnlyMany}
+			p.Spec.AccessModes = []corev1.PersistentVolumeAccessMode{corev1.ReadOnlyMany}
+		},
+		"volume-mode-mismatch": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) {
+			fs := corev1.PersistentVolumeFilesystem
+			p.Spec.VolumeMode = &fs
+		},
+		"unsupported-volume-mode": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) {
+			bad := corev1.PersistentVolumeMode("Other")
+			c.Spec.VolumeMode = &bad
+			p.Spec.VolumeMode = &bad
 		},
 		"unknown-capacity": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) {
-			c.Spec.Resources.Requests[corev1.ResourceStorage] = resource.MustParse("30Gi")
+			c.Spec.Resources.Requests[corev1.ResourceStorage] = resource.MustParse("513")
+			p.Spec.Resources.Requests[corev1.ResourceStorage] = resource.MustParse("513")
+		},
+		"missing-block-class": func(o *Options, c, p *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) {
+			o.BlockClass = ""
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			o, c, p, sc := candidate(corev1.PersistentVolumeFilesystem, storagev1.VolumeBindingImmediate)
+			o, c, p, sc := candidate(corev1.PersistentVolumeBlock, storagev1.VolumeBindingImmediate)
 			mutate(&o, c, p, sc)
 			a := Select(o, MeasuredBuilder, MeasuredAppliance, c, p, sc)
 			if !a.Valid() || a.Failure == nil {
 				t.Fatal("unsafe admission")
 			}
-
 		})
 	}
 }

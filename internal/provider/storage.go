@@ -37,10 +37,10 @@ func (p *Provider) checkMeasuredStorage(ctx context.Context, r state.Record) err
 	if e != nil {
 		return e
 	}
-	if identity(claim) != r.Request || identity(prime) != r.Prime.Identity || !profile.ClaimsMatch(claim, prime, sc) || !storage.ScratchClassMatches(scratchClass) || string(scratchClass.UID) != profile.ScratchClassUID {
+	if identity(claim) != r.Request || identity(prime) != r.Prime.Identity || !profile.ClaimsMatch(claim, prime, sc) || !storage.ScratchClassMatches(scratchClass, profile.ScratchClass) || !storage.ProvisionerAllowed(scratchClass.Provisioner, profile.AllowedProvisioners) || string(scratchClass.UID) != profile.ScratchClassUID {
 		return state.ErrRecovery
 	}
-	if err := p.measuredPV(ctx, prime, profile.OutputBytes, profile.OutputMode, a.Version == 2); err != nil {
+	if err := p.measuredPV(ctx, prime, profile.OutputBytes, profile.OutputMode, profile.AllowedProvisioners, a.Version == 2); err != nil {
 		return err
 	}
 	if r.Attempt.Scratch != nil {
@@ -51,14 +51,14 @@ func (p *Provider) checkMeasuredStorage(ctx context.Context, r state.Record) err
 		if identity(scratch) != *r.Attempt.Scratch || !p.scratchMatches(scratch, p.scratch(r)) {
 			return state.ErrRecovery
 		}
-		if err := p.measuredPV(ctx, scratch, profile.ScratchBytes, corev1.PersistentVolumeBlock, a.Version == 2); err != nil {
+		if err := p.measuredPV(ctx, scratch, profile.ScratchBytes, corev1.PersistentVolumeBlock, profile.AllowedProvisioners, a.Version == 2); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (p *Provider) measuredPV(ctx context.Context, claim *corev1.PersistentVolumeClaim, bytes int64, mode corev1.PersistentVolumeMode, dynamic ...bool) error {
+func (p *Provider) measuredPV(ctx context.Context, claim *corev1.PersistentVolumeClaim, bytes int64, mode corev1.PersistentVolumeMode, allow []string, dynamic ...bool) error {
 	if claim.Spec.VolumeName == "" {
 		return nil
 	}
@@ -71,7 +71,7 @@ func (p *Provider) measuredPV(ctx context.Context, claim *corev1.PersistentVolum
 		actualMode = *pv.Spec.VolumeMode
 	}
 	size := pv.Spec.Capacity[corev1.ResourceStorage]
-	if pv.UID == "" || pv.Spec.CSI == nil || pv.Spec.CSI.Driver != "csi.trident.netapp.io" || pv.Spec.ClaimRef == nil || pv.Spec.ClaimRef.UID != claim.UID || pv.Spec.ClaimRef.Namespace != claim.Namespace || pv.Spec.ClaimRef.Name != claim.Name || claim.Spec.StorageClassName == nil || pv.Spec.StorageClassName != *claim.Spec.StorageClassName || actualMode != mode || (size.Cmp(*resource.NewQuantity(bytes, resource.BinarySI)) < 0 || mode == corev1.PersistentVolumeBlock && !(len(dynamic) > 0 && dynamic[0]) && size.Cmp(*resource.NewQuantity(bytes, resource.BinarySI)) != 0) || len(pv.Spec.MountOptions) > 0 || pv.Spec.NodeAffinity != nil && pv.Spec.NodeAffinity.Required != nil && len(pv.Spec.NodeAffinity.Required.NodeSelectorTerms) > 0 {
+	if pv.UID == "" || pv.Spec.CSI == nil || !storage.ProvisionerAllowed(pv.Spec.CSI.Driver, allow) || pv.Spec.ClaimRef == nil || pv.Spec.ClaimRef.UID != claim.UID || pv.Spec.ClaimRef.Namespace != claim.Namespace || pv.Spec.ClaimRef.Name != claim.Name || claim.Spec.StorageClassName == nil || pv.Spec.StorageClassName != *claim.Spec.StorageClassName || actualMode != mode || (size.Cmp(*resource.NewQuantity(bytes, resource.BinarySI)) < 0 || mode == corev1.PersistentVolumeBlock && !(len(dynamic) > 0 && dynamic[0]) && size.Cmp(*resource.NewQuantity(bytes, resource.BinarySI)) != 0) || len(pv.Spec.MountOptions) > 0 || pv.Spec.NodeAffinity != nil && pv.Spec.NodeAffinity.Required != nil && len(pv.Spec.NodeAffinity.Required.NodeSelectorTerms) > 0 {
 		return state.ErrRecovery
 	}
 	return nil

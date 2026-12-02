@@ -93,7 +93,8 @@ func (r Record) validateVM() error {
 		return ErrRecovery
 	}
 	if i.Storage == nil {
-		if i.StorageClass != "ontap-san" || i.ScratchBytes != storage.ScratchBytes || i.OutputBytes != storage.OutputBytes || i.ArtifactBytes != storage.RawBytes {
+		className := regexp.MustCompile(`^[a-z0-9](?:[-a-z0-9.]*[a-z0-9])?$`)
+		if i.StorageClass == "" || len(i.StorageClass) > 253 || !className.MatchString(i.StorageClass) || i.ScratchBytes != storage.ScratchBytes || i.OutputBytes != storage.OutputBytes || i.ArtifactBytes != storage.RawBytes {
 			return ErrRecovery
 		}
 	} else {

@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"regexp"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -59,9 +60,12 @@ func RunController(args []string) {
 	insecure := fs.Bool("insecure-fixture-registry", false, "allow HTTP to the exact fixture registry")
 	defaultSecret := fs.String("source-pull-secret-name", "", "selected controller-namespace registry Secret")
 	candidateEnabled := fs.Bool("candidate-enabled", false, "enable new appliance requests with guest manifest sizing")
-	filesystemClass := fs.String("candidate-filesystem-class", "ontap-nas", "measured Filesystem output class")
+	blockClass := fs.String("candidate-block-class", "", "Immediate Block output class")
+	filesystemClass := fs.String("candidate-filesystem-class", "", "Immediate Filesystem output class")
 	blockWFFC := fs.String("candidate-block-wffc-class", "", "isolated Block WFFC derivative; empty disables")
 	filesystemWFFC := fs.String("candidate-filesystem-wffc-class", "", "isolated Filesystem WFFC derivative; empty disables")
+	scratchClass := fs.String("candidate-scratch-class", "", "request-owned scratch Block class")
+	allowedProvisioners := fs.String("candidate-allowed-provisioners", "", "comma-separated CSI provisioner allowlist; empty means any")
 	scratchBytes := fs.Int64("candidate-scratch-bytes", storagepolicy.ScratchBytes, "scratch request bytes; exhaustion is checked at runtime, not predicted")
 	trustPath := fs.String("trust-bundle", "", "read-only installation CA bundle")
 	if err := fs.Parse(args); err != nil {
@@ -131,7 +135,7 @@ func RunController(args []string) {
 	guest := source.Resolver{ArbitrarySource: true, TrustPEM: trustPEM}
 	p.GuestResolver = &guest
 	if *mode == "appliance" {
-		if *storage != "ontap-san" || *insecure || !ImagePinsValid(*appliance, *verifierImage) {
+		if *insecure || !ImagePinsValid(*appliance, *verifierImage) {
 			log.Fatal("UnsupportedConfiguration")
 		}
 		if *builderImage != "" && !ImagePinsValid(*builderImage) || *builderImage == "" && !hash.MatchString(*archive) || *builderImage != "" && *archive != "" {
@@ -140,10 +144,16 @@ func RunController(args []string) {
 		if !hash.MatchString(*runtimeSHA256) || *applianceProfile != "restricted-kvm-v1" {
 			log.Fatal("UnsupportedConfiguration")
 		}
-		candidate := &storagepolicy.Options{Enabled: *candidateEnabled, FilesystemClass: *filesystemClass, BlockWFFCClass: *blockWFFC, FilesystemWFFCClass: *filesystemWFFC, ScratchBytes: *scratchBytes}
+		var allowlist []string
+		for _, item := range strings.Split(*allowedProvisioners, ",") {
+			if item = strings.TrimSpace(item); item != "" {
+				allowlist = append(allowlist, item)
+			}
+		}
+		candidate := &storagepolicy.Options{Enabled: *candidateEnabled, ScratchClassName: *scratchClass, BlockClass: *blockClass, FilesystemClass: *filesystemClass, BlockWFFCClass: *blockWFFC, FilesystemWFFCClass: *filesystemWFFC, AllowedProvisioners: allowlist, ScratchBytes: *scratchBytes}
 		if *candidateEnabled {
 			lookup, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			sc, err := client.StorageV1().StorageClasses().Get(lookup, "ontap-san", metav1.GetOptions{})
+			sc, err := client.StorageV1().StorageClasses().Get(lookup, *scratchClass, metav1.GetOptions{})
 			cancel()
 			if diagnostic := ConfigureCandidateScratch(candidate, sc, err); diagnostic != "" {
 				log.Print(diagnostic)
@@ -214,7 +224,7 @@ func ConfigureCandidateScratch(candidate *storagepolicy.Options, sc *storagev1.S
 		candidate.Enabled = false
 		return "CandidateAdmissionDisabled: StorageUnavailable"
 	}
-	if sc == nil || !storagepolicy.ScratchClassMatches(sc) || sc.UID == "" {
+	if sc == nil || !storagepolicy.ScratchClassMatches(sc, candidate.ScratchClassName) || !storagepolicy.ProvisionerAllowed(sc.Provisioner, candidate.AllowedProvisioners) || sc.UID == "" {
 		candidate.Enabled = false
 		return "CandidateAdmissionDisabled: UnsupportedConfiguration"
 	}

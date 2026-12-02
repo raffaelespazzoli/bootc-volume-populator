@@ -252,7 +252,7 @@ def main():
     m.save(args.evidence/'original-values.json', original)
     classes = m.prepare_classes(args.prefix, args.evidence)
     values['retryLimit'] = 3
-    values['worker']['candidate'] = dict(enabled=True, filesystemClassName='ontap-nas', blockWffcClassName=classes[0], filesystemWffcClassName=classes[1], scratchBytes=42949672960)
+    values['worker']['candidate'] = dict(enabled=True, blockClassName='ontap-san', filesystemClassName='ontap-nas', scratchClassName='ontap-san', allowedProvisioners=[], blockWffcClassName=classes[0], filesystemWffcClassName=classes[1], scratchBytes=42949672960)
     journal = []
     def command(cmd, timeout=210):
         result = subprocess.run(cmd, capture_output=True, timeout=timeout)

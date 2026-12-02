@@ -288,7 +288,7 @@ def main():
             raise ValueError('Quay digest pins required')
     args.evidence.mkdir(parents=True, exist_ok=False)
     classes = prepare_classes(args.prefix, args.evidence)
-    values['worker']['candidate'] = dict(enabled=True, filesystemClassName='ontap-nas', blockWffcClassName=classes[0], filesystemWffcClassName=classes[1], scratchBytes=42949672960)
+    values['worker']['candidate'] = dict(enabled=True, blockClassName='ontap-san', filesystemClassName='ontap-nas', scratchClassName='ontap-san', allowedProvisioners=[], blockWffcClassName=classes[0], filesystemWffcClassName=classes[1], scratchBytes=42949672960)
     journal = []
     def deploy(label):
         path = args.evidence/(label+'-values.json')

@@ -17,7 +17,7 @@ class HandoffObservationTests(unittest.TestCase):
     def run_case(self, replacement=False):
         pending=dict(metadata=dict(uid='request-uid'),status=dict(phase='Pending'),spec={})
         bound=dict(metadata=dict(uid='replacement' if replacement else 'request-uid'),status=dict(phase='Bound'),spec=dict(volumeName='pv'))
-        record=dict(schemaVersion=2,phase='succeeded',request=dict(uid='request-uid'),result=dict(verified=True,pv=dict(name='pv',uid='pv-uid'),vm=dict(converterExitCode=0,verifierExitCode=0)))
+        record=dict(schemaVersion=3,phase='succeeded',request=dict(uid='request-uid'),result=dict(verified=True,pv=dict(name='pv',uid='pv-uid'),appliance=dict(converterExitCode=0,verifierExitCode=0)))
         cm=dict(metadata=dict(labels={observe.PREFIX+'request-uid':'request-uid',observe.PREFIX+'component':'request-state'}),data={'request.json':json.dumps(record)})
         reads=[]
         def get(kind,namespace,name=None):

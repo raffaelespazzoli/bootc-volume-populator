@@ -1,6 +1,6 @@
 # Generated reporting mirror; ticket board and plans are authoritative.
 initiative: initiative-bootc-volume-populator
-generated_at: '2026-12-01T14:20:00Z'
+generated_at: '2026-12-02T15:21:00Z'
 authority: tickets.py status and story plans
 stories:
 - ref: '1.1'
@@ -55,12 +55,12 @@ stories:
   blocker: null
 - ref: '1.15'
   title: Admit RWX output and remove storage-vendor hardcodes
-  state: planned
-  plan_status: null
+  state: review
+  plan_status: built
   blocker: null
 - ref: '1.16'
   title: Expose gated appliance conversion logs
-  state: planned
+  state: backlog
   plan_status: null
   blocker: null
 - ref: '1.9'

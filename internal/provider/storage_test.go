@@ -35,7 +35,7 @@ func measuredFixture(t *testing.T) (*Provider, state.Record, *storagev1.StorageC
 	prime.Spec.VolumeName = "prime-pv"
 	sc := &storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: class, UID: "output-sc"}, VolumeBindingMode: &binding, Provisioner: "csi.trident.netapp.io", Parameters: map[string]string{"backendType": "ontap-nas", "clones": "true", "provisioningType": "thin", "snapshots": "true"}}
 	scratchClass := &storagev1.StorageClass{ObjectMeta: metav1.ObjectMeta{Name: "ontap-san", UID: "scratch-sc"}, VolumeBindingMode: &immediate, Provisioner: "csi.trident.netapp.io", Parameters: map[string]string{"backendType": "ontap-san", "clones": "true", "provisioningType": "thin", "snapshots": "true", "fsType": "xfs"}}
-	options := storage.Options{Enabled: true, ScratchClassUID: "scratch-sc", FilesystemWFFCClass: class, ScratchBytes: storage.ScratchBytes}
+	options := storage.Options{Enabled: true, ScratchClassUID: "scratch-sc", ScratchClassName: "ontap-san", FilesystemWFFCClass: class, ScratchBytes: storage.ScratchBytes}
 	admission := storage.Select(options, storage.MeasuredBuilder, storage.MeasuredAppliance, claim, prime, sc)
 	// Retained storage-v1 fixture: new admission is exercised separately.
 	admission.Version = 1
@@ -66,7 +66,7 @@ func measuredFixture(t *testing.T) (*Provider, state.Record, *storagev1.StorageC
 
 func TestMeasuredRecoveryDoesNotWaitForScratchBindingOrReadNewDefaults(t *testing.T) {
 	p, r, sc, claim, prime := measuredFixture(t)
-	p.Candidate = &storage.Options{Enabled: true, ScratchClassUID: "changed", ScratchBytes: 1}
+	p.Candidate = &storage.Options{Enabled: true, ScratchClassUID: "changed", ScratchBytes: 1, AllowedProvisioners: []string{"csi.mutated.io"}}
 	if err := p.checkMeasuredStorage(context.Background(), r); err != nil {
 		t.Fatal(err)
 	}
@@ -79,6 +79,52 @@ func TestMeasuredRecoveryDoesNotWaitForScratchBindingOrReadNewDefaults(t *testin
 	}
 	if !placementMatches(r, "node.example") || placementMatches(r, "different-node") {
 		t.Fatal("node contradiction not enforced")
+	}
+}
+
+func TestMeasuredAdmissionAcceptsNonTridentRWXAndRejectsAllowlist(t *testing.T) {
+	p, r, sc, claim, prime := measuredFixture(t)
+	ctx := context.Background()
+	profile := r.StorageAdmission().Profile
+	profile.AllowedProvisioners = nil
+	sc.Provisioner = "csi.example.io"
+	if _, err := p.Client.StorageV1().StorageClasses().Update(ctx, sc, metav1.UpdateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	scratchClass, err := p.Client.StorageV1().StorageClasses().Get(ctx, "ontap-san", metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	scratchClass.Provisioner = "csi.example.io"
+	if _, err = p.Client.StorageV1().StorageClasses().Update(ctx, scratchClass, metav1.UpdateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	pv, err := p.Client.CoreV1().PersistentVolumes().Get(ctx, "prime-pv", metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pv.Spec.CSI.Driver = "csi.example.io"
+	if _, err = p.Client.CoreV1().PersistentVolumes().Update(ctx, pv, metav1.UpdateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	claim.Spec.AccessModes = []corev1.PersistentVolumeAccessMode{corev1.ReadWriteMany}
+	prime.Spec.AccessModes = []corev1.PersistentVolumeAccessMode{corev1.ReadWriteMany}
+	if _, err = p.Client.CoreV1().PersistentVolumeClaims(claim.Namespace).Update(ctx, claim, metav1.UpdateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = p.Client.CoreV1().PersistentVolumeClaims(prime.Namespace).Update(ctx, prime, metav1.UpdateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	p.Candidate = &storage.Options{Enabled: true, AllowedProvisioners: []string{"csi.forbidden.io"}}
+	if err := p.checkMeasuredStorage(ctx, r); err != nil || !p.storageAllowed(claim, prime, machinery.PopulatorParams{StorageClass: sc}, r) {
+		t.Fatal("non-Trident RWX rejected via live options")
+	}
+	profile.AllowedProvisioners = []string{"csi.allowed.io"}
+	if err := p.checkMeasuredStorage(ctx, r); err != state.ErrRecovery {
+		t.Fatalf("frozen allowlist ignored: %v", err)
+	}
+	if p.storageAllowed(claim, prime, machinery.PopulatorParams{StorageClass: sc}, r) {
+		t.Fatal("ClaimsMatch ignored frozen allowlist")
 	}
 }
 
@@ -238,8 +284,8 @@ func TestMeasuredBlockPVRequiresExactCapacity(t *testing.T) {
 			for _, extra := range []int64{0, 512, -512} {
 				pv.Spec.Capacity[corev1.ResourceStorage] = *resource.NewQuantity(bytes+extra, resource.BinarySI)
 				_, _ = p.Client.CoreV1().PersistentVolumes().Update(ctx, pv, metav1.UpdateOptions{})
-				err := p.measuredPV(ctx, claim, bytes, mode)
-				dynamicErr := p.measuredPV(ctx, claim, bytes, mode, true)
+				err := p.measuredPV(ctx, claim, bytes, mode, nil)
+				dynamicErr := p.measuredPV(ctx, claim, bytes, mode, nil, true)
 				if extra >= 0 && dynamicErr != nil || extra < 0 && dynamicErr != state.ErrRecovery {
 					t.Fatalf("dynamic delta %d: %v", extra, dynamicErr)
 				}

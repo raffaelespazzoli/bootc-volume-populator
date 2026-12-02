@@ -27,9 +27,14 @@ worker:
   # New VM admissions are opt-in; each source is planned inside its isolated guest.
   candidate:
     enabled: false
+    # Defaults name measured etl7 classes for operator convenience; they are not code gates.
+    blockClassName: ontap-san
     filesystemClassName: ontap-nas
     blockWffcClassName: ""
     filesystemWffcClassName: ""
+    scratchClassName: ontap-san
+    # Empty allowlist admits any CSI provisioner.
+    allowedProvisioners: []
     # Default experiment capacity, not a predicted minimum; runtime exhaustion fails.
     scratchBytes: 42949672960
 fixture:

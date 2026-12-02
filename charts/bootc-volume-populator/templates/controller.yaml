@@ -65,9 +65,12 @@ spec:
             - --builder-archive-sha256={{ .Values.worker.builderArchiveSHA256 }}
             - --verifier-image={{ .Values.worker.verifierImage }}
             - --candidate-enabled={{ .Values.worker.candidate.enabled }}
+            - --candidate-block-class={{ .Values.worker.candidate.blockClassName }}
             - --candidate-filesystem-class={{ .Values.worker.candidate.filesystemClassName }}
             - --candidate-block-wffc-class={{ .Values.worker.candidate.blockWffcClassName }}
             - --candidate-filesystem-wffc-class={{ .Values.worker.candidate.filesystemWffcClassName }}
+            - --candidate-scratch-class={{ .Values.worker.candidate.scratchClassName }}
+            - --candidate-allowed-provisioners={{ join "," .Values.worker.candidate.allowedProvisioners }}
             - --candidate-scratch-bytes={{ int64 .Values.worker.candidate.scratchBytes }}
             {{- end }}
             - --worker-image={{ .Values.worker.image }}
