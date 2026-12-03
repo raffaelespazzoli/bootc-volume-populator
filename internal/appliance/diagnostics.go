@@ -11,16 +11,20 @@ import (
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
 )
 
-var diagnosticPattern = regexp.MustCompile(`bootc-appliance (stage=(devices|scratch-layout|scratch-filesystem|credentials|source-pull|builder-pull|planning|capacity-rejected|build-started|artifact-verify|output-write|output-readback)|elapsedSeconds=[0-9]{1,6})$`)
+var diagnosticPattern = regexp.MustCompile(`bootc-appliance (stage=(devices|scratch-layout|scratch-filesystem|credentials|source-pull|builder-pull|builder-load|planning|capacity-rejected|build-started|artifact-verify|output-write|output-readback)|elapsedSeconds=[0-9]{1,6})$`)
 
 type diagnosticWriter struct {
 	destination io.Writer
 	line        []byte
 	discard     bool
 	emitted     int
+	unfiltered  bool
 }
 
 func (w *diagnosticWriter) Write(data []byte) (int, error) {
+	if w.unfiltered {
+		return w.destination.Write(data)
+	}
 	for _, value := range data {
 		if value == '\n' || value == '\r' {
 			if !w.discard && w.emitted < 64 {

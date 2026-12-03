@@ -29,6 +29,37 @@ kubectl -n "$controller_namespace" get pod "$worker" -o json |
   jq '{uid:.metadata.uid,phase:.status.phase,conditions:.status.conditions,containers:.status.containerStatuses}'
 ```
 
+Installation `logLevel` is `info` (the default) or `debug`. It is a Helm and
+controller setting, frozen on each attempt in the protected record and in the
+guest configuration. It is not a BootcImage field. Changing the installation
+value does not rewrite an attempt that already started.
+
+`info` keeps the appliance serial allowlist. Allowlisted lines include
+`bootc-appliance stage=builder-load` and the other closed stage names, plus
+numeric resource measurements. Other guest serial text is dropped. Conversion
+subprocess output stays off that console, so default logs do not require
+registry credentials or repository authentication material.
+
+`debug` turns the allowlist off and copies guest planner and builder stderr,
+plus build output that is not captured for the manifest, onto the same serial
+console. The appliance container stdout can then contain registry hostnames,
+repository paths, and credential material. Enable it only when operators accept
+that leakage. Review and redact debug logs before sharing them. Console text
+never decides completion; success still requires the verified disk result and
+the expected PV bound to the original PVC UID.
+
+Collect the appliance container log from the Pod whose UID is the original
+PVC `attempt` annotation. Administrator access to the controller namespace is
+required. The frozen gate is `attempt.appliance.invocation.logLevel` in the
+protected record:
+
+```bash
+uid=$(kubectl -n "$namespace" get pvc "$claim" -o jsonpath='{.metadata.annotations.bootc-volume-populator\.redhat-cop\.com/attempt}')
+pod=$(kubectl -n "$controller_namespace" get pods -o json | jq -r --arg uid "$uid" '.items[] | select(.metadata.uid==$uid) | .metadata.name')
+kubectl -n "$controller_namespace" logs "$pod" -c appliance
+oc -n "$controller_namespace" logs "$pod" -c appliance
+```
+
 Raw platform diagnostics may contain arbitrary third-party text. Review and
 redact them before sharing; the provider's fixed messages are the safe summary.
 

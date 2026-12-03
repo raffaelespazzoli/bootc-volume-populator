@@ -27,7 +27,10 @@ func ApplianceConfig(r state.Record) (*corev1.ConfigMap, error) {
 	}
 	a := r.Attempt.Appliance
 	p := a.Invocation.Storage.Profile
-	cfg := appliance.Config{SchemaVersion: 3, InvocationID: a.InvocationID, RequestUID: r.Request.UID, AttemptSequence: r.Attempt.Sequence, SourceDigest: r.Input.ResolvedDigest, BuilderImage: a.Invocation.BuilderImage, BuilderArchiveSHA256: a.Invocation.BuilderArchiveSHA256, TrustSHA256: a.Invocation.TrustSHA256, RuntimeSHA256: a.Invocation.RuntimeSHA256, RequestedBytes: p.OutputBytes, ScratchBytes: p.ScratchBytes, DeadlineSeconds: a.Invocation.DeadlineSeconds, CredentialMode: r.Input.Credential.Mode, CredentialType: r.Input.Credential.Type, OutputMode: string(p.OutputMode)}
+	if a.Invocation.LogLevel != "info" && a.Invocation.LogLevel != "debug" {
+		return nil, state.ErrRecovery
+	}
+	cfg := appliance.Config{SchemaVersion: 4, InvocationID: a.InvocationID, RequestUID: r.Request.UID, AttemptSequence: r.Attempt.Sequence, SourceDigest: r.Input.ResolvedDigest, BuilderImage: a.Invocation.BuilderImage, BuilderArchiveSHA256: a.Invocation.BuilderArchiveSHA256, TrustSHA256: a.Invocation.TrustSHA256, RuntimeSHA256: a.Invocation.RuntimeSHA256, RequestedBytes: p.OutputBytes, ScratchBytes: p.ScratchBytes, DeadlineSeconds: a.Invocation.DeadlineSeconds, CredentialMode: r.Input.Credential.Mode, CredentialType: r.Input.Credential.Type, OutputMode: string(p.OutputMode), LogLevel: a.Invocation.LogLevel}
 	data, err := json.Marshal(cfg)
 	if err != nil {
 		return nil, err

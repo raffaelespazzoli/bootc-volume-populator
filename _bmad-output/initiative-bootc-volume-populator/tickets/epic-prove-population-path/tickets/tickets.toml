@@ -137,13 +137,24 @@ hitl = false
 risk = "medium"
 
 [[entry]]
+id = 17
+type = "story"
+title = "Spike: privileged controller-ns bootc-image-builder raw PVC"
+description = "Bounded spike, not product adoption. Evaluate a FlightCtl-style operator-owned worker Pod in the controller namespace that runs nested privileged Podman/bootc-image-builder (or pinned image-builder), converts a public bootc image to raw, and writes/verifies output on a mounted PVC prime. Use the 2026-12-03 AD-4 controller-ns elevation scope; record exact privilege surface and rejected narrower profiles. Kind success does not substitute for OpenShift evidence. Do not silently retire AD-18/appliance path; produce a decision memo for keep/adopt/hybrid. Out of scope: controller integration, Helm defaults, private-credential matrices, tenant-namespace privilege, ORAS upload."
+verify = "Documented controller-ns worker writes verified raw to the mounted prime and survives worker exit; tenant/controller non-elevation checks hold or are explicitly blocked by policy; privilege surface and kind-vs-target labels are recorded; decision memo states keep/adopt/hybrid with evidence. Missing OpenShift evidence cannot claim architecture adoption."
+covers = ["R4", "R5", "R7", "R8", "R12"]
+after = [16]
+hitl = true
+risk = "high"
+
+[[entry]]
 id = 9
 type = "story"
 title = "Verify the prototype Helm lifecycle and retained identity"
 description = "Consume Story 1.14 runtime-image, external-trust and chart configuration contracts plus Stories 1.15–1.16 storage and logLevel configuration. Complete baseline typed lowerCamelCase values/schema, release-aware names, stable selectors, resources and least-privilege RBAC. Exercise install/upgrade/uninstall/reinstall against the implemented state and cleanup contracts with stable installationId and retained administrator fingerprint key. Preserve dynamic workers/scratch/primes/copies, request records and populated PVCs at uninstall, adopt valid retained resources after reinstall, and use selected default CRD lifecycle without custom preservation/deletion hooks. Document configuration, prerequisites and retention; epic 4 still owns full supported-release operations and matrix."
 verify = "Run Helm lint/render default/override/schema checks and kind lifecycle scenarios with active, failed and completed requests: upgrade/reinstall preserves budget/evidence and adopts safely, uninstall preserves required resources, wrong identity/key fails closed, and CRD behavior matches documented packaging defaults."
 covers = ["R5", "R6", "R7", "R8", "R11", "R12"]
-after = [16]
+after = [16, 17]
 hitl = false
 risk = "high"
 
@@ -165,7 +176,7 @@ title = "Refactor sweep"
 description = "After stories 1–10 and 13–16, inspect their implementation plans and deferred review findings and perform cleanup-only refactoring of the baseline, controller, worker, chart and test harness. Determine scope at story start; no feature omitted from another story may be moved here. Preserve the adopted shared interfaces, security policy and measured behavior; keep any unresolved functional scope as separately planned work."
 verify = "Run all established applicable formatting, static, generation, build, unit, kind and Helm checks after cleanup; show the addressed review findings and unchanged public contracts, with no functional acceptance work hidden in this sweep."
 covers = []
-after = [1, 2, 3, 4, 5, 13, 6, 7, 8, 14, 15, 16, 9, 10]
+after = [1, 2, 3, 4, 5, 13, 6, 7, 8, 14, 15, 16, 17, 9, 10]
 hitl = false
 risk = "medium"
 

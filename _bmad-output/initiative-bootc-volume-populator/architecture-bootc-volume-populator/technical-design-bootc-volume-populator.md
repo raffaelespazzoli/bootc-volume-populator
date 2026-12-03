@@ -174,7 +174,7 @@ The V1 implementation direction is the unified **`osbuild/image-builder` CLI ins
 4. Boot a representative guest through the existing OpenShift Virtualization 4.22 workflow.
 5. Interrupt conversion at multiple stages; prove no partial artifact is reported ready and retry does not corrupt or duplicate a completed result.
 6. Record all runtime dependencies, resource use, storage modes, capabilities, mounts, namespace placement, and RBAC.
-7. Reject the approach if it requires privileged mode, host namespaces, host paths, or host block-device access, or if any other privilege cannot be individually justified and approved.
+7. Reject the approach if privilege escapes the AD-4 placement rules (tenant namespaces or the long-lived controller elevated; unjustified host/node access; worker granted a controller API token), or if any other privilege cannot be individually justified, recorded and approved. Controller-namespace operator workers may use privileged/nested-builder profiles under that amendment; record the measured surface.
 
 The provider resolves and records the per-attempt digest before worker launch. The worker's conversion sequence is: pull that authorized digest-qualified bootc image into worker-local container storage; invoke Image Builder to build a raw bootc artifact; write the resulting artifact to the request's PVC-backed output path; verify expected output and successful completion before the provider callback reports success. Image Builder consumes the image's build configuration, including its disk layout where provided; the controller does not define or rewrite that configuration. The concrete CLI invocation, supported image configuration, and output path must be verified against the pinned worker image during the prototype.
 

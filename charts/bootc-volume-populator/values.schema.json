@@ -10,6 +10,7 @@
     "fixture",
     "storageClassName",
     "retryLimit",
+    "logLevel",
     "resetImage",
     "trustBundleSecretName"
   ],
@@ -27,9 +28,46 @@
       "maxLength": 253,
       "pattern": "^$|^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
     },
+    "authorizedSourceSecrets": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "namespace",
+          "secretNames"
+        ],
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+          },
+          "secretNames": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+            }
+          }
+        }
+      }
+    },
     "retryLimit": {
       "type": "integer",
       "minimum": 0
+    },
+    "logLevel": {
+      "type": "string",
+      "enum": [
+        "info",
+        "debug"
+      ]
     },
     "controller": {
       "type": "object",

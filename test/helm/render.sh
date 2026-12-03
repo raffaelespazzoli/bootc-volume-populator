@@ -9,6 +9,11 @@ helm lint "$chart" "${args[@]}"
 helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" >/dev/null
 helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" --set retryLimit=0 --set fixture.insecureRegistry=true >/dev/null
 if helm template fixture "$chart" "${args[@]}" --set retryLimit=-1 >/dev/null 2>&1; then exit 1; fi
+if helm template fixture "$chart" "${args[@]}" --set logLevel=trace >/dev/null 2>&1; then echo 'invalid logLevel accepted' >&2; exit 1; fi
+if helm template fixture "$chart" "${args[@]}" --set logLevel= >/dev/null 2>&1; then echo 'empty logLevel accepted' >&2; exit 1; fi
+if grep -Ei 'logLevel|log-level' charts/bootc-volume-populator/crds/bootc-volume-populator.redhat-cop.com_bootcimages.yaml; then
+  echo 'BootcImage CRD exposes logLevel' >&2; exit 1
+fi
 if helm template fixture "$chart" "${args[@]}" --set worker.image=example.test/worker:latest >/dev/null 2>&1; then exit 1; fi
 
 rendered=$(mktemp)
@@ -42,6 +47,7 @@ grep -q -- '--candidate-block-wffc-class=story15-san-wffc' "$rendered"
 grep -q -- '--candidate-filesystem-wffc-class=story15-nas-wffc' "$rendered"
 grep -q -- '--candidate-scratch-bytes=42949672960' "$rendered"
 grep -q -- '--worker-mode=appliance' "$rendered"
+grep -q -- '--log-level=info' "$rendered"
 grep -q -- '--builder-archive-sha256=' "$rendered"
 grep -q -- '--trust-bundle=/var/run/bootc-trust/ca-bundle.crt' "$rendered"
 grep -q -- 'secretName: install-trust' "$rendered"
@@ -56,3 +62,19 @@ done
 
 if helm template fixture "$chart" "${args[@]}" --set resetImage=example.test/reset:latest >/dev/null 2>&1; then exit 1; fi
 helm template fixture "$chart" "${args[@]}" --set retryLimit=5 >/dev/null
+helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" --set logLevel=debug > "$rendered"
+grep -q -- '--log-level=debug' "$rendered"
+if grep -q -- '--log-level=info' "$rendered"; then echo 'debug render kept info' >&2; exit 1; fi
+helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" > "$rendered"
+if grep -q 'selected-credentials' "$rendered"; then
+  echo 'empty authorizedSourceSecrets still rendered tenant grants' >&2; exit 1
+fi
+helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" \
+  --set-json 'authorizedSourceSecrets=[{"namespace":"tenant","secretNames":["registry-auth"]}]' > "$rendered"
+grep -q 'name: fixture-bootc-selected-credentials' "$rendered"
+grep -q 'namespace: tenant' "$rendered"
+grep -A6 'kind: RoleBinding' "$rendered" | grep -q 'name: fixture-bootc'
+grep -A20 'kind: Role$' "$rendered" | grep -q 'registry-auth'
+if helm template fixture "$chart" "${args[@]}" --set-json 'authorizedSourceSecrets=[{"namespace":"tenant","secretNames":[]}]' >/dev/null 2>&1; then
+  echo 'empty secretNames accepted' >&2; exit 1
+fi

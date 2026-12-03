@@ -40,7 +40,7 @@ func applianceFixture(t *testing.T, explicit ...bool) (*Provider, machinery.Popu
 	policy.Profile.RawBytes = 0
 	policy.Profile.OutputDeviceBytes = 0
 	r.SchemaVersion = 3
-	r.Attempt.Appliance = &state.ApplianceRuntime{InvocationID: r.Attempt.VM.InvocationID, CreateRequestedAt: time.Now().UTC().Format(time.RFC3339), Invocation: state.ApplianceInvocation{SecurityProfile: "restricted-kvm-v1", Resources: state.DefaultApplianceResources(), Image: r.Attempt.VM.Invocation.ApplianceImage, BuilderImage: r.Attempt.VM.Invocation.BuilderImage, VerifierImage: r.Attempt.VM.Invocation.VerifierImage, RuntimeSHA256: strings.Repeat("d", 64), ServiceAccount: "worker", DeadlineSeconds: 6600, Storage: policy}}
+	r.Attempt.Appliance = &state.ApplianceRuntime{InvocationID: r.Attempt.VM.InvocationID, CreateRequestedAt: time.Now().UTC().Format(time.RFC3339), Invocation: state.ApplianceInvocation{SecurityProfile: "restricted-kvm-v1", Resources: state.DefaultApplianceResources(), Image: r.Attempt.VM.Invocation.ApplianceImage, BuilderImage: r.Attempt.VM.Invocation.BuilderImage, VerifierImage: r.Attempt.VM.Invocation.VerifierImage, RuntimeSHA256: strings.Repeat("d", 64), ServiceAccount: "worker", DeadlineSeconds: 6600, LogLevel: "info", Storage: policy}}
 	r.Attempt.VM = nil
 	if len(explicit) > 0 && explicit[0] {
 		p.CredentialKey = credentials.Key{ID: installation, Bytes: []byte(strings.Repeat("k", 32))}
@@ -69,6 +69,9 @@ func applianceFixture(t *testing.T, explicit ...bool) (*Provider, machinery.Popu
 	config, e := worker.ApplianceConfig(r)
 	if e != nil {
 		t.Fatal(e)
+	}
+	if !strings.Contains(config.Data["request.json"], `"schemaVersion":4`) || !strings.Contains(config.Data["request.json"], `"logLevel":"info"`) {
+		t.Fatalf("guest config: %s", config.Data["request.json"])
 	}
 	config.UID = "configuration-uid"
 	id := identity(config)
@@ -261,7 +264,7 @@ func TestApplianceRejectedAdmissionChargesOnceWithoutResources(t *testing.T) {
 			})
 			p.Client = client
 			p.Store.Client = client
-			p.ApplianceConfig = &state.ApplianceInvocation{SecurityProfile: "restricted-kvm-v1", Resources: state.DefaultApplianceResources(), Image: storage.MeasuredAppliance, BuilderImage: storage.MeasuredBuilder, VerifierImage: storage.MeasuredBuilder, RuntimeSHA256: strings.Repeat("d", 64), ServiceAccount: "worker", DeadlineSeconds: 6600}
+			p.ApplianceConfig = &state.ApplianceInvocation{SecurityProfile: "restricted-kvm-v1", Resources: state.DefaultApplianceResources(), Image: storage.MeasuredAppliance, BuilderImage: storage.MeasuredBuilder, VerifierImage: storage.MeasuredBuilder, RuntimeSHA256: strings.Repeat("d", 64), ServiceAccount: "worker", DeadlineSeconds: 6600, LogLevel: "info"}
 			input := api.BootcImage{ObjectMeta: metav1.ObjectMeta{Name: "source", Namespace: "tenant", UID: "source-uid"}, Spec: api.BootcImageSpec{Image: storage.MeasuredSource}}
 			obj, _ := runtime.DefaultUnstructuredConverter.ToUnstructured(&input)
 			params := machinery.PopulatorParams{Pvc: claim, PvcPrime: prime, StorageClass: sc, Unstructured: &unstructured.Unstructured{Object: obj}}
@@ -272,7 +275,7 @@ func TestApplianceRejectedAdmissionChargesOnceWithoutResources(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if r.Cycle.AttemptsStarted != 1 || r.Attempt.Worker != nil || r.Attempt.Scratch != nil || r.Attempt.Appliance.Invocation.Storage.Failure == nil {
+			if r.Cycle.AttemptsStarted != 1 || r.Attempt.Worker != nil || r.Attempt.Scratch != nil || r.Attempt.Appliance.Invocation.Storage.Failure == nil || r.Attempt.Appliance.Invocation.LogLevel != "info" {
 				t.Fatal("rejection lost authority or budget")
 			}
 			if strings.Contains(populationMessage(r), "requiredBytes=") {
@@ -509,5 +512,44 @@ func TestPopulateThenCompleteObservesDeletingApplianceWriter(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLogLevelFrozenPerAttempt(t *testing.T) {
+	p := &Provider{Candidate: &storage.Options{}, ApplianceConfig: &state.ApplianceInvocation{LogLevel: "debug", Image: "quay.io/example/appliance@sha256:" + strings.Repeat("a", 64), BuilderArchiveSHA256: strings.Repeat("b", 64)}}
+	first := &state.Record{Attempt: &state.Attempt{Sequence: 1}}
+	if err := p.selectInvocation(first, nil, nil, machinery.PopulatorParams{}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(first.Attempt.Appliance.Invocation)
+	if !strings.Contains(string(raw), `"logLevel":"debug"`) {
+		t.Fatalf("frozen invocation: %s", raw)
+	}
+	p.ApplianceConfig.LogLevel = "info"
+	if first.Attempt.Appliance.Invocation.LogLevel != "debug" {
+		t.Fatal("in-flight log level changed")
+	}
+	second := &state.Record{Attempt: &state.Attempt{Sequence: 2}}
+	if err := p.selectInvocation(second, nil, nil, machinery.PopulatorParams{}); err != nil {
+		t.Fatal(err)
+	}
+	if second.Attempt.Appliance.Invocation.LogLevel != "info" || first.Attempt.Appliance.Invocation.LogLevel != "debug" {
+		t.Fatal("new attempt did not take the installation level")
+	}
+}
+
+func TestApplianceConfigRejectsMissingLogLevel(t *testing.T) {
+	p, params, _, _ := applianceFixture(t)
+	_, r, err := p.Store.Load(context.Background(), identity(params.Pvc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Attempt.Appliance.Invocation.LogLevel = ""
+	if _, err = worker.ApplianceConfig(r); err == nil {
+		t.Fatal("missing log level defaulted")
+	}
+	r.Attempt.Appliance.Invocation.LogLevel = "trace"
+	if _, err = worker.ApplianceConfig(r); err == nil {
+		t.Fatal("invalid log level accepted")
 	}
 }

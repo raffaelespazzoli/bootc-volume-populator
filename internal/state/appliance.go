@@ -23,6 +23,7 @@ type ApplianceInvocation struct {
 	RuntimeSHA256        string                      `json:"runtimeSHA256"`
 	ServiceAccount       string                      `json:"serviceAccount"`
 	DeadlineSeconds      int                         `json:"deadlineSeconds"`
+	LogLevel             string                      `json:"logLevel,omitempty"`
 	Storage              *storage.Admission          `json:"storage"`
 }
 
@@ -97,7 +98,7 @@ func (r Record) validateAppliance() error {
 	i := a.Invocation
 	pinned := regexp.MustCompile(`^quay\.io/[^\s@]+@sha256:[a-f0-9]{64}$`)
 	hash := regexp.MustCompile(`^[a-f0-9]{64}$`)
-	if i.SecurityProfile != "restricted-kvm-v1" || !ValidApplianceResources(i.Resources) || !pinned.MatchString(i.Image) || !pinned.MatchString(i.VerifierImage) || !hash.MatchString(i.RuntimeSHA256) || i.TrustSHA256 != "" && !hash.MatchString(i.TrustSHA256) || i.ServiceAccount == "" || i.DeadlineSeconds < 300 || i.DeadlineSeconds > 7200 || i.Storage == nil || !i.Storage.Valid() {
+	if i.SecurityProfile != "restricted-kvm-v1" || !ValidApplianceResources(i.Resources) || !pinned.MatchString(i.Image) || !pinned.MatchString(i.VerifierImage) || !hash.MatchString(i.RuntimeSHA256) || i.TrustSHA256 != "" && !hash.MatchString(i.TrustSHA256) || i.ServiceAccount == "" || i.DeadlineSeconds < 300 || i.DeadlineSeconds > 7200 || i.LogLevel != "info" && i.LogLevel != "debug" || i.Storage == nil || !i.Storage.Valid() {
 		return ErrRecovery
 	}
 	if i.BuilderArchiveSHA256 != "" {

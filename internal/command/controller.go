@@ -56,6 +56,7 @@ func RunController(args []string) {
 	keyName := fs.String("credential-revision-key-secret-name", "", "administrator immutable key Secret")
 	keyDir := fs.String("key-directory", "/var/run/bootc-key", "controller-only key mount")
 	retry := fs.Int("retry-limit", 3, "automatic retries after the initial attempt")
+	logLevel := fs.String("log-level", defaultLogLevel, "appliance serial log gate: info or debug")
 	resetImage := fs.String("reset-image", "", "digest-pinned output reset worker")
 	insecure := fs.Bool("insecure-fixture-registry", false, "allow HTTP to the exact fixture registry")
 	defaultSecret := fs.String("source-pull-secret-name", "", "selected controller-namespace registry Secret")
@@ -74,7 +75,7 @@ func RunController(args []string) {
 	uuid := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	digest := regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`)
 	hash := regexp.MustCompile(`^[a-f0-9]{64}$`)
-	if *mode == "vm" || !uuid.MatchString(*installation) || !digest.MatchString(*image) || *namespace == "" || *workerSA == "" || *storage == "" || *keyName == "" || *retry < 0 || !digest.MatchString(*resetImage) {
+	if *mode == "vm" || !uuid.MatchString(*installation) || !digest.MatchString(*image) || *namespace == "" || *workerSA == "" || *storage == "" || *keyName == "" || *retry < 0 || !digest.MatchString(*resetImage) || !ValidLogLevel(*logLevel) {
 		log.Fatal("UnsupportedConfiguration")
 	}
 	if _, err := source.Validate(api.BootcImageSpec{Image: *allowed}); *mode == "fixture" && err != nil {
@@ -167,7 +168,7 @@ func RunController(args []string) {
 				log.Fatal("UnsupportedConfiguration")
 			}
 		}
-		p.ApplianceConfig = &state.ApplianceInvocation{SecurityProfile: *applianceProfile, Resources: resources, Image: *appliance, BuilderImage: *builderImage, BuilderArchiveSHA256: *archive, VerifierImage: *verifierImage, RuntimeSHA256: *runtimeSHA256, ServiceAccount: *workerSA, DeadlineSeconds: 6600}
+		p.ApplianceConfig = &state.ApplianceInvocation{SecurityProfile: *applianceProfile, Resources: resources, Image: *appliance, BuilderImage: *builderImage, BuilderArchiveSHA256: *archive, VerifierImage: *verifierImage, RuntimeSHA256: *runtimeSHA256, ServiceAccount: *workerSA, DeadlineSeconds: 6600, LogLevel: *logLevel}
 	} else if *mode != "fixture" {
 		log.Fatal("UnsupportedConfiguration")
 	}
@@ -191,6 +192,14 @@ func RunController(args []string) {
 		},
 		OnStoppedLeading: func() { os.Exit(1) },
 	}})
+}
+
+const defaultLogLevel = "info"
+
+// ValidLogLevel accepts only the installation serial gate. Unknown values fail
+// closed and never fall through to debug.
+func ValidLogLevel(level string) bool {
+	return level == "info" || level == "debug"
 }
 
 // ImagePinsValid applies the accepted Quay digest contract before reconciliation.

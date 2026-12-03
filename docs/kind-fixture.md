@@ -237,8 +237,11 @@ credential redirects are used. HTTP is limited to explicitly configured fixture
 registries; use TLS for any real credentials.
 
 Administrators grant `get` on individually named explicit Secrets in the user
-namespace. No user-namespace Secret list/watch access is required. For example,
-adapt the namespace, name and controller service account to the installation:
+namespace. No user-namespace Secret list/watch access is required. The chart
+does not create those grants by default, so uninstall/reinstall cannot repair
+tenant RoleBindings that still name a previous controller ServiceAccount. Set
+`authorizedSourceSecrets` to have the release own equivalent Role/RoleBindings
+that always bind the current release ServiceAccount, or adapt the example below:
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1

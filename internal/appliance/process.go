@@ -47,15 +47,29 @@ func (b *boundedOutput) Write(p []byte) (int, error) {
 // It kills the entire group on cancellation, output overflow, and leader exit,
 // then reaps adopted group members. Call EnableSubreaper in the executable.
 func Run(ctx context.Context, input io.Reader, limit int, name string, args ...string) ([]byte, error) {
-	return runFiles(ctx, input, limit, nil, nil, name, args...)
+	return runFiles(ctx, input, limit, nil, nil, nil, name, args...)
+}
+
+// RunObserved copies child stderr and uncaptured stdout to serial when serial
+// is set. Captured stdout is returned to the caller and is copied to serial
+// only after a failure. The error never includes command text.
+func RunObserved(ctx context.Context, input io.Reader, limit int, serial io.Writer, name string, args ...string) ([]byte, error) {
+	return runFiles(ctx, input, limit, nil, nil, serial, name, args...)
 }
 
 // RunFiles passes only the already-validated open disk descriptors to a child.
+// Serial output stays on the info allowlist.
 func RunFiles(ctx context.Context, files []*os.File, name string, args ...string) ([]byte, error) {
-	return runFiles(ctx, nil, 0, files, &diagnosticWriter{destination: os.Stdout}, name, args...)
+	return RunFilesLogged(ctx, files, "info", name, args...)
 }
 
-func runFiles(ctx context.Context, input io.Reader, limit int, files []*os.File, diagnostic io.Writer, name string, args ...string) ([]byte, error) {
+// RunFilesLogged applies the frozen guest log level to QEMU serial output.
+// Only debug disables the allowlist. Any other value stays filtered.
+func RunFilesLogged(ctx context.Context, files []*os.File, level string, name string, args ...string) ([]byte, error) {
+	return runFiles(ctx, nil, 0, files, &diagnosticWriter{destination: os.Stdout, unfiltered: level == "debug"}, nil, name, args...)
+}
+
+func runFiles(ctx context.Context, input io.Reader, limit int, files []*os.File, diagnostic io.Writer, serial io.Writer, name string, args ...string) ([]byte, error) {
 	if limit < 0 || limit > 2*1024*1024 {
 		return nil, ErrCommand
 	}
@@ -68,6 +82,11 @@ func runFiles(ctx context.Context, input io.Reader, limit int, files []*os.File,
 		command.Stdout = output
 	} else if diagnostic != nil {
 		command.Stdout = diagnostic
+	} else if serial != nil {
+		command.Stdout = serial
+	}
+	if serial != nil {
+		command.Stderr = serial
 	}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
 	command.WaitDelay = 5 * time.Second
@@ -80,6 +99,9 @@ func runFiles(ctx context.Context, input io.Reader, limit int, files []*os.File,
 		return nil, ErrCommand
 	}
 	if err != nil || ctx.Err() != nil {
+		if serial != nil && limit > 0 && output.buffer.Len() > 0 {
+			_, _ = serial.Write(output.buffer.Bytes())
+		}
 		return nil, ErrCommand
 	}
 	return output.buffer.Bytes(), nil

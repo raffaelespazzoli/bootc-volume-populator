@@ -21,10 +21,14 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
 - Keep the product boundary at the populated PVC: do not manage consumer VM
   lifecycle, install virtualization, or publish user output disks externally.
   AD-18 adopts disposable worker VMs and Quay publication of their OS appliance.
-- Prohibit privileged Kubernetes containers, host namespaces, hostPath mounts
-  and node block-device access. AD-18 permits root/privileged builder execution
-  inside the isolated worker guest only. Require reviewed justification for other root,
-  added capabilities or broader permissions.
+- Privilege placement (AD-4, amended 2026-12-03): forbid privileged containers,
+  host namespaces, hostPath mounts and node block-device access for tenant
+  namespaces and for the long-lived controller. Operator-owned conversion
+  workers in the protected controller namespace may use privileged execution,
+  justified hostPath/devices and nested builder containers when the measured
+  profile is recorded; never grant workers a controller API token. Root inside
+  an isolated guest remains allowed. Require reviewed justification for each
+  elevated capability beyond that scope.
 - Never expose credentials through logs, events, annotations or disk output.
 - Pin dependencies, toolchains and deployed artifacts; pin the worker image
   by digest. Treat architecture version baselines as unverified until tested.
@@ -100,12 +104,11 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
 - Keep datasource and original PVC in the same user namespace, outside the
   library's controller/working namespace. Place worker, output prime and
   request-owned scratch PVC in the controller namespace.
-- Follow AD-18 and `vm-worker-architecture.md`: build a Fedora bootc worker OS,
-  convert it to a VM disk, publish it as a Quay containerDisk, and boot workers
-  from its pinned digest with the existing conversion code supplied by cloud-init.
-  Run unified osbuild/image-builder inside that guest, not the controller or
-  a nested Kubernetes builder pod. Version the VM identity/result contract before
-  replacing the current Pod-specific shared contracts.
+- Current product path follows AD-18 / appliance contracts unless a later AD
+  adopts Story 1.17's spike: run conversion in the request-scoped worker, not
+  the controller process. Story 1.17 may evaluate a privileged controller-ns
+  nested `bootc-image-builder` Pod writing raw to the PVC prime; do not treat
+  that spike as the default until architecture adopts it.
 - Authorize explicit user credentials before copying supported credential
   data inward. Otherwise use the configured local default, or anonymous
   access if no credential is configured. Invalid selected credentials fail

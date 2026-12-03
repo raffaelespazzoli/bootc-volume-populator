@@ -190,7 +190,7 @@ func Launch(parent context.Context, cfg Config) (resultErr error) {
 	qemuDone := make(chan error, 1)
 	qemuStopped := make(chan struct{})
 	go func() {
-		_, err := RunFiles(ctx, files, "/usr/libexec/qemu-kvm", args...)
+		_, err := RunFilesLogged(ctx, files, cfg.LogLevel, "/usr/libexec/qemu-kvm", args...)
 		qemuDone <- err
 		close(qemuStopped)
 	}()

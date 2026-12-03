@@ -79,6 +79,7 @@ spec:
             - --storage-class={{ .Values.storageClassName }}
             - --reset-image={{ .Values.resetImage }}
             - --retry-limit={{ .Values.retryLimit }}
+            - --log-level={{ .Values.logLevel }}
             - --credential-revision-key-secret-name={{ .Values.credentialRevisionKeySecretName }}
             - --source-pull-secret-name={{ .Values.sourcePullSecretName }}
             - --insecure-fixture-registry={{ .Values.fixture.insecureRegistry }}

@@ -37,6 +37,7 @@ def main():
     parser.add_argument('--runtime-sha256', help='Use packaged Go runtime with immutable data-only config')
     parser.add_argument('--verifier-image')
     parser.add_argument('--deadline-seconds',type=int,default=6600)
+    parser.add_argument('--log-level', choices=['info', 'debug'], default='info')
     parser.add_argument('--output-gib',type=int,default=20)
     parser.add_argument('--scratch-gib',type=int,default=40)
     args = parser.parse_args()
@@ -68,7 +69,7 @@ def main():
         if not re.fullmatch(r'[a-f0-9]{64}', args.runtime_sha256) or not args.verifier_image or not re.fullmatch(r'[a-z0-9./_-]+@sha256:[a-f0-9]{64}',args.verifier_image):
             raise ValueError('Go runtime binary hash and pinned verifier required')
         config={k:config[k] for k in ('invocationId','requestUid','attemptSequence','sourceDigest','builderImage','requestedBytes','scratchBytes','deadlineSeconds','credentialMode','credentialType')}
-        config.update(schemaVersion=3,workerUid='',runtimeSHA256=args.runtime_sha256,outputMode='Filesystem' if args.filesystem else 'Block')
+        config.update(schemaVersion=4,workerUid='',runtimeSHA256=args.runtime_sha256,outputMode='Filesystem' if args.filesystem else 'Block',logLevel=args.log_level)
     (args.evidence / 'config.json').write_text(json.dumps(config, indent=2))
     files.append({'path': '/etc/bootc/config.json', 'permissions': '0600', 'content': json.dumps(config)})
     unit = '[Unit]\nAfter=network-online.target\nWants=network-online.target\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 /var/lib/bootc-worker/supervisor.py\nTimeoutStartSec=6690\nTimeoutStopSec=30\nKillMode=control-group\nStandardOutput=null\nStandardError=null\nExecStopPost=/usr/bin/systemctl poweroff\n'

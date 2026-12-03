@@ -204,6 +204,10 @@ func Guest(parent context.Context, cfg Config) error {
 		r.Stage = guestOutcomeStage(name)
 		stage(name)
 	}
+	var conversionSerial io.Writer
+	if cfg.LogLevel == "debug" {
+		conversionSerial = os.Stdout
+	}
 	run := func(name string, args ...string) error { _, e := Run(ctx, nil, 0, name, args...); return e }
 	convert := func() error {
 		reportStage("devices")
@@ -371,7 +375,7 @@ func Guest(parent context.Context, cfg Config) error {
 			return e
 		}
 		planCtx, stop := context.WithTimeout(ctx, 900*time.Second)
-		manifest, e := Run(planCtx, nil, 2*1024*1024, "podman", builderArgs(cfg, true)...)
+		manifest, e := RunObserved(planCtx, nil, 2*1024*1024, conversionSerial, "podman", builderArgs(cfg, true)...)
 		stop()
 		if e != nil {
 			return ErrPlan
@@ -394,7 +398,7 @@ func Guest(parent context.Context, cfg Config) error {
 		if e = prepareAuth(cfg); e != nil {
 			return e
 		}
-		if e = run("podman", builderArgs(cfg, false)...); e != nil {
+		if _, e = RunObserved(ctx, nil, 0, conversionSerial, "podman", builderArgs(cfg, false)...); e != nil {
 			return e
 		}
 		reportStage("artifact-verify")

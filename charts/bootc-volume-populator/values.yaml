@@ -3,7 +3,14 @@ installationId: ""
 credentialRevisionKeySecretName: ""
 # Optional mutable controller-namespace default, mounted directly and never copied or deleted.
 sourcePullSecretName: ""
+# Optional named get grants in tenant namespaces for explicit pullSecretRef Secrets.
+# Empty by default; administrators may still create equivalent Role/RoleBindings out-of-band.
+# Example: [{namespace: tenant, secretNames: [registry-auth]}]
+authorizedSourceSecrets: []
 retryLimit: 3
+# Appliance serial gate. info keeps the allowlist; debug can leak registry
+# credentials into worker Pod logs. See docs/diagnostics.md.
+logLevel: info
 # Required digest-pinned output-only reset worker; retained per retry cycle.
 resetImage: ""
 controller:
