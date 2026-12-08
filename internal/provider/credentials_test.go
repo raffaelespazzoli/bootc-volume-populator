@@ -405,30 +405,26 @@ func TestRetainedPreflightResolverPolicySurvivesAdmissionModeChange(t *testing.T
 	defer server.Close()
 	host := strings.TrimPrefix(server.URL, "http://")
 	fixtureImage, guestImage := host+"/fixture:v1", host+"/guest:v1"
-	for _, version := range []int{1, 2, 3} {
-		for _, image := range []string{fixtureImage, guestImage} {
-			t.Run(fmt.Sprintf("schema%d/%s", version, image), func(t *testing.T) {
-				p, params, _ := fixtureProvider(t)
-				p.Resolver = source.Resolver{AllowedImage: fixtureImage, Insecure: true}
-				guest := source.Resolver{AllowedImage: guestImage, Insecure: true}
-				p.GuestResolver = &guest
-				p.ApplianceConfig = nil
-				_, r, err := p.Store.Load(context.Background(), identity(params.Pvc))
-				if err != nil {
-					t.Fatal(err)
+	for _, image := range []string{fixtureImage, guestImage} {
+		t.Run(image, func(t *testing.T) {
+			p, params, _ := fixtureProvider(t)
+			p.Resolver = source.Resolver{AllowedImage: fixtureImage, Insecure: true}
+			guest := source.Resolver{AllowedImage: guestImage, Insecure: true}
+			p.GuestResolver = &guest
+			_, r, err := p.Store.Load(context.Background(), identity(params.Pvc))
+			if err != nil {
+				t.Fatal(err)
+			}
+			r.SchemaVersion = 1
+			input := api.BootcImage{ObjectMeta: metav1.ObjectMeta{Namespace: "tenant", Name: "source", UID: "source-uid"}, Spec: api.BootcImageSpec{Image: image}}
+			_, err = p.preflight(context.Background(), &r, input)
+			if image == fixtureImage {
+				if err != nil || r.Input == nil || !strings.HasPrefix(r.Input.ResolvedDigest, strings.TrimSuffix(image, ":v1")+"@sha256:") {
+					t.Fatal("retained policy not used", err)
 				}
-				r.SchemaVersion = version
-				input := api.BootcImage{ObjectMeta: metav1.ObjectMeta{Namespace: "tenant", Name: "source", UID: "source-uid"}, Spec: api.BootcImageSpec{Image: image}}
-				_, err = p.preflight(context.Background(), &r, input)
-				allowed := (version == 1 && image == fixtureImage) || (version != 1 && image == guestImage)
-				if allowed {
-					if err != nil || r.Input == nil || !strings.HasPrefix(r.Input.ResolvedDigest, strings.TrimSuffix(image, ":v1")+"@sha256:") {
-						t.Fatal("retained policy not used", err)
-					}
-				} else if err == nil || err.Error() != "UnsupportedConfiguration" {
-					t.Fatal("wrong runtime policy admitted source", err)
-				}
-			})
-		}
+			} else if err == nil || err.Error() != "UnsupportedConfiguration" {
+				t.Fatal("wrong runtime policy admitted source", err)
+			}
+		})
 	}
 }

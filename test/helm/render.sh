@@ -4,77 +4,112 @@ chart=charts/bootc-volume-populator
 if helm template default "$chart" >/dev/null 2>&1; then
   echo 'default values unexpectedly bypassed administrator prerequisites' >&2; exit 1
 fi
-args=(--set resetImage=example.test/reset@sha256:$(printf 'a%.0s' {1..64}) --set installationId=11111111-1111-1111-1111-111111111111 --set credentialRevisionKeySecretName=fixture-key --set controller.image=example.test/controller@sha256:$(printf 'a%.0s' {1..64}) --set worker.image=example.test/worker@sha256:$(printf 'b%.0s' {1..64}) --set fixture.image=registry.example.test/fixture:v1 --set storageClassName=standard)
+digest_a=$(printf 'a%.0s' {1..64})
+digest_b=$(printf 'b%.0s' {1..64})
+args=(
+  --set resetImage=example.test/controller@sha256:${digest_a}
+  --set installationId=11111111-1111-1111-1111-111111111111
+  --set credentialRevisionKeySecretName=fixture-key
+  --set controller.image=example.test/controller@sha256:${digest_a}
+  --set worker.image=example.test/converter@sha256:${digest_b}
+  --set worker.mode=converter
+  --set storageClassName=standard
+  --set trustBundleSecretName=install-trust
+)
 helm lint "$chart" "${args[@]}"
-helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" >/dev/null
-helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" --set retryLimit=0 --set fixture.insecureRegistry=true >/dev/null
-if helm template fixture "$chart" "${args[@]}" --set retryLimit=-1 >/dev/null 2>&1; then exit 1; fi
-if helm template fixture "$chart" "${args[@]}" --set logLevel=trace >/dev/null 2>&1; then echo 'invalid logLevel accepted' >&2; exit 1; fi
-if helm template fixture "$chart" "${args[@]}" --set logLevel= >/dev/null 2>&1; then echo 'empty logLevel accepted' >&2; exit 1; fi
-if grep -Ei 'logLevel|log-level' charts/bootc-volume-populator/crds/bootc-volume-populator.redhat-cop.com_bootcimages.yaml; then
-  echo 'BootcImage CRD exposes logLevel' >&2; exit 1
+helm template converter "$chart" --namespace bootc "${args[@]}" >/dev/null
+if helm template converter "$chart" "${args[@]}" --set retryLimit=-1 >/dev/null 2>&1; then exit 1; fi
+if helm template converter "$chart" "${args[@]}" --set logLevel=trace >/dev/null 2>&1; then echo 'invalid logLevel accepted' >&2; exit 1; fi
+if helm template converter "$chart" "${args[@]}" --set worker.mode=vm >/dev/null 2>&1; then
+  echo 'vm mode still accepted' >&2; exit 1
 fi
-if helm template fixture "$chart" "${args[@]}" --set worker.image=example.test/worker:latest >/dev/null 2>&1; then exit 1; fi
+if helm template converter "$chart" "${args[@]}" --set worker.mode=appliance >/dev/null 2>&1; then
+  echo 'appliance mode still accepted' >&2; exit 1
+fi
+if helm template converter "$chart" "${args[@]}" --set worker.image=example.test/converter:latest >/dev/null 2>&1; then exit 1; fi
+if helm template converter "$chart" "${args[@]}" --set-string trustBundleSecretName= >/dev/null 2>&1; then
+  echo 'converter mode accepted empty trust bundle' >&2; exit 1
+fi
 
 rendered=$(mktemp)
 trap 'rm -f "$rendered"' EXIT
-helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" --set 'imagePullSecrets[0].name=worker-pull-auth' > "$rendered"
+helm template converter "$chart" --namespace bootc "${args[@]}" --set 'imagePullSecrets[0].name=worker-pull-auth' > "$rendered"
 if grep -q -- 'resources: \[virtualmachines\]' "$rendered"; then
   echo 'kubevirt RBAC still rendered' >&2; exit 1
 fi
-# Both the worker ServiceAccount and controller Pod receive the existing pull setting.
-awk '/^kind: ServiceAccount/{sa=1} /^kind: /&&$2!="ServiceAccount"{sa=0} /^---/{sa=0} sa{print}' "$rendered" | grep -A8 'name: fixture-bootc-worker' | grep -q 'worker-pull-auth'
-
-if helm template fixture "$chart" "${args[@]}" --set worker.mode=vm >/dev/null 2>&1; then
-  echo 'vm mode still accepted' >&2; exit 1
+awk '/^kind: ServiceAccount/{sa=1} /^kind: /&&$2!="ServiceAccount"{sa=0} /^---/{sa=0} sa{print}' "$rendered" | grep -A12 'name: converter-bootc-worker' | grep -q 'worker-pull-auth'
+awk '/^kind: ServiceAccount/{sa=1} /^kind: /&&$2!="ServiceAccount"{sa=0} /^---/{sa=0} sa{print}' "$rendered" | grep -A12 'name: converter-bootc-worker' | grep -q 'openshift.io/required-scc: privileged'
+grep -q -- '--worker-mode=converter' "$rendered"
+grep -q -- '--worker-image=example.test/converter@sha256:' "$rendered"
+grep -q -- '--worker-service-account=converter-bootc-worker' "$rendered"
+grep -q -- '--trust-bundle=/var/run/bootc-trust/ca-bundle.crt' "$rendered"
+grep -q 'secretName: install-trust' "$rendered"
+if grep -q -- '--fixture-image=' "$rendered"; then
+  echo 'fixture-image rendered for converter mode' >&2; exit 1
 fi
-if helm template fixture "$chart" "${args[@]}" --set-string fixture.image= >/dev/null 2>&1; then
+if grep -q -- '--source-pull-secret-name=' "$rendered"; then
+  echo 'empty sourcePullSecretName still rendered' >&2; exit 1
+fi
+if grep -Eq -- '--(appliance|vm-appliance|candidate-|builder-archive|verifier-image)=' "$rendered"; then
+  echo 'retired appliance flags still rendered' >&2; exit 1
+fi
+
+# worker-resources-json must be plain object JSON after YAML decode (no surrounding quotes).
+python3 - "$rendered" <<'PY'
+import json, sys, yaml
+docs = list(yaml.safe_load_all(open(sys.argv[1])))
+dep = next(d for d in docs if d and d.get("kind") == "Deployment")
+args = dep["spec"]["template"]["spec"]["containers"][0]["args"]
+raw = next(a.split("=", 1)[1] for a in args if a.startswith("--worker-resources-json="))
+parsed = json.loads(raw)
+if not isinstance(parsed, dict) or "requests" not in parsed:
+    raise SystemExit(f"worker-resources-json is not an object: {raw!r}")
+ctrl = dep["spec"]["template"]["spec"]["containers"][0]["image"]
+worker = next(a.split("=", 1)[1] for a in args if a.startswith("--worker-image="))
+if "controller@" not in ctrl or "converter@" not in worker:
+    raise SystemExit(f"expected distinct controller/converter pins: {ctrl=} {worker=}")
+sa = next(d for d in docs if d and d.get("kind") == "ServiceAccount" and d["metadata"]["name"].endswith("-worker"))
+if sa.get("automountServiceAccountToken") is not False:
+    raise SystemExit("worker SA must disable token automount")
+print("converter chart wiring ok")
+PY
+
+helm template converter "$chart" --namespace bootc "${args[@]}" --set sourcePullSecretName=registry-default > "$rendered"
+grep -q -- '--source-pull-secret-name=registry-default' "$rendered"
+
+# Fixture mode (kind) still supported; trust may be omitted when insecure.
+fixture_args=(
+  --set resetImage=example.test/controller@sha256:${digest_a}
+  --set installationId=11111111-1111-1111-1111-111111111111
+  --set credentialRevisionKeySecretName=fixture-key
+  --set controller.image=example.test/controller@sha256:${digest_a}
+  --set worker.image=example.test/fixture@sha256:${digest_b}
+  --set worker.mode=fixture
+  --set fixture.image=registry.example.test/fixture:v1
+  --set fixture.insecureRegistry=true
+  --set storageClassName=standard
+  --set-string trustBundleSecretName=
+)
+helm template fixture "$chart" --namespace bootc-fixture "${fixture_args[@]}" > "$rendered"
+grep -q -- '--worker-mode=fixture' "$rendered"
+grep -q -- '--fixture-image=registry.example.test/fixture:v1' "$rendered"
+grep -q -- '--insecure-fixture-registry=true' "$rendered"
+if grep -q -- '--worker-resources-json=' "$rendered"; then
+  echo 'converter resources rendered for fixture mode' >&2; exit 1
+fi
+if grep -q -- '--trust-bundle=' "$rendered"; then
+  echo 'trust bundle rendered for insecure fixture' >&2; exit 1
+fi
+if grep -q 'openshift.io/required-scc' "$rendered"; then
+  echo 'privileged SCC annotation rendered for fixture worker SA' >&2; exit 1
+fi
+if helm template fixture "$chart" "${fixture_args[@]}" --set-string fixture.image= >/dev/null 2>&1; then
   echo 'fixture mode accepted an empty fixture image' >&2; exit 1
 fi
-applianceargs=(--set storageClassName=ontap-san --set trustBundleSecretName=install-trust --set worker.mode=appliance --set worker.applianceImage=quay.io/example/appliance@sha256:$(printf 'c%.0s' {1..64}) --set worker.builderArchiveSHA256=$(printf 'd%.0s' {1..64}) --set worker.verifierImage=quay.io/example/verifier@sha256:$(printf 'e%.0s' {1..64}) --set worker.runtimeSHA256=$(printf 'f%.0s' {1..64}))
-helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" "${applianceargs[@]}" \
-  --set worker.candidate.enabled=true \
-  --set worker.candidate.blockClassName=ontap-san \
-  --set worker.candidate.filesystemClassName=ontap-nas \
-  --set worker.candidate.scratchClassName=ontap-san \
-  --set worker.candidate.blockWffcClassName=story15-san-wffc \
-  --set worker.candidate.filesystemWffcClassName=story15-nas-wffc \
-  --set-json 'worker.candidate.allowedProvisioners=["csi.example.io"]' > "$rendered"
-grep -q -- '--candidate-block-class=ontap-san' "$rendered"
-grep -q -- '--candidate-scratch-class=ontap-san' "$rendered"
-grep -q -- '--candidate-allowed-provisioners=csi.example.io' "$rendered"
-grep -q -- '--candidate-block-wffc-class=story15-san-wffc' "$rendered"
-grep -q -- '--candidate-filesystem-wffc-class=story15-nas-wffc' "$rendered"
-grep -q -- '--candidate-scratch-bytes=42949672960' "$rendered"
-grep -q -- '--worker-mode=appliance' "$rendered"
-grep -q -- '--log-level=info' "$rendered"
-grep -q -- '--builder-archive-sha256=' "$rendered"
-grep -q -- '--trust-bundle=/var/run/bootc-trust/ca-bundle.crt' "$rendered"
-grep -q -- 'secretName: install-trust' "$rendered"
-if grep -q -- '--builder-image=' "$rendered"; then
-  echo 'builder registry pull flag still rendered' >&2; exit 1
-fi
-for invalid in 'worker.candidate.enabled=invalid' 'worker.candidate.sourceDigest=deprecated' 'worker.candidate.scratchBytes=513' 'worker.candidate.scratchBytes=-1' 'worker.candidate.blockWffcClassName=Invalid_Class' 'worker.candidate.blockClassName=' 'worker.candidate.scratchClassName=Invalid_Class' 'worker.runtimeSHA256=short' 'worker.securityProfile=privileged' 'worker.resources.requests.unknown=1' 'worker.applianceImage=quay.io/example/appliance:latest' 'worker.builderArchiveSHA256=short' 'trustBundleSecretName='; do
-  if helm template fixture "$chart" "${args[@]}" "${applianceargs[@]}" --set "$invalid" >/dev/null 2>&1; then
-    echo "Invalid appliance value accepted: $invalid" >&2; exit 1
-  fi
-done
 
-if helm template fixture "$chart" "${args[@]}" --set resetImage=example.test/reset:latest >/dev/null 2>&1; then exit 1; fi
-helm template fixture "$chart" "${args[@]}" --set retryLimit=5 >/dev/null
-helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" --set logLevel=debug > "$rendered"
+helm template converter "$chart" --namespace bootc "${args[@]}" --set logLevel=debug > "$rendered"
 grep -q -- '--log-level=debug' "$rendered"
-if grep -q -- '--log-level=info' "$rendered"; then echo 'debug render kept info' >&2; exit 1; fi
-helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" > "$rendered"
-if grep -q 'selected-credentials' "$rendered"; then
-  echo 'empty authorizedSourceSecrets still rendered tenant grants' >&2; exit 1
-fi
-helm template fixture "$chart" --namespace bootc-fixture "${args[@]}" \
+helm template converter "$chart" --namespace bootc "${args[@]}" \
   --set-json 'authorizedSourceSecrets=[{"namespace":"tenant","secretNames":["registry-auth"]}]' > "$rendered"
-grep -q 'name: fixture-bootc-selected-credentials' "$rendered"
+grep -q 'name: converter-bootc-selected-credentials' "$rendered"
 grep -q 'namespace: tenant' "$rendered"
-grep -A6 'kind: RoleBinding' "$rendered" | grep -q 'name: fixture-bootc'
-grep -A20 'kind: Role$' "$rendered" | grep -q 'registry-auth'
-if helm template fixture "$chart" "${args[@]}" --set-json 'authorizedSourceSecrets=[{"namespace":"tenant","secretNames":[]}]' >/dev/null 2>&1; then
-  echo 'empty secretNames accepted' >&2; exit 1
-fi

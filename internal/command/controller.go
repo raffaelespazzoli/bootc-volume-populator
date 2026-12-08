@@ -8,11 +8,9 @@ import (
 	"log"
 	"os"
 	"regexp"
-	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
-	storagev1 "k8s.io/api/storage/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/dynamic"
@@ -32,6 +30,7 @@ import (
 	"github.com/redhat-cop/bootc-volume-populator/internal/source"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
 	storagepolicy "github.com/redhat-cop/bootc-volume-populator/internal/storage"
+	storagev1 "k8s.io/api/storage/v1"
 )
 
 // RunController starts only the controller role. It is not used by reset or verify.
@@ -39,47 +38,53 @@ func RunController(args []string) {
 	ctrl.SetLogger(klog.NewKlogr())
 	fs := flag.NewFlagSet("controller", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	mode := fs.String("worker-mode", "fixture", "fixture or appliance")
-	applianceResources := fs.String("appliance-resources-json", "", "frozen outer resources JSON")
-	applianceProfile := fs.String("appliance-profile", "restricted-kvm-v1", "measured outer security profile")
-	runtimeSHA256 := fs.String("appliance-runtime-sha256", "", "packaged Go guest binary SHA256")
-	appliance := fs.String("vm-appliance-image", "", "digest-pinned worker image")
-	builderImage := fs.String("builder-image", "", "legacy digest-pinned builder; empty selects the embedded archive")
-	archive := fs.String("builder-archive-sha256", "", "sha256 of the embedded builder OCI archive")
-	verifierImage := fs.String("verifier-image", "", "digest-pinned unified verifier image")
+	mode := fs.String("worker-mode", "converter", "converter (product) or fixture (kind simulation); appliance and vm are retired")
+	_ = fs.String("appliance-resources-json", "", "retired")
+	_ = fs.String("appliance-profile", "", "retired")
+	_ = fs.String("appliance-runtime-sha256", "", "retired")
+	_ = fs.String("vm-appliance-image", "", "retired")
+	_ = fs.String("builder-image", "", "retired")
+	_ = fs.String("builder-archive-sha256", "", "retired")
+	_ = fs.String("verifier-image", "", "retired")
 	namespace := fs.String("namespace", "", "protected controller namespace")
 	installation := fs.String("installation-id", "", "stable administrator UUID")
-	image := fs.String("worker-image", "", "digest-pinned fixture worker")
-	workerSA := fs.String("worker-service-account", "", "unprivileged worker identity")
-	allowed := fs.String("fixture-image", "", "exact anonymous fixture reference")
+	image := fs.String("worker-image", "", "digest-pinned converter or fixture worker image")
+	workerSA := fs.String("worker-service-account", "", "worker identity (converter uses privileged SCC binding)")
+	allowed := fs.String("fixture-image", "", "exact anonymous fixture reference (fixture mode only)")
 	storage := fs.String("storage-class", "", "tested storage class")
 	keyName := fs.String("credential-revision-key-secret-name", "", "administrator immutable key Secret")
 	keyDir := fs.String("key-directory", "/var/run/bootc-key", "controller-only key mount")
 	retry := fs.Int("retry-limit", 3, "automatic retries after the initial attempt")
-	logLevel := fs.String("log-level", defaultLogLevel, "appliance serial log gate: info or debug")
+	logLevel := fs.String("log-level", defaultLogLevel, "installation log gate: info or debug")
 	resetImage := fs.String("reset-image", "", "digest-pinned output reset worker")
 	insecure := fs.Bool("insecure-fixture-registry", false, "allow HTTP to the exact fixture registry")
 	defaultSecret := fs.String("source-pull-secret-name", "", "selected controller-namespace registry Secret")
-	candidateEnabled := fs.Bool("candidate-enabled", false, "enable new appliance requests with guest manifest sizing")
-	blockClass := fs.String("candidate-block-class", "", "Immediate Block output class")
-	filesystemClass := fs.String("candidate-filesystem-class", "", "Immediate Filesystem output class")
-	blockWFFC := fs.String("candidate-block-wffc-class", "", "isolated Block WFFC derivative; empty disables")
-	filesystemWFFC := fs.String("candidate-filesystem-wffc-class", "", "isolated Filesystem WFFC derivative; empty disables")
-	scratchClass := fs.String("candidate-scratch-class", "", "request-owned scratch Block class")
-	allowedProvisioners := fs.String("candidate-allowed-provisioners", "", "comma-separated CSI provisioner allowlist; empty means any")
-	scratchBytes := fs.Int64("candidate-scratch-bytes", storagepolicy.ScratchBytes, "scratch request bytes; exhaustion is checked at runtime, not predicted")
+	_ = fs.Bool("candidate-enabled", false, "retired")
+	_ = fs.String("candidate-block-class", "", "retired")
+	_ = fs.String("candidate-filesystem-class", "", "retired")
+	_ = fs.String("candidate-block-wffc-class", "", "retired")
+	_ = fs.String("candidate-filesystem-wffc-class", "", "retired")
+	_ = fs.String("candidate-scratch-class", "", "retired")
+	_ = fs.String("candidate-allowed-provisioners", "", "retired")
+	_ = fs.Int64("candidate-scratch-bytes", storagepolicy.ScratchBytes, "retired")
 	trustPath := fs.String("trust-bundle", "", "read-only installation CA bundle")
+	resourcesJSON := fs.String("worker-resources-json", "", "optional ResourceRequirements JSON for converter Pods")
 	if err := fs.Parse(args); err != nil {
 		log.Fatal("UnsupportedConfiguration")
 	}
 	uuid := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	digest := regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`)
-	hash := regexp.MustCompile(`^[a-f0-9]{64}$`)
-	if *mode == "vm" || !uuid.MatchString(*installation) || !digest.MatchString(*image) || *namespace == "" || *workerSA == "" || *storage == "" || *keyName == "" || *retry < 0 || !digest.MatchString(*resetImage) || !ValidLogLevel(*logLevel) {
+	if *mode != "fixture" && *mode != "converter" {
+		log.Fatal("UnsupportedConfiguration: worker mode must be converter or fixture")
+	}
+	if !uuid.MatchString(*installation) || !digest.MatchString(*image) || *namespace == "" || *workerSA == "" || *storage == "" || *keyName == "" || *retry < 0 || !digest.MatchString(*resetImage) || !ValidLogLevel(*logLevel) {
 		log.Fatal("UnsupportedConfiguration")
 	}
-	if _, err := source.Validate(api.BootcImageSpec{Image: *allowed}); *mode == "fixture" && err != nil {
-		log.Fatal("UnsupportedConfiguration")
+	var workerResources corev1.ResourceRequirements
+	if *resourcesJSON != "" {
+		if err := json.Unmarshal([]byte(*resourcesJSON), &workerResources); err != nil {
+			log.Fatal("UnsupportedConfiguration")
+		}
 	}
 	var trustPEM []byte
 	if *trustPath != "" {
@@ -89,7 +94,15 @@ func RunController(args []string) {
 		}
 		trustPEM = bundle
 	}
-	if *mode == "appliance" && len(trustPEM) == 0 || *mode == "fixture" && !*insecure && len(trustPEM) == 0 {
+	if *mode == "fixture" {
+		if _, err := source.Validate(api.BootcImageSpec{Image: *allowed}); err != nil {
+			log.Fatal("UnsupportedConfiguration")
+		}
+		if !*insecure && len(trustPEM) == 0 {
+			log.Fatal("UnsupportedConfiguration")
+		}
+	} else if len(trustPEM) == 0 && !*insecure {
+		// Converter preflight still needs installation trust for HTTPS registries unless explicitly insecure.
 		log.Fatal("UnsupportedConfiguration")
 	}
 	key, err := os.ReadFile(*keyDir + "/key")
@@ -127,51 +140,17 @@ func RunController(args []string) {
 		log.Fatal("UnsupportedConfiguration")
 	}
 	resolver := source.Resolver{AllowedImage: *allowed, Insecure: *insecure, TrustPEM: trustPEM}
-	p := &provider.Provider{RetryLimit: *retry, ResetImage: *resetImage, Client: client, Store: state.Store{Client: client, Namespace: *namespace, InstallationID: *installation}, WorkerImage: *image, WorkerServiceAccount: *workerSA, StorageClass: *storage, SourcePullSecretName: *defaultSecret, CredentialKey: fingerprintKey, Resolver: resolver, TrustPEM: trustPEM, TrustPath: *trustPath}
+	if *mode == "converter" {
+		resolver = source.Resolver{ArbitrarySource: true, Insecure: *insecure, TrustPEM: trustPEM}
+	}
+	p := &provider.Provider{RetryLimit: *retry, ResetImage: *resetImage, Client: client, Store: state.Store{Client: client, Namespace: *namespace, InstallationID: *installation}, WorkerImage: *image, WorkerServiceAccount: *workerSA, WorkerMode: *mode, WorkerResources: workerResources, StorageClass: *storage, SourcePullSecretName: *defaultSecret, CredentialKey: fingerprintKey, Resolver: resolver, TrustPEM: trustPEM, TrustPath: *trustPath}
 	dynamicClient, err := dynamic.NewForConfig(cfg)
 	if err != nil {
 		log.Fatal("UnsupportedConfiguration")
 	}
 	p.Dynamic = dynamicClient
-	guest := source.Resolver{ArbitrarySource: true, TrustPEM: trustPEM}
+	guest := source.Resolver{ArbitrarySource: true, TrustPEM: trustPEM, Insecure: *insecure}
 	p.GuestResolver = &guest
-	if *mode == "appliance" {
-		if *insecure || !ImagePinsValid(*appliance, *verifierImage) {
-			log.Fatal("UnsupportedConfiguration")
-		}
-		if *builderImage != "" && !ImagePinsValid(*builderImage) || *builderImage == "" && !hash.MatchString(*archive) || *builderImage != "" && *archive != "" {
-			log.Fatal("UnsupportedConfiguration")
-		}
-		if !hash.MatchString(*runtimeSHA256) || *applianceProfile != "restricted-kvm-v1" {
-			log.Fatal("UnsupportedConfiguration")
-		}
-		var allowlist []string
-		for _, item := range strings.Split(*allowedProvisioners, ",") {
-			if item = strings.TrimSpace(item); item != "" {
-				allowlist = append(allowlist, item)
-			}
-		}
-		candidate := &storagepolicy.Options{Enabled: *candidateEnabled, ScratchClassName: *scratchClass, BlockClass: *blockClass, FilesystemClass: *filesystemClass, BlockWFFCClass: *blockWFFC, FilesystemWFFCClass: *filesystemWFFC, AllowedProvisioners: allowlist, ScratchBytes: *scratchBytes}
-		if *candidateEnabled {
-			lookup, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			sc, err := client.StorageV1().StorageClasses().Get(lookup, *scratchClass, metav1.GetOptions{})
-			cancel()
-			if diagnostic := ConfigureCandidateScratch(candidate, sc, err); diagnostic != "" {
-				log.Print(diagnostic)
-			}
-		}
-		p.Candidate = candidate
-		resources := state.DefaultApplianceResources()
-		if *applianceResources != "" {
-			resources = corev1.ResourceRequirements{}
-			if json.Unmarshal([]byte(*applianceResources), &resources) != nil || !state.ValidApplianceResources(resources) {
-				log.Fatal("UnsupportedConfiguration")
-			}
-		}
-		p.ApplianceConfig = &state.ApplianceInvocation{SecurityProfile: *applianceProfile, Resources: resources, Image: *appliance, BuilderImage: *builderImage, BuilderArchiveSHA256: *archive, VerifierImage: *verifierImage, RuntimeSHA256: *runtimeSHA256, ServiceAccount: *workerSA, DeadlineSeconds: 6600, LogLevel: *logLevel}
-	} else if *mode != "fixture" {
-		log.Fatal("UnsupportedConfiguration")
-	}
 	lock := &resourcelock.LeaseLock{LeaseMeta: metav1.ObjectMeta{Name: "bootc-populator-" + *installation, Namespace: *namespace}, Client: client.CoordinationV1(), LockConfig: resourcelock.ResourceLockConfig{Identity: hostname}}
 	leaderelection.RunOrDie(context.Background(), leaderelection.LeaderElectionConfig{Lock: lock, LeaseDuration: 30 * time.Second, RenewDeadline: 20 * time.Second, RetryPeriod: 5 * time.Second, ReleaseOnCancel: false, Callbacks: leaderelection.LeaderCallbacks{
 		OnStartedLeading: func(ctx context.Context) {
@@ -213,15 +192,11 @@ func ImagePinsValid(images ...string) bool {
 	return true
 }
 
-// PopulationLimiter bounds appliance reconciliation polling because lib v3.2.0 also
-// rate-limits an ordinary incomplete callback. It never grants a new conversion
-// attempt; the durable retry policy remains authoritative. Fixture mode retains
-// the library's default queue.
+// PopulationLimiter is unused for fixture mode; the library default queue remains.
+// Appliance-mode polling bounds are retired with that worker path.
 func PopulationLimiter(mode string) workqueue.TypedRateLimiter[any] {
-	if mode != "appliance" {
-		return nil
-	}
-	return workqueue.NewTypedItemExponentialFailureRateLimiter[any](time.Second, 30*time.Second)
+	_ = mode
+	return nil
 }
 
 // ConfigureCandidateScratch disables only new admission on an optional lookup

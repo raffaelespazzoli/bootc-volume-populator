@@ -90,7 +90,9 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "image"
+        "image",
+        "mode",
+        "resources"
       ],
       "properties": {
         "image": {
@@ -100,158 +102,12 @@
         "mode": {
           "type": "string",
           "enum": [
-            "fixture",
-            "appliance"
-          ]
-        },
-        "applianceImage": {
-          "type": "string",
-          "pattern": "^$|^quay\\.io/[^\\s@]+@sha256:[0-9a-f]{64}$"
-        },
-        "builderArchiveSHA256": {
-          "type": "string",
-          "pattern": "^$|^[a-f0-9]{64}$"
-        },
-        "verifierImage": {
-          "type": "string",
-          "pattern": "^$|^quay\\.io/[^\\s@]+@sha256:[0-9a-f]{64}$"
-        },
-        "candidate": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "enabled",
-            "blockClassName",
-            "filesystemClassName",
-            "blockWffcClassName",
-            "filesystemWffcClassName",
-            "scratchClassName",
-            "allowedProvisioners",
-            "scratchBytes"
-          ],
-          "properties": {
-            "blockClassName": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 253,
-              "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
-            },
-            "filesystemClassName": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 253,
-              "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
-            },
-            "blockWffcClassName": {
-              "type": "string",
-              "maxLength": 253,
-              "pattern": "^$|^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
-            },
-            "filesystemWffcClassName": {
-              "type": "string",
-              "maxLength": 253,
-              "pattern": "^$|^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
-            },
-            "scratchClassName": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 253,
-              "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
-            },
-            "allowedProvisioners": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 253
-              }
-            },
-            "scratchBytes": {
-              "type": "integer",
-              "minimum": 1065984,
-              "maximum": 9223372036854775807,
-              "multipleOf": 512
-            },
-            "enabled": {
-              "type": "boolean"
-            }
-          }
-        },
-        "runtimeSHA256": {
-          "type": "string",
-          "pattern": "^$|^[a-f0-9]{64}$"
-        },
-        "securityProfile": {
-          "type": "string",
-          "enum": [
-            "restricted-kvm-v1"
+            "converter",
+            "fixture"
           ]
         },
         "resources": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "requests",
-            "limits"
-          ],
-          "properties": {
-            "requests": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "cpu",
-                "memory",
-                "ephemeral-storage",
-                "devices.kubevirt.io/kvm"
-              ],
-              "properties": {
-                "cpu": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "memory": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "ephemeral-storage": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "devices.kubevirt.io/kvm": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "limits": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "cpu",
-                "memory",
-                "ephemeral-storage",
-                "devices.kubevirt.io/kvm"
-              ],
-              "properties": {
-                "cpu": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "memory": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "ephemeral-storage": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "devices.kubevirt.io/kvm": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            }
-          }
+          "type": "object"
         }
       }
     },
@@ -308,53 +164,13 @@
           "worker": {
             "properties": {
               "mode": {
-                "const": "appliance"
-              }
-            },
-            "required": [
-              "mode"
-            ]
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "worker": {
-            "properties": {
-              "applianceImage": {
-                "minLength": 1
-              },
-              "builderArchiveSHA256": {
-                "minLength": 64
-              },
-              "verifierImage": {
-                "minLength": 1
-              }
-            },
-            "required": [
-              "applianceImage",
-              "builderArchiveSHA256",
-              "verifierImage"
-            ]
-          },
-          "storageClassName": {
-            "minLength": 1,
-            "maxLength": 253,
-            "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
-          },
-          "trustBundleSecretName": {
-            "minLength": 1
-          },
-          "fixture": {
-            "properties": {
-              "insecureRegistry": {
-                "const": false
+                "const": "fixture"
               }
             }
           }
         }
       },
-      "else": {
+      "then": {
         "properties": {
           "fixture": {
             "properties": {
@@ -372,7 +188,7 @@
           "worker": {
             "properties": {
               "mode": {
-                "const": "appliance"
+                "const": "converter"
               }
             }
           }
@@ -380,27 +196,11 @@
       },
       "then": {
         "properties": {
-          "worker": {
-            "required": [
-              "runtimeSHA256",
-              "applianceImage",
-              "builderArchiveSHA256",
-              "verifierImage"
-            ],
-            "properties": {
-              "runtimeSHA256": {
-                "minLength": 64
-              },
-              "applianceImage": {
-                "minLength": 1
-              },
-              "builderArchiveSHA256": {
-                "minLength": 64
-              },
-              "verifierImage": {
-                "minLength": 1
-              }
-            }
+          "trustBundleSecretName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253,
+            "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
           }
         }
       }

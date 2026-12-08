@@ -37,8 +37,20 @@ Verify:
 - FlightCtl reference shape — nested privileged `bootc-image-builder` in imagebuilder-worker (adapt flags/output; do not copy ORAS referrer product behavior)
 - prior elevation note — initiative Notes 2026-11-11 controller-ns worker elevation
 
+## Notes
+
+- Decision: 2026-12-08 — **CUT / promote as foundation.** User ordered **full adopt** of this execution model as the product conversion worker (operator namespace only). Spike remains non-integrated evidence; living AD + controller/Helm integration are separate follow-up stories (cut after these board edits). Memo's hybrid recommendation is superseded for product direction; etl7 feasibility evidence stands. Pre-existing cluster SCC sprawl (e.g. `linux-bridge`) is out of product scope per user.
+
 ## Agent Record
 
 ### Identity and baseline
 
-Not started. Story cut 2026-12-03 from party-mode product direction.
+Baseline revision: `3b26d031b6f4e2dc57774dd2e3c3be235876a970`. Plan approved 2026-12-03 and executed the same day.
+
+### Implementation summary
+
+Added isolated harness `hack/prototype/story117/`. On etl7, privileged controller-ns `bootc-image-builder --type raw` wrote verified 10Gi `image/disk.raw` to ontap-san Filesystem PVC. `privileged-only` (no hostPath) also passed. Controller stayed non-privileged. Tenant privileged create was admitted via `linux-bridge` SCC (residual risk). Decision memo: **hybrid** (later superseded for product direction by 2026-12-08 full adopt). Docs: `docs/story-1.17-spike.md`, `docs/story-1.17-spike-evidence.json`, `docs/story-1.17-decision-memo.md`. Uncommitted pending user review.
+
+### Verification
+
+etl7 success run `f10776de-…` + remount; narrowing run `abce4fac-…`. Kind not used as adoption proof.

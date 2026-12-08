@@ -32,6 +32,7 @@ func Dispatch(args []string) (string, []string) {
 		case "mode":
 			return "reset", args
 		case "scratch", "expectation", "appliance-expectation", "output-mode", "output-bytes", "result":
+			// appliance-expectation remains recognized only so retired flag shapes fail closed in verify.
 			return "verify", args
 		}
 	}

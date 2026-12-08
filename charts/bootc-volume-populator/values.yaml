@@ -8,10 +8,11 @@ sourcePullSecretName: ""
 # Example: [{namespace: tenant, secretNames: [registry-auth]}]
 authorizedSourceSecrets: []
 retryLimit: 3
-# Appliance serial gate. info keeps the allowlist; debug can leak registry
+# Installation log gate. info keeps the allowlist; debug can leak registry
 # credentials into worker Pod logs. See docs/diagnostics.md.
 logLevel: info
 # Required digest-pinned output-only reset worker; retained per retry cycle.
+# Usually the same digest as controller.image (multi-role binary).
 resetImage: ""
 controller:
   image: ""
@@ -19,35 +20,20 @@ controller:
     requests: {cpu: 50m, memory: 64Mi}
     limits: {cpu: 500m, memory: 256Mi}
 worker:
+  # Product default: privileged converter Pod (Story 1.17 shape).
+  # fixture remains for kind simulation only.
+  # worker.image is the converter (or fixture) digest pin — not the controller image.
   image: ""
-  mode: fixture
-  applianceImage: ""
-  runtimeSHA256: ""
-  builderArchiveSHA256: ""
-  securityProfile: restricted-kvm-v1
-  # These requests/limits size only the outer Pod. The QEMU guest remains
-  # fixed at 2 vCPUs and 8 GiB RAM; overrides do not resize the guest.
+  mode: converter
   resources:
-    requests: {cpu: "1", memory: 9Gi, ephemeral-storage: 16Gi, devices.kubevirt.io/kvm: "1"}
-    limits: {cpu: "2", memory: 12Gi, ephemeral-storage: 24Gi, devices.kubevirt.io/kvm: "1"}
-  verifierImage: ""
-  # New VM admissions are opt-in; each source is planned inside its isolated guest.
-  candidate:
-    enabled: false
-    # Defaults name measured etl7 classes for operator convenience; they are not code gates.
-    blockClassName: ontap-san
-    filesystemClassName: ontap-nas
-    blockWffcClassName: ""
-    filesystemWffcClassName: ""
-    scratchClassName: ontap-san
-    # Empty allowlist admits any CSI provisioner.
-    allowedProvisioners: []
-    # Default experiment capacity, not a predicted minimum; runtime exhaustion fails.
-    scratchBytes: 42949672960
+    requests: {cpu: "2", memory: 8Gi}
+    limits: {memory: 16Gi}
 fixture:
+  # Required only when worker.mode=fixture.
   image: ""
   insecureRegistry: false
 storageClassName: ""
-# Installation-wide PEM bundle. Required for appliance mode and for fixture HTTPS.
+# Installation-wide PEM bundle (Secret key ca.crt). Required when worker.mode=converter.
+# Fixture mode may leave empty when fixture.insecureRegistry=true.
 trustBundleSecretName: ""
 imagePullSecrets: []

@@ -6,7 +6,7 @@ export GOPATH ?= $(BOOTC_CACHE_ROOT)/go
 export GOMODCACHE ?= $(GOPATH)/pkg/mod
 export GOCACHE ?= $(BOOTC_CACHE_ROOT)/go-build
 GO_FILES := $(shell find api cmd internal -name '*.go' -type f)
-.PHONY: fmt fmt-check vet lint generate generate-check build test test-prototype test-api test-integration helm-check helm-test test-credentials
+.PHONY: fmt fmt-check vet lint generate generate-check build images test test-prototype test-api test-integration helm-check helm-test test-credentials
 fmt:
 	gofmt -w $(GO_FILES)
 	./hack/tools.sh goimports -w $(GO_FILES)
@@ -25,6 +25,15 @@ lint: vet
 	@output="$$(./hack/tools.sh goimports -l $(GO_FILES))" || exit $$?; test -z "$$output" || { printf '%s\n' "$$output"; exit 1; }
 build:
 	go build ./cmd/...
+# Product images: controller (multi-role Go binary) and converter (image-builder entrypoint).
+# Fixture remains a kind-only test image under test/images/fixture.
+CONTROLLER_IMAGE ?= localhost/bootc-volume-populator-controller:dev
+CONVERTER_IMAGE ?= localhost/bootc-volume-populator-converter:dev
+images: build
+	mkdir -p bin
+	CGO_ENABLED=0 go build -trimpath -o bin/bootc-volume-populator ./cmd/bootc-volume-populator
+	podman build -f Dockerfile -t "$(CONTROLLER_IMAGE)" .
+	podman build -f build/converter/Containerfile -t "$(CONVERTER_IMAGE)" .
 test: test-prototype
 	./hack/test-format-gates.sh
 	go test -race -count=1 ./...
@@ -42,19 +51,6 @@ helm-test:
 
 test-credentials:
 	./test/integration/credentials.sh
-
-# Explicit target acceptance; requires pinned values, fresh request/evidence and etl7 access.
-.PHONY: test-story14
-test-story14:
-	./test/prototype/story14/run.sh
-
-.PHONY: test-story15
-test-story15:
-	python3 test/prototype/story15/matrix.py --values "$${BOOTC_STORY15_VALUES:?}" --prefix "$${BOOTC_STORY15_PREFIX:?}" --evidence "$${BOOTC_STORY15_EVIDENCE:?}"
-
-.PHONY: test-story113
-test-story113:
-	python3 test/prototype/story113/matrix.py --values "$${BOOTC_STORY113_VALUES:?}" --prefix "$${BOOTC_STORY113_PREFIX:?}" --evidence "$${BOOTC_STORY113_EVIDENCE:?}"
 
 .PHONY: test-retries test-story16
 test-retries:

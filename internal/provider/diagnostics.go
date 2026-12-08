@@ -42,12 +42,6 @@ var diagnosticActions = map[string]string{
 
 func populationMessage(r state.Record) string {
 	prefix := "Simulated fixture population: "
-	if r.SchemaVersion == 2 {
-		prefix = "VM population: "
-	}
-	if r.SchemaVersion == 3 {
-		prefix = "Appliance population: "
-	}
 	reason := r.Reason
 	action, ok := diagnosticActions[reason]
 	if !ok {
@@ -127,7 +121,7 @@ func (p *Provider) observePodDiagnostic(ctx context.Context, cm *corev1.ConfigMa
 // observeActiveDiagnostic reads fresh identity-checked resources independently
 // of cleanup observations so diagnostic writes cannot hold writer cessation.
 func (p *Provider) observeActiveDiagnostic(ctx context.Context, cm *corev1.ConfigMap, r state.Record) error {
-	if r.SchemaVersion == 2 {
+	if r.SchemaVersion != 1 {
 		return state.ErrRecovery
 	}
 	if r.Attempt == nil || r.Attempt.Worker == nil || r.Attempt.State != "running" || r.Failure != nil || r.Result != nil || r.Stage == "verifying" {
@@ -136,24 +130,12 @@ func (p *Provider) observeActiveDiagnostic(ctx context.Context, cm *corev1.Confi
 	id := r.Attempt.Worker
 	pod, err := p.Client.CoreV1().Pods(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
 	if err != nil {
-		return vmSafe(err)
+		return observationSafe(err)
 	}
 	if identity(pod) != *id || pod.DeletionTimestamp != nil {
 		return state.ErrRecovery
 	}
-	switch r.SchemaVersion {
-	case 1:
-		if !worker.Matches(pod, worker.Pod(r, "", "")) {
-			return state.ErrRecovery
-		}
-	case 2:
-		return state.ErrRecovery
-	case 3:
-		desired, e := worker.AppliancePod(r)
-		if e != nil || !applianceMatches(pod, desired) || !appliancePlacementMatches(r, pod.Spec.NodeName) {
-			return state.ErrRecovery
-		}
-	default:
+	if r.SchemaVersion != 1 || !worker.Matches(pod, worker.Pod(r, "", "")) {
 		return state.ErrRecovery
 	}
 	if pod.Status.Phase == corev1.PodFailed || pod.Status.Phase == corev1.PodSucceeded {

@@ -106,9 +106,6 @@ func (p *Provider) relatedResources(obj client.Object) []string {
 		if r.Retry != nil {
 			keys = append(keys, resourceKey("pod", p.Store.Namespace, state.Name("reset", p.Store.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)))
 		}
-		if r.Attempt.Appliance != nil {
-			keys = append(keys, resourceKey("pod", p.Store.Namespace, state.Name("verifier", p.Store.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)))
-		}
 		// Deterministic names also cover create-response/record-write crash windows.
 		keys = append(keys, resourceKey("pod", p.Store.Namespace, state.Name("worker", p.Store.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)), resourceKey("pvc", p.Store.Namespace, state.Name("scratch", p.Store.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)))
 	}
@@ -271,12 +268,7 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 		}
 		return e
 	}
-	if r.SchemaVersion == 3 && r.Phase != "failed" && r.Result == nil {
-		if expired, e := p.expireAppliance(ctx, cm, r); expired || e != nil {
-			return e
-		}
-	}
-	if r.SchemaVersion == 2 {
+	if r.SchemaVersion != 1 {
 		return state.ErrRecovery
 	}
 	if r.Attempt != nil && r.Attempt.State == "running" && r.Result == nil && r.Failure == nil {

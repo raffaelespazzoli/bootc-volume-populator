@@ -283,3 +283,7 @@ Built after all final gates and records; not marked done and the epic remains op
 ### Walkthrough improvement — optional KubeVirt API checks
 
 User-authorized source improvement on 2026-11-14: appliance volume exclusivity uses live discovery and skips absent VMI APIs, while always checking Pods. Discovery/list failures and unsupported-only VMI versions remain fail-closed. Retained legacy VM lifecycle remains unchanged. Fourteen regression cases and late-installation coverage passed, followed by the full Go/Python/static/generation/build/Helm-render command, exit 0; commands are in the acceptance index. No controller image was republished/deployed, and original final-3 live evidence predates this change. Updated deployment validation remains outstanding; plan returned to in-review. External KVM provisioning and the unverified deferred durability question remain as previously documented. No commit or push.
+
+## Notes
+
+- Decision: 2026-12-08 — **CUT / historical for product path.** Full adopt of operator-namespace privileged `bootc-image-builder` Pod workers supersedes this appliance as the living conversion runtime. Keep built evidence and attempt/result/cessation lessons; do not extend Quay appliance packaging as product scope. Downstream Stories 1.9–1.12 and new adopt/integration tickets consume the container path instead.

@@ -23,6 +23,10 @@ Verify: Unit tests prove default filtering still drops arbitrary serial lines wh
 
 - parent — _bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/epic-prove-population-path.md
 
+## Notes
+
+- Decision: 2026-12-08 — **CUT / partial keep.** Keep installation-scoped `logLevel` and BootcImage non-exposure. Appliance serial/guest diagnostic plumbing is historical under full container-worker adopt; living debug/default filtering rebinds to operator-namespace worker Pod logs in adopt/integration follow-ups.
+
 ## Agent Record
 
 ### Identity and baseline

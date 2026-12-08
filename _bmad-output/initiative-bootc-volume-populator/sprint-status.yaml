@@ -1,6 +1,6 @@
 # Generated reporting mirror; ticket board and plans are authoritative.
 initiative: initiative-bootc-volume-populator
-generated_at: '2026-12-03T19:45:00Z'
+generated_at: '2026-12-08T14:22:23Z'
 authority: tickets.py status and story plans
 stories:
 - ref: '1.1'
@@ -65,22 +65,37 @@ stories:
   blocker: null
 - ref: '1.17'
   title: "Spike: privileged controller-ns bootc-image-builder raw PVC"
-  state: planned
+  state: review
+  plan_status: built
+  blocker: null
+- ref: '1.18'
+  title: "Adopt AD: operator-namespace privileged bootc-image-builder worker"
+  state: backlog
+  plan_status: null
+  blocker: null
+- ref: '1.19'
+  title: "Integrate privileged bib Pod as the product conversion worker"
+  state: backlog
+  plan_status: null
+  blocker: null
+- ref: '1.20'
+  title: "Chart worker SA/SCC: operator-namespace only"
+  state: backlog
   plan_status: null
   blocker: null
 - ref: '1.9'
   title: "Verify the prototype Helm lifecycle and retained identity"
-  state: planned
+  state: backlog
   plan_status: null
   blocker: null
 - ref: '1.10'
   title: "Deliver the measured prototype handoff"
-  state: planned
+  state: backlog
   plan_status: null
   blocker: null
 - ref: '1.11'
   title: "Refactor sweep"
-  state: planned
+  state: backlog
   plan_status: null
   blocker: null
 - ref: '1.12'

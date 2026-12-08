@@ -75,39 +75,38 @@ type Invocation struct {
 	StorageClass     string `json:"storageClass"`
 	InsecureRegistry bool   `json:"insecureRegistry,omitempty"`
 	TrustSHA256      string `json:"trustSHA256,omitempty"`
+	RunID            string `json:"runId,omitempty"`
+	OutputMode       string `json:"outputMode,omitempty"` // filesystem|block for converter workers
+	WorkerMode       string `json:"workerMode,omitempty"` // fixture|converter
 }
 
 type Attempt struct {
-	StopRequestedAt  string            `json:"stopRequestedAt,omitempty"`
-	WritersStoppedAt string            `json:"writersStoppedAt,omitempty"`
-	Appliance        *ApplianceRuntime `json:"appliance,omitempty"`
-	VM               *VMRuntime        `json:"vm,omitempty"`
-	Invocation       *Invocation       `json:"invocation,omitempty"`
-	TrustBundle      *Identity         `json:"trustBundle,omitempty"`
-	Sequence         int               `json:"sequence"`
-	Ordinal          int               `json:"ordinal"`
-	State            string            `json:"state"`
-	StartedAt        string            `json:"startedAt"`
-	Worker           *Identity         `json:"worker,omitempty"`
-	Scratch          *Identity         `json:"scratch,omitempty"`
-	CredentialCopy   *Identity         `json:"credentialCopy,omitempty"`
+	StopRequestedAt  string      `json:"stopRequestedAt,omitempty"`
+	WritersStoppedAt string      `json:"writersStoppedAt,omitempty"`
+	Invocation       *Invocation `json:"invocation,omitempty"`
+	TrustBundle      *Identity   `json:"trustBundle,omitempty"`
+	Sequence         int         `json:"sequence"`
+	Ordinal          int         `json:"ordinal"`
+	State            string      `json:"state"`
+	StartedAt        string      `json:"startedAt"`
+	Worker           *Identity   `json:"worker,omitempty"`
+	Scratch          *Identity   `json:"scratch,omitempty"`
+	CredentialCopy   *Identity   `json:"credentialCopy,omitempty"`
 }
 
 // Result is persisted before handoff or successful-worker deletion.
 type Result struct {
-	Appliance       *ApplianceVerification `json:"appliance,omitempty"`
-	VM              *VMVerification        `json:"vm,omitempty"`
-	AttemptSequence int                    `json:"attemptSequence"`
-	WorkerUID       string                 `json:"workerUid"`
-	SourceUID       string                 `json:"sourceUid"`
-	ResolvedDigest  string                 `json:"resolvedDigest"`
-	PrimeUID        string                 `json:"primeUid"`
-	PV              PVIdentity             `json:"pv"`
-	Verified        bool                   `json:"verified"`
-	Outcome         string                 `json:"outcome"`
-	Stage           string                 `json:"stage"`
-	Category        string                 `json:"category"`
-	ObservedAt      string                 `json:"observedAt"`
+	AttemptSequence int        `json:"attemptSequence"`
+	WorkerUID       string     `json:"workerUid"`
+	SourceUID       string     `json:"sourceUid"`
+	ResolvedDigest  string     `json:"resolvedDigest"`
+	PrimeUID        string     `json:"primeUid"`
+	PV              PVIdentity `json:"pv"`
+	Verified        bool       `json:"verified"`
+	Outcome         string     `json:"outcome"`
+	Stage           string     `json:"stage"`
+	Category        string     `json:"category"`
+	ObservedAt      string     `json:"observedAt"`
 }
 
 // Failure preserves the primary error independently of cleanup.
@@ -196,13 +195,8 @@ func (r Record) Validate() error {
 	if err := r.validateRetry(); err != nil {
 		return err
 	}
-	if err := r.validateAppliance(); err != nil {
-		return err
-	}
-	if err := r.validateVM(); err != nil {
-		return err
-	}
-	if (r.SchemaVersion != 1 && r.SchemaVersion != 2 && r.SchemaVersion != 3) || !regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(r.InstallationID) || !validID(r.Request) || !validID(r.Prime.Identity) || r.Revision < 0 || r.Cycle.AttemptsStarted < 0 {
+	// Schema 2 (KubeVirt VM) and 3 (appliance) are retired; fail closed.
+	if r.SchemaVersion != 1 || !regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(r.InstallationID) || !validID(r.Request) || !validID(r.Prime.Identity) || r.Revision < 0 || r.Cycle.AttemptsStarted < 0 {
 		return ErrRecovery
 	}
 	if !oneOf(r.Phase, "pending", "in-progress", "failed", "succeeded") || !oneOf(r.Stage, "preflight", "provisioning", "scheduling", "pulling", "converting", "verifying", "binding", "cleanup", "complete") || !oneOf(r.Reason, "Pending", "Provisioning", "Scheduling", "Pulling", "Converting", "Verifying", "Binding", "Succeeded", "InvalidSource", "CredentialUnavailable", "CredentialRejected", "UnsupportedConfiguration", "InsufficientCapacity", "RegistryUnavailable", "StorageUnavailable", "WorkerInterrupted", "ConversionFailed", "OutputVerificationFailed", "RetryExhausted", "RetryScheduled", "ResultInvalid", "StateRecoveryRequired", "CleanupPending", "CleanupRequired") {
@@ -226,6 +220,15 @@ func (r Record) Validate() error {
 			return ErrRecovery
 		}
 		if a.Invocation != nil && (!regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`).MatchString(a.Invocation.Image) || a.Invocation.ServiceAccount == "" || a.Invocation.StorageClass == "") {
+			return ErrRecovery
+		}
+		if a.Invocation != nil && a.Invocation.RunID != "" && !regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(a.Invocation.RunID) {
+			return ErrRecovery
+		}
+		if a.Invocation != nil && a.Invocation.OutputMode != "" && a.Invocation.OutputMode != "filesystem" && a.Invocation.OutputMode != "block" {
+			return ErrRecovery
+		}
+		if a.Invocation != nil && a.Invocation.WorkerMode != "" && a.Invocation.WorkerMode != "fixture" && a.Invocation.WorkerMode != "converter" {
 			return ErrRecovery
 		}
 		if a.Sequence < 1 || a.Ordinal < 1 || r.NextAttemptSequence != a.Sequence+1 || r.Cycle.AttemptsStarted != a.Ordinal || !oneOf(a.State, "reserved", "running", "verified", "failed") || !validTime(a.StartedAt) {
@@ -345,10 +348,35 @@ func Decode(data []byte) (Record, error) {
 	if json.Unmarshal(data, &r) != nil {
 		return r, ErrRecovery
 	}
-	if r.SchemaVersion == 2 && !requiredVMFields(fields) {
+	// Retired appliance/VM attempt or result slots fail closed.
+	if attempt, ok := fields["attempt"]; ok {
+		var attemptFields map[string]json.RawMessage
+		if json.Unmarshal(attempt, &attemptFields) != nil {
+			return r, ErrRecovery
+		}
+		if _, has := attemptFields["appliance"]; has {
+			return r, ErrRecovery
+		}
+		if _, has := attemptFields["vm"]; has {
+			return r, ErrRecovery
+		}
+	}
+	if result, ok := fields["result"]; ok {
+		var resultFields map[string]json.RawMessage
+		if json.Unmarshal(result, &resultFields) != nil {
+			return r, ErrRecovery
+		}
+		if _, has := resultFields["appliance"]; has {
+			return r, ErrRecovery
+		}
+		if _, has := resultFields["vm"]; has {
+			return r, ErrRecovery
+		}
+	}
+	if r.SchemaVersion == 2 || r.SchemaVersion == 3 {
 		return r, ErrRecovery
 	}
-	if r.SchemaVersion == 3 || r.Retry != nil {
+	if r.Retry != nil {
 		normalized, _ := json.Marshal(r)
 		var originalShape, normalizedShape any
 		if json.Unmarshal(data, &originalShape) != nil || json.Unmarshal(normalized, &normalizedShape) != nil || !sameJSONShape(originalShape, normalizedShape) {

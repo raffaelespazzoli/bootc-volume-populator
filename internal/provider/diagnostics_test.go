@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -103,7 +102,7 @@ func TestDiagnosticUpdateFailureEmitsNoEvent(t *testing.T) {
 
 func TestDiagnosticMessagesAreClosed(t *testing.T) {
 	for reason := range diagnosticActions {
-		for _, version := range []int{1, 2, 3} {
+		for _, version := range []int{1} {
 			r := state.Record{SchemaVersion: version, Reason: reason, Failure: &state.Failure{Reason: "SECRET"}}
 			message := populationMessage(r)
 			if strings.Contains(message, "SECRET") || len(message) > 1000 {
@@ -134,48 +133,6 @@ func TestFixtureHostileOptionalFailurePreservesStage(t *testing.T) {
 	for _, event := range events.Items {
 		if strings.Contains(event.Message, "SECRET") {
 			t.Fatal("optional text leaked")
-		}
-	}
-}
-
-func TestGuestFailureDiagnosticStages(t *testing.T) {
-	for _, runtimeName := range []string{"appliance"} {
-		for _, stage := range []string{"pulling", "converting", "verifying"} {
-			t.Run(runtimeName+"/"+stage, func(t *testing.T) {
-				ctx := context.Background()
-				p, params, _, verifier := applianceFixture(t)
-				var result map[string]any
-				if err := json.Unmarshal([]byte(verifier.Status.ContainerStatuses[0].State.Terminated.Message), &result); err != nil {
-					t.Fatal(err)
-				}
-				result["outcome"] = "failed"
-				result["stage"] = stage
-				result["category"] = "ConversionFailed"
-				result["converterExitCode"] = 1
-				result["bytes"] = 0
-				result["sha256"] = ""
-				wire, err := json.Marshal(result)
-				if err != nil {
-					t.Fatal(err)
-				}
-				verifier.Status.ContainerStatuses[0].State.Terminated.Message = string(wire)
-				verifier.Status.ContainerStatuses[0].State.Terminated.ExitCode = 1
-				verifier.Status.Phase = corev1.PodFailed
-				if _, err = p.Client.CoreV1().Pods(verifier.Namespace).UpdateStatus(ctx, verifier, metav1.UpdateOptions{}); err != nil {
-					t.Fatal(err)
-				}
-				done, _ := p.Complete(ctx, params)
-				if done {
-					t.Fatal("failure authorized completion")
-				}
-				_, r, err := p.Store.Load(ctx, identity(params.Pvc))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if r.Failure == nil || r.Stage != stage || r.Failure.Stage != stage || r.Failure.Category != "ConversionFailed" {
-					t.Fatalf("lost validated failure: stage=%s failure=%+v", r.Stage, r.Failure)
-				}
-			})
 		}
 	}
 }
@@ -214,7 +171,7 @@ func TestActiveDiagnosticNoopRepairsProjection(t *testing.T) {
 }
 
 func TestObservedWaitsPreserveAttemptAndBudget(t *testing.T) {
-	for _, runtimeName := range []string{"fixture", "appliance"} {
+	for _, runtimeName := range []string{"fixture"} {
 		for _, driver := range []string{"complete", "observer"} {
 			for _, tc := range []struct {
 				name, stage, reason string
@@ -226,9 +183,6 @@ func TestObservedWaitsPreserveAttemptAndBudget(t *testing.T) {
 				t.Run(runtimeName+"/"+driver+"/"+tc.name, func(t *testing.T) {
 					ctx := context.Background()
 					p, params, pod := fixtureProvider(t)
-					if runtimeName == "appliance" {
-						p, params, pod, _ = applianceFixture(t)
-					}
 					cm, before, err := p.Store.Load(ctx, identity(params.Pvc))
 					if err != nil {
 						t.Fatal(err)

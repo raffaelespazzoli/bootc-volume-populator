@@ -1,0 +1,5 @@
+# Product converter image: privileged worker runs image-builder → raw on the PVC.
+# Base pin: Story 1.17 manual etl7 path (image-builder-cli).
+FROM ghcr.io/osbuild/image-builder-cli@sha256:bbdd6df2ae3cf0146985d3d68f8236bf34c946ba838c3b5b4000d85d3d592e02
+COPY --chmod=0555 build/converter/entrypoint.sh /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]

@@ -1,9 +1,10 @@
-// Package provider connects fixture and appliance workers to the unmodified volume-populator library.
+// Package provider connects fixture workers to the unmodified volume-populator library.
 package provider
 
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strconv"
 	"time"
 
@@ -21,7 +22,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/util/uuid"
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 )
@@ -36,10 +36,11 @@ type Provider struct {
 	TrustPEM                                        []byte
 	TrustPath                                       string
 	Dynamic                                         dynamic.Interface
-	ApplianceConfig                                 *state.ApplianceInvocation
 	Client                                          kubernetes.Interface
 	Store                                           state.Store
 	WorkerImage, WorkerServiceAccount, StorageClass string
+	WorkerMode                                      string // fixture|converter
+	WorkerResources                                 corev1.ResourceRequirements
 	Resolver                                        source.Resolver
 	GuestResolver                                   *source.Resolver
 	SourcePullSecretName                            string
@@ -47,18 +48,16 @@ type Provider struct {
 	locks                                           requestLocks
 }
 
-var errVMObservation = errors.New("VMObservationUnavailable")
-
-// vmSafe keeps transient API failures distinct from validated contradictions,
+// observationSafe keeps transient API failures distinct from validated contradictions,
 // while preventing raw API diagnostics from reaching tenant events.
-func vmSafe(err error) error {
+func observationSafe(err error) error {
 	if err == nil {
 		return nil
 	}
 	if errors.Is(err, state.ErrRecovery) || apierrors.IsNotFound(err) {
 		return state.ErrRecovery
 	}
-	return errVMObservation
+	return errors.New("ObservationUnavailable")
 }
 
 func identity(o metav1.Object) state.Identity {
@@ -145,7 +144,7 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 			return safe(err)
 		}
 	}
-	if r.Attempt.Invocation == nil && r.Attempt.VM == nil && r.Attempt.Appliance == nil {
+	if r.Attempt.Invocation == nil {
 		return state.ErrRecovery
 	}
 	var selected *corev1.Secret
@@ -270,13 +269,10 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 	if identity(liveScratch) != *r.Attempt.Scratch || liveScratch.DeletionTimestamp != nil || !p.scratchMatches(liveScratch, p.scratch(r)) {
 		return state.ErrRecovery
 	}
-	if r.SchemaVersion == 3 {
-		return p.ensureAppliance(ctx, cm, r)
-	}
-	if r.SchemaVersion == 2 {
+	if r.SchemaVersion != 1 {
 		return state.ErrRecovery
 	}
-	desired := worker.Pod(r, p.WorkerImage, p.WorkerServiceAccount)
+	desired := p.desiredWorker(r)
 	pod, e := p.Client.CoreV1().Pods(p.Store.Namespace).Get(ctx, desired.Name, metav1.GetOptions{})
 	if apierrors.IsNotFound(e) {
 		// Once a UID is bound, a disappeared writer is never recreated from the same reservation.
@@ -290,7 +286,7 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 	if e != nil {
 		return safe(e)
 	}
-	if !worker.Matches(pod, desired) || r.Attempt.Worker != nil && r.Attempt.Worker.UID != string(pod.UID) {
+	if !p.workerMatches(pod, desired) || r.Attempt.Worker != nil && r.Attempt.Worker.UID != string(pod.UID) {
 		return state.ErrRecovery
 	}
 	if r.Attempt.Worker == nil {
@@ -313,34 +309,31 @@ func (p *Provider) storageAllowed(claim, prime *corev1.PersistentVolumeClaim, pa
 			return admission.Valid() && admission.Profile != nil && admission.Profile.ClaimsMatch(claim, prime, params.StorageClass)
 		}
 	}
-	class, useVM := p.StorageClass, false
+	class := p.StorageClass
 	if len(records) > 0 {
 		r := records[0]
-		useVM = r.SchemaVersion == 2
-		if r.Attempt != nil {
-			if r.Attempt.VM != nil {
-				class = r.Attempt.VM.Invocation.StorageClass
-			} else if r.Attempt.Invocation != nil {
-				class = r.Attempt.Invocation.StorageClass
-			}
+		if r.Attempt != nil && r.Attempt.Invocation != nil {
+			class = r.Attempt.Invocation.StorageClass
 		}
 	}
 
 	if params.StorageClass == nil || params.StorageClass.Name != class || claim.Spec.StorageClassName == nil || *claim.Spec.StorageClassName != class || prime.Spec.StorageClassName == nil || *prime.Spec.StorageClassName != class {
 		return false
 	}
-	if useVM {
-		size := claim.Spec.Resources.Requests[corev1.ResourceStorage]
-		primeSize := prime.Spec.Resources.Requests[corev1.ResourceStorage]
-		return claim.Spec.VolumeMode != nil && *claim.Spec.VolumeMode == corev1.PersistentVolumeBlock && prime.Spec.VolumeMode != nil && *prime.Spec.VolumeMode == corev1.PersistentVolumeBlock && storage.SharedOutputAccess(claim, prime) && size.Cmp(resource.MustParse("20Gi")) == 0 && primeSize.Cmp(resource.MustParse("20Gi")) == 0 && params.StorageClass.VolumeBindingMode != nil && string(*params.StorageClass.VolumeBindingMode) == "Immediate"
-	}
-	if claim.Spec.VolumeMode != nil && *claim.Spec.VolumeMode != corev1.PersistentVolumeFilesystem {
+	if p.mode() == worker.ModeConverter {
+		if claim.Spec.VolumeMode != nil && *claim.Spec.VolumeMode != corev1.PersistentVolumeFilesystem && *claim.Spec.VolumeMode != corev1.PersistentVolumeBlock {
+			return false
+		}
+	} else if claim.Spec.VolumeMode != nil && *claim.Spec.VolumeMode != corev1.PersistentVolumeFilesystem {
 		return false
 	}
 	if !storage.SharedOutputAccess(claim, prime) {
 		return false
 	}
 	size := claim.Spec.Resources.Requests[corev1.ResourceStorage]
+	if p.mode() == worker.ModeConverter {
+		return size.Cmp(resource.MustParse("1Gi")) >= 0
+	}
 	return size.Cmp(resource.MustParse("1Gi")) == 0
 }
 func (p *Provider) scratchMatches(actual, desired *corev1.PersistentVolumeClaim) bool {
@@ -392,13 +385,7 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 	if r.Retry != nil && r.Result == nil && (r.Attempt == nil || r.Attempt.State == "failed" || r.Attempt.State == "reserved") {
 		return false, p.populateLocked(ctx, params)
 	}
-	if r.SchemaVersion == 3 {
-		if r.Phase == "failed" {
-			return false, errors.New(r.Reason)
-		}
-		return p.completeAppliance(ctx, cm, r)
-	}
-	if r.SchemaVersion == 2 {
+	if r.SchemaVersion != 1 {
 		return false, state.ErrRecovery
 	}
 	if r.Phase == "failed" {
@@ -414,15 +401,16 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 	if err != nil {
 		return false, safe(err)
 	}
-	if identity(pod) != *r.Attempt.Worker || !worker.Matches(pod, worker.Pod(r, p.WorkerImage, p.WorkerServiceAccount)) {
+	if identity(pod) != *r.Attempt.Worker || !p.workerMatches(pod, p.desiredWorker(r)) {
 		return false, state.ErrRecovery
 	}
 	if pod.DeletionTimestamp != nil {
 		return false, state.ErrRecovery
 	}
 	var termination *corev1.ContainerStateTerminated
+	wantContainer := worker.WorkerContainerName(p.mode())
 	for _, status := range pod.Status.ContainerStatuses {
-		if status.Name == worker.ContainerName {
+		if status.Name == wantContainer {
 			termination = status.State.Terminated
 		}
 	}
@@ -597,10 +585,7 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 			return err
 		}
 	}
-	if r.SchemaVersion == 3 {
-		return p.cleanupAppliance(ctx, cm, r)
-	}
-	if r.SchemaVersion == 2 {
+	if r.SchemaVersion != 1 {
 		return state.ErrRecovery
 	}
 	if r.Attempt == nil || (r.Cleanup.Worker == "complete" && r.Cleanup.Scratch == "complete" && (r.Cleanup.Credentials == "complete" || r.Cleanup.Credentials == "not-created")) {
@@ -613,10 +598,11 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 	}
 	if r.Attempt.Worker != nil && r.Attempt.WritersStoppedAt == "" {
 		pod, e := p.Client.CoreV1().Pods(r.Attempt.Worker.Namespace).Get(ctx, r.Attempt.Worker.Name, metav1.GetOptions{})
-		if e != nil || identity(pod) != *r.Attempt.Worker || !worker.Matches(pod, worker.Pod(r, "", "")) {
+		if e != nil || identity(pod) != *r.Attempt.Worker || !p.workerMatches(pod, p.desiredWorker(r)) {
 			return state.ErrRecovery
 		}
-		if (pod.Status.Phase != corev1.PodSucceeded && pod.Status.Phase != corev1.PodFailed) || len(pod.Status.ContainerStatuses) != 1 || pod.Status.ContainerStatuses[0].Name != worker.ContainerName || pod.Status.ContainerStatuses[0].State.Terminated == nil {
+		wantContainer := worker.WorkerContainerName(p.mode())
+		if (pod.Status.Phase != corev1.PodSucceeded && pod.Status.Phase != corev1.PodFailed) || len(pod.Status.ContainerStatuses) != 1 || pod.Status.ContainerStatuses[0].Name != wantContainer || pod.Status.ContainerStatuses[0].State.Terminated == nil {
 			if r.Attempt.Invocation == nil || r.Attempt.Invocation.StopVersion != 1 || !hasWriterFinalizer(pod) {
 				return state.ErrRecovery
 			}
@@ -659,7 +645,7 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 		} else if err != nil {
 			return safe(err)
 		} else {
-			if identity(pod) != *id || !worker.Matches(pod, worker.Pod(r, p.WorkerImage, p.WorkerServiceAccount)) {
+			if identity(pod) != *id || !p.workerMatches(pod, p.desiredWorker(r)) {
 				return state.ErrRecovery
 			}
 			if hasWriterFinalizer(pod) {
@@ -758,33 +744,48 @@ func (p *Provider) now() time.Time {
 	}
 	return time.Now()
 }
-func (p *Provider) selectInvocation(r *state.Record, claim, prime *corev1.PersistentVolumeClaim, params machinery.PopulatorParams) error {
-	if p.ApplianceConfig != nil {
-		if p.Candidate == nil {
-			return state.ErrRecovery
-		}
-		r.SchemaVersion = 3
-		r.Attempt.Appliance = &state.ApplianceRuntime{InvocationID: string(uuid.NewUUID()), Invocation: *p.ApplianceConfig}
-		i := &r.Attempt.Appliance.Invocation
-		i.Storage = storage.SelectAppliance(*p.Candidate, i.BuilderImage, i.BuilderArchiveSHA256, i.Image, claim, prime, params.StorageClass)
-		bundle, err := p.currentTrust()
-		if err != nil {
-			return err
-		}
-		if len(bundle) > 0 {
-			i.TrustSHA256 = source.TrustFingerprint(bundle)
-		}
-	} else {
-		r.SchemaVersion = 1
-		r.Attempt.Invocation = &state.Invocation{StopVersion: 1, Image: p.WorkerImage, ServiceAccount: p.WorkerServiceAccount, StorageClass: p.StorageClass, InsecureRegistry: p.Resolver.Insecure}
-		bundle, err := p.currentTrust()
-		if err != nil {
-			return err
-		}
-		if len(bundle) > 0 {
-			r.Attempt.Invocation.TrustSHA256 = source.TrustFingerprint(bundle)
-		}
-	}
+var requestUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
+func (p *Provider) selectInvocation(r *state.Record, claim, prime *corev1.PersistentVolumeClaim, params machinery.PopulatorParams) error {
+	_ = prime
+	_ = params
+	r.SchemaVersion = 1
+	inv := &state.Invocation{
+		StopVersion:      1,
+		Image:            p.WorkerImage,
+		ServiceAccount:   p.WorkerServiceAccount,
+		StorageClass:     p.StorageClass,
+		InsecureRegistry: p.Resolver.Insecure,
+		WorkerMode:       p.mode(),
+		OutputMode:       worker.OutputModeForClaim(claim),
+	}
+	// Converter entrypoint requires a UUID run id; cluster PVC UIDs are UUIDs.
+	// Unit fixtures often use short names — omit rather than poison Valid().
+	if p.mode() == worker.ModeConverter && requestUUID.MatchString(r.Request.UID) {
+		inv.RunID = r.Request.UID
+	}
+	r.Attempt.Invocation = inv
+	bundle, err := p.currentTrust()
+	if err != nil {
+		return err
+	}
+	if len(bundle) > 0 {
+		r.Attempt.Invocation.TrustSHA256 = source.TrustFingerprint(bundle)
+	}
 	return nil
+}
+
+func (p *Provider) mode() string {
+	if p.WorkerMode == worker.ModeConverter {
+		return worker.ModeConverter
+	}
+	return "fixture"
+}
+
+func (p *Provider) desiredWorker(r state.Record) *corev1.Pod {
+	return worker.DesiredPod(r, p.mode(), p.WorkerImage, p.WorkerServiceAccount, p.WorkerResources)
+}
+
+func (p *Provider) workerMatches(actual, expected *corev1.Pod) bool {
+	return worker.MatchesMode(p.mode(), actual, expected)
 }

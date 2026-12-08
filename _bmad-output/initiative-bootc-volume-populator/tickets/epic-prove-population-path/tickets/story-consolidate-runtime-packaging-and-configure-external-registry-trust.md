@@ -97,3 +97,8 @@ Kind remains simulated; target conversion/handoff/boot and Quay appliance public
 ### Completion notes
 
 Plan status `built`. Uncommitted; awaiting user review and commit. Sprint mirror updated for story 1.14 `built`.
+
+## Notes
+
+- Decision: 2026-12-08 — **CUT / partial keep.** Keep shared controller/reset/verifier image and installation-wide registry trust. Fedora guest OS + Quay appliance publication pipeline is historical under full container-worker adopt; Stories 1.9+ must not require appliance publish as a living product gate.
+

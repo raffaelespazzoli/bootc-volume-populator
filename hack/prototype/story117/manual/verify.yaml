@@ -1,0 +1,39 @@
+# Optional Block remount check after builder Completes and is deleted.
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: story117-manual-try-verify
+  namespace: bootc-volume-upload
+  labels:
+    bootc-volume-populator.redhat-cop.com/story117-run: manual-try
+  annotations:
+    openshift.io/required-scc: story117-manual-try
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  serviceAccountName: story117-manual-try
+  containers:
+    - name: verify
+      image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          set -eu
+          test -b /var/block/output
+          bytes=$(blockdev --getsize64 /var/block/output)
+          echo block_bytes=$bytes
+          test "$bytes" -ge 10737418240
+          sig=$(dd if=/var/block/output bs=1 skip=512 count=8 status=none)
+          test "$sig" = "EFI PART"
+          echo ok gpt_and_size
+      securityContext:
+        privileged: true
+        allowPrivilegeEscalation: true
+      volumeDevices:
+        - name: output
+          devicePath: /var/block/output
+  volumes:
+    - name: output
+      persistentVolumeClaim:
+        claimName: story117-manual-try-output

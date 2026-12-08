@@ -1,0 +1,76 @@
+{
+  "story": "1.17",
+  "date": "2026-12-03",
+  "context": "etl7",
+  "openshift": "4.22.8",
+  "successfulRunId": "f10776de-eef8-44bf-8a0f-0f25e33a5a37",
+  "worker": "story117-f10776de",
+  "profile": "privileged-hostpath",
+  "builder": "quay.io/centos-bootc/bootc-image-builder@sha256:a829b782ecee4764edcac472d5672a76f20002143618fcfbd17dc1cc7319e642",
+  "source": "quay.io/fedora/fedora-bootc@sha256:3b80fff7ae609cc4c0ea6a1c728e32003a72719d1e0441637894a46ce840b0fe",
+  "sourceNote": "amd64 manifest digest required (not multi-arch index)",
+  "rootfs": "ext4",
+  "output": {
+    "volumeMode": "Filesystem",
+    "storageClass": "ontap-san",
+    "path": "image/disk.raw",
+    "bytes": 10737418240
+  },
+  "controller": {
+    "name": "bootc-volume-populator-bootc",
+    "privileged": null,
+    "hostPaths": []
+  },
+  "admittedSCC": "story117-f10776de",
+  "privilegeSurface": {
+    "privileged": true,
+    "hostPaths": [
+      "/dev",
+      "/sys",
+      "/lib/modules"
+    ],
+    "emptyDirs": [
+      "/var/lib/containers",
+      "/store",
+      "/rpmmd"
+    ],
+    "pvcMounts": [
+      "/scratch",
+      "/output"
+    ],
+    "automountServiceAccountToken": false,
+    "sccAllowPrivileged": true,
+    "sccAllowHostDir": true
+  },
+  "failuresBeforeSuccess": [
+    {
+      "run": "b8c78f26",
+      "error": "chcon root_t on /store unsupported on ontap-san PVC; fixed by emptyDir /store"
+    },
+    {
+      "run": "8cea5177",
+      "error": "multi-arch index digest not in local store; fixed by amd64 manifest digest pin"
+    },
+    {
+      "run": "f10776de-verify-v1",
+      "error": "restricted remount Permission denied (SELinux); fixed by same SA/SCC read-only remount"
+    }
+  ],
+  "remountVerified": true,
+  "remountVerifyLog": "ok bytes=10737418240",
+  "tenantProbe": {
+    "result": "create-succeeded-privileged-admitted-via-linux-bridge-scc",
+    "scc": "linux-bridge",
+    "phase": "Pending",
+    "note": "etl7 admitted privileged=true in tenant ns; residual isolation risk"
+  },
+  "kind": "not-run-as-adoption-evidence",
+  "narrowing": {
+    "privileged-only": {
+      "runId": "abce4fac-9aba-42b8-90aa-ed75071cb25d",
+      "hostPaths": [],
+      "success": true,
+      "remountVerified": true
+    }
+  }
+}

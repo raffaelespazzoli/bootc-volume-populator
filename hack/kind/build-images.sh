@@ -7,7 +7,7 @@ test -s "$state_dir/kubeconfig"
 mkdir -p "$state_dir/bin"
 CGO_ENABLED=0 go build -trimpath -o "$state_dir/bin/bootc-volume-populator" ./cmd/bootc-volume-populator
 CGO_ENABLED=0 go build -trimpath -o "$state_dir/bin/fixture-worker" ./cmd/fixture-worker
-# A temporary build context contains only static binaries and the reviewed Dockerfiles.
+# Kind keeps the simulated fixture worker; product images are controller + converter.
 cp Dockerfile "$state_dir/Dockerfile"
 cp test/images/fixture/Containerfile "$state_dir/Dockerfile.fixture"
 podman build -f "$state_dir/Dockerfile" -t localhost:5001/controller:v1 "$state_dir"
@@ -20,7 +20,17 @@ import json,sys
 p=sys.argv[1]
 def read(name):return open(p+'/'+name).read().strip()
 digest='localhost:5001/controller@'+read('controller-digest')
-values={'resetImage':digest,'installationId':read('installation-id'),'credentialRevisionKeySecretName':'bootc-revision-key','retryLimit':0,'controller':{'image':digest},'worker':{'image':'localhost:5001/fixture@'+read('worker-digest')},'fixture':{'image':read('registry-ip')+':5000/fixture:v1','insecureRegistry':True},'storageClassName':'bootc-fixture-csi'}
+values={
+  'resetImage':digest,
+  'installationId':read('installation-id'),
+  'credentialRevisionKeySecretName':'bootc-revision-key',
+  'retryLimit':0,
+  'controller':{'image':digest},
+  'worker':{'image':'localhost:5001/fixture@'+read('worker-digest'),'mode':'fixture'},
+  'fixture':{'image':read('registry-ip')+':5000/fixture:v1','insecureRegistry':True},
+  'storageClassName':'bootc-fixture-csi',
+  'trustBundleSecretName':'',
+}
 open(p+'/values.json','w').write(json.dumps(values,indent=2)+'\n')
 PY
 printf 'Digest-pinned fixture values written to %s/values.json\n' "$state_dir"

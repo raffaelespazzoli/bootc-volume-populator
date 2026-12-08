@@ -35,9 +35,6 @@ func trustSHA(r state.Record) string {
 	if r.Attempt == nil {
 		return ""
 	}
-	if r.Attempt.Appliance != nil {
-		return r.Attempt.Appliance.Invocation.TrustSHA256
-	}
 	if r.Attempt.Invocation != nil {
 		return r.Attempt.Invocation.TrustSHA256
 	}

@@ -113,30 +113,15 @@ func (s Store) ProviderResourcesAbsent(ctx context.Context, r Record) error {
 		return nil
 	}
 	a := r.Attempt
-	if a.Worker != nil && a.WritersStoppedAt == "" && (a.VM == nil || a.VM.WritersStoppedAt == "") && (a.Appliance == nil || a.Appliance.WritersStoppedAt == "") {
+	if a.Worker != nil && a.WritersStoppedAt == "" {
 		return ErrRecovery
 	}
-	refs := map[string][]*Identity{"pods": {}, "secrets": {a.CredentialCopy}, "persistentvolumeclaims": {a.Scratch}, "configmaps": {}}
-	if a.VM == nil {
-		refs["pods"] = append(refs["pods"], a.Worker)
-	} else {
-		refs["pods"] = append(refs["pods"], a.VM.Verifier)
-		for i := range a.VM.Launchers {
-			refs["pods"] = append(refs["pods"], &a.VM.Launchers[i])
-		}
-		refs["secrets"] = append(refs["secrets"], a.VM.PayloadSecret)
-	}
-	if a.Appliance != nil {
-		refs["pods"] = append(refs["pods"], a.Appliance.Verifier)
-		refs["configmaps"] = append(refs["configmaps"], a.Appliance.ConfigMap)
-	}
+	refs := map[string][]*Identity{"pods": {a.Worker}, "secrets": {a.CredentialCopy}, "persistentvolumeclaims": {a.Scratch}, "configmaps": {}}
 	if r.Retry != nil && r.Retry.Reset != nil {
 		refs["pods"] = append(refs["pods"], r.Retry.Reset.Pod)
 	}
-	roles := map[string][]string{"pods": {"reset", "verifier"}, "secrets": {"credentials", "payload"}, "persistentvolumeclaims": {"scratch"}, "configmaps": {"configuration"}}
-	if a.VM == nil {
-		roles["pods"] = append(roles["pods"], "worker")
-	}
+	// Include retired deterministic names so leftover verifier/payload/config objects still block retirement.
+	roles := map[string][]string{"pods": {"reset", "worker", "verifier"}, "secrets": {"credentials", "payload"}, "persistentvolumeclaims": {"scratch"}, "configmaps": {"configuration"}}
 	for kind, names := range roles {
 		for _, role := range names {
 			refs[kind] = append(refs[kind], &Identity{Namespace: s.Namespace, Name: Name(role, r.InstallationID, r.Request.Namespace, r.Request.UID, a.Sequence)})

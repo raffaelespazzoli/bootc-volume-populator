@@ -11,6 +11,11 @@ metadata:
   name: {{ include "bootc.name" . }}-worker
   labels:
     {{- include "bootc.labels" . | nindent 4 }}
+  {{- if eq .Values.worker.mode "converter" }}
+  annotations:
+    # Pod also sets this; SCC RoleBinding remains Story 1.20 / cluster admin.
+    openshift.io/required-scc: privileged
+  {{- end }}
 automountServiceAccountToken: false
 {{- with .Values.imagePullSecrets }}
 imagePullSecrets: {{ toYaml . | nindent 2 }}
@@ -31,10 +36,6 @@ spec:
       app.kubernetes.io/instance: {{ .Release.Name }}
   template:
     metadata:
-      {{- if ne .Values.worker.mode "fixture" }}
-      annotations:
-        openshift.io/required-scc: restricted-v2
-      {{- end }}
       labels:
         app.kubernetes.io/name: bootc-volume-populator
         app.kubernetes.io/instance: {{ .Release.Name }}
@@ -44,11 +45,9 @@ spec:
       imagePullSecrets: {{ toYaml . | nindent 8 }}
       {{- end }}
       securityContext:
+        # Do not pin runAsUser/runAsGroup: OpenShift restricted-v2 assigns the
+        # namespace SCC uid-range. Hardcoding 65532 fails admission on OCP.
         runAsNonRoot: true
-        {{- if eq .Values.worker.mode "fixture" }}
-        runAsUser: 65532
-        runAsGroup: 65532
-        {{- end }}
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: controller
@@ -57,32 +56,23 @@ spec:
             - --namespace={{ .Release.Namespace }}
             - --installation-id={{ .Values.installationId }}
             - --worker-mode={{ .Values.worker.mode }}
-            {{- if ne .Values.worker.mode "fixture" }}
-            - --appliance-profile={{ .Values.worker.securityProfile }}
-            - {{ printf "--appliance-resources-json=%s" (toJson .Values.worker.resources) | quote }}
-            - --appliance-runtime-sha256={{ .Values.worker.runtimeSHA256 }}
-            - --vm-appliance-image={{ .Values.worker.applianceImage }}
-            - --builder-archive-sha256={{ .Values.worker.builderArchiveSHA256 }}
-            - --verifier-image={{ .Values.worker.verifierImage }}
-            - --candidate-enabled={{ .Values.worker.candidate.enabled }}
-            - --candidate-block-class={{ .Values.worker.candidate.blockClassName }}
-            - --candidate-filesystem-class={{ .Values.worker.candidate.filesystemClassName }}
-            - --candidate-block-wffc-class={{ .Values.worker.candidate.blockWffcClassName }}
-            - --candidate-filesystem-wffc-class={{ .Values.worker.candidate.filesystemWffcClassName }}
-            - --candidate-scratch-class={{ .Values.worker.candidate.scratchClassName }}
-            - --candidate-allowed-provisioners={{ join "," .Values.worker.candidate.allowedProvisioners }}
-            - --candidate-scratch-bytes={{ int64 .Values.worker.candidate.scratchBytes }}
-            {{- end }}
             - --worker-image={{ .Values.worker.image }}
             - --worker-service-account={{ include "bootc.name" . }}-worker
+            {{- if and (eq .Values.worker.mode "converter") .Values.worker.resources }}
+            - {{ printf "--worker-resources-json=%s" (.Values.worker.resources | toJson) | quote }}
+            {{- end }}
+            {{- if eq .Values.worker.mode "fixture" }}
             - --fixture-image={{ .Values.fixture.image }}
+            - --insecure-fixture-registry={{ .Values.fixture.insecureRegistry }}
+            {{- end }}
             - --storage-class={{ .Values.storageClassName }}
             - --reset-image={{ .Values.resetImage }}
             - --retry-limit={{ .Values.retryLimit }}
             - --log-level={{ .Values.logLevel }}
             - --credential-revision-key-secret-name={{ .Values.credentialRevisionKeySecretName }}
+            {{- if .Values.sourcePullSecretName }}
             - --source-pull-secret-name={{ .Values.sourcePullSecretName }}
-            - --insecure-fixture-registry={{ .Values.fixture.insecureRegistry }}
+            {{- end }}
             {{- if .Values.trustBundleSecretName }}
             - --trust-bundle=/var/run/bootc-trust/ca-bundle.crt
             {{- end }}

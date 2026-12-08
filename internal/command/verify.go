@@ -19,17 +19,14 @@ func RunVerify(args []string) int {
 	outputPath := fs.String("output", "/dev/output", "Read-only output block path")
 	resultPath := fs.String("result", "/dev/termination-log", "Bounded result destination")
 	expectation := fs.String("expectation", "", "Trusted invocation JSON")
-	applianceExpectation := fs.String("appliance-expectation", "", "Trusted appliance invocation JSON")
+	applianceExpectation := fs.String("appliance-expectation", "", "retired; always rejected")
 	outputMode := fs.String("output-mode", "Block", "Block or Filesystem")
 	outputBytes := fs.Int64("output-bytes", 0, "accepted output device or file capacity; zero is legacy Block only")
 	if fs.Parse(args) != nil {
 		return 1
 	}
 	if *applianceExpectation != "" {
-		if *expectation != "" {
-			return 1
-		}
-		return runAppliance(*scratchPath, *outputPath, *resultPath, *applianceExpectation, *outputMode)
+		return 1
 	}
 	var expected protocol.VMExpectation
 	if protocol.ValidateJSON([]byte(*expectation), 2048) != nil || json.Unmarshal([]byte(*expectation), &expected) != nil {

@@ -105,10 +105,8 @@ func (s Store) Save(ctx context.Context, cm *corev1.ConfigMap, r Record) (*corev
 		// Runtime selection is frozen only for the fresh reservation, never rewritten in-place.
 		expected.SchemaVersion = r.SchemaVersion
 		expected.Attempt.Invocation = r.Attempt.Invocation
-		expected.Attempt.VM = r.Attempt.VM
-		expected.Attempt.Appliance = r.Attempt.Appliance
 		expected.Attempt.TrustBundle = r.Attempt.TrustBundle
-		if !reflect.DeepEqual(expected, r) || r.Attempt.Worker != nil || r.Attempt.Scratch != nil || r.Attempt.CredentialCopy != nil || r.Attempt.VM != nil && (r.Attempt.VM.CreateRequestedAt != "" || r.Attempt.VM.PayloadSecret != nil || r.Attempt.VM.VMI != nil || len(r.Attempt.VM.Launchers) != 0 || r.Attempt.VM.Verifier != nil || r.Attempt.VM.WritersStoppedAt != "") || r.Attempt.Appliance != nil && (r.Attempt.Appliance.CreateRequestedAt != "" || r.Attempt.Appliance.ConfigMap != nil || r.Attempt.Appliance.Verifier != nil || r.Attempt.Appliance.WritersStoppedAt != "") {
+		if !reflect.DeepEqual(expected, r) || r.Attempt.Worker != nil || r.Attempt.Scratch != nil || r.Attempt.CredentialCopy != nil {
 			return nil, ErrRecovery
 		}
 		return s.write(ctx, cm, r)
@@ -150,20 +148,8 @@ func (s Store) Save(ctx context.Context, cm *corev1.ConfigMap, r Record) (*corev
 	if old.Attempt != nil && old.Attempt.TrustBundle != nil && (r.Attempt == nil || r.Attempt.TrustBundle == nil || *old.Attempt.TrustBundle != *r.Attempt.TrustBundle) {
 		return nil, ErrRecovery
 	}
-	if old.SchemaVersion != r.SchemaVersion && !(old.SchemaVersion == 1 && old.Attempt == nil && (r.SchemaVersion == 2 || r.SchemaVersion == 3)) {
+	if old.SchemaVersion != r.SchemaVersion {
 		return nil, ErrRecovery
-	}
-	if old.Attempt != nil && old.Attempt.VM != nil {
-		a, b := old.Attempt.VM, r.Attempt.VM
-		if b == nil || a.CapacityResult != nil && !reflect.DeepEqual(a.CapacityResult, b.CapacityResult) || a.CreateRequestedAt != "" && a.CreateRequestedAt != b.CreateRequestedAt || a.StopRequestedAt != "" && a.StopRequestedAt != b.StopRequestedAt || a.InvocationID != b.InvocationID || !reflect.DeepEqual(a.Invocation, b.Invocation) || a.PayloadSecret != nil && !reflect.DeepEqual(a.PayloadSecret, b.PayloadSecret) || a.VMI != nil && !reflect.DeepEqual(a.VMI, b.VMI) || a.Verifier != nil && !reflect.DeepEqual(a.Verifier, b.Verifier) || len(a.Launchers) > 0 && !reflect.DeepEqual(a.Launchers, b.Launchers) || a.WritersStoppedAt != "" && a.WritersStoppedAt != b.WritersStoppedAt {
-			return nil, ErrRecovery
-		}
-	}
-	if old.Attempt != nil && old.Attempt.Appliance != nil {
-		a, b := old.Attempt.Appliance, r.Attempt.Appliance
-		if b == nil || a.InvocationID != b.InvocationID || !reflect.DeepEqual(a.Invocation, b.Invocation) || a.ConfigMap != nil && !reflect.DeepEqual(a.ConfigMap, b.ConfigMap) || a.CreateRequestedAt != "" && a.CreateRequestedAt != b.CreateRequestedAt || a.StopRequestedAt != "" && a.StopRequestedAt != b.StopRequestedAt || a.WritersStoppedAt != "" && a.WritersStoppedAt != b.WritersStoppedAt || a.Verifier != nil && !reflect.DeepEqual(a.Verifier, b.Verifier) || a.CapacityResult != nil && !reflect.DeepEqual(a.CapacityResult, b.CapacityResult) {
-			return nil, ErrRecovery
-		}
 	}
 	if reflect.DeepEqual(old, r) {
 		return cm, nil

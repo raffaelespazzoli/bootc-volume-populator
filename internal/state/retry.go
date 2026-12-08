@@ -121,7 +121,7 @@ func (r *Record) Advance(now time.Time, correction *InputObservation, limit int)
 	if r.Validate() != nil || r.Retry == nil || r.Retry.Reset != nil && (!r.Retry.Reset.Removed || r.Retry.Reset.CompletedAt == "" || r.Retry.Reset.RecoveryRequired) || r.Attempt == nil || r.Attempt.State != "failed" || r.Failure == nil || r.Result != nil || !r.Settled() {
 		return ErrRecovery
 	}
-	if r.Attempt.Worker != nil && r.Attempt.WritersStoppedAt == "" && (r.Attempt.VM == nil || r.Attempt.VM.WritersStoppedAt == "") && (r.Attempt.Appliance == nil || r.Attempt.Appliance.WritersStoppedAt == "") {
+	if r.Attempt.Worker != nil && r.Attempt.WritersStoppedAt == "" {
 		return ErrRecovery
 	}
 	reopen := r.Cycle.Terminal
@@ -199,7 +199,7 @@ func (r Record) validateRetry() error {
 		return ErrRecovery
 	}
 	if owner := x.OutputOwner; owner != nil {
-		if r.Attempt == nil || owner.Attempt.Sequence >= r.Attempt.Sequence || owner.Attempt.Worker == nil || owner.Attempt.State != "failed" || !oneOf(owner.Cleanup.Worker, "complete", "not-created") || !oneOf(owner.Cleanup.Scratch, "complete", "not-created") || !oneOf(owner.Cleanup.Credentials, "complete", "not-created") || owner.Attempt.WritersStoppedAt == "" && (owner.Attempt.VM == nil || owner.Attempt.VM.WritersStoppedAt == "") && (owner.Attempt.Appliance == nil || owner.Attempt.Appliance.WritersStoppedAt == "") {
+		if r.Attempt == nil || owner.Attempt.Sequence >= r.Attempt.Sequence || owner.Attempt.Worker == nil || owner.Attempt.State != "failed" || !oneOf(owner.Cleanup.Worker, "complete", "not-created") || !oneOf(owner.Cleanup.Scratch, "complete", "not-created") || !oneOf(owner.Cleanup.Credentials, "complete", "not-created") || owner.Attempt.WritersStoppedAt == "" {
 			return ErrRecovery
 		}
 	}

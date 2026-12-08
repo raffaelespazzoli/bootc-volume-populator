@@ -4,7 +4,6 @@ import (
 	"errors"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/redhat-cop/bootc-volume-populator/internal/command"
 	storagepolicy "github.com/redhat-cop/bootc-volume-populator/internal/storage"
@@ -28,23 +27,11 @@ func TestImagePinsRejectUnsupportedRegistryBeforeReconciliation(t *testing.T) {
 	}
 }
 
-func TestApplianceReconciliationPollIsBoundedWithoutChangingFixtureQueue(t *testing.T) {
-	if command.PopulationLimiter("fixture") != nil || command.PopulationLimiter("vm") != nil {
-		t.Fatal("fixture and removed vm mode must retain no special queue")
-	}
-	limiter := command.PopulationLimiter("appliance")
-	for n := 0; n < 30; n++ {
-		delay := limiter.When("pvc/test/request")
-		if delay < time.Second || delay > 30*time.Second || n > 5 && delay != 30*time.Second {
-			t.Fatalf("poll %d delay %s", n, delay)
+func TestPopulationLimiterUnusedForFixtureAndRetiredModes(t *testing.T) {
+	for _, mode := range []string{"fixture", "converter", "appliance", "vm"} {
+		if command.PopulationLimiter(mode) != nil {
+			t.Fatalf("mode %q must not install a special queue", mode)
 		}
-	}
-	if delay := limiter.When("pvc/test/other"); delay != time.Second {
-		t.Fatalf("unrelated request inherited delay: %s", delay)
-	}
-	limiter.Forget("pvc/test/request")
-	if delay := limiter.When("pvc/test/request"); delay != time.Second {
-		t.Fatalf("completed reconciliation retained backoff: %s", delay)
 	}
 }
 

@@ -1,5 +1,0 @@
-# Experimental transport image; production Go appliance remains a separate gate.
-FROM quay.io/kubevirt/virt-launcher@sha256:66f02bfd67bfdbe59ea9c0139270d9efba4e1491e1ef81bccde5bd6c7794333d AS helper
-FROM quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:98e83c5458fa3c1e59af4d0989448fd13aefe6df4a43e885aa6875019d6c2123
-COPY --from=helper /usr/libexec/virtiofsd /usr/libexec/virtiofsd
-RUN /usr/libexec/virtiofsd --version

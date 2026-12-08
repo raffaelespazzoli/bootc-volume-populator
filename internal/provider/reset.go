@@ -172,10 +172,7 @@ func (p *Provider) resetExclusive(ctx context.Context, r state.Record, allowed *
 }
 
 func resetMatches(actual, desired *corev1.Pod) bool {
-	if desired.Annotations["openshift.io/required-scc"] == "restricted-v2" {
-		return applianceVerifierMatches(actual, desired)
-	}
-	return applianceExecutableShape(actual) && worker.ResetMatches(actual, desired)
+	return worker.ResetMatches(actual, desired)
 }
 
 // persistResetRecovery records a bounded diagnosis without changing ambiguous identity.
