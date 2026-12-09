@@ -15,7 +15,7 @@ import json, pathlib, re, sys, urllib.request
 source, target = map(pathlib.Path, sys.argv[1:])
 values = json.loads((source/'values.json').read_text())
 assert not values.get('sourcePullSecretName'), 'fresh fixture must not depend on an existing credential Secret'
-assert values.get('credentialRevisionKeySecretName') == 'bootc-revision-key'
+assert 'credentialRevisionKeySecretName' not in values
 for image in (values['controller']['image'], values['worker']['image'], values['resetImage']):
     match = re.fullmatch(r'localhost:5001/([^@]+)@(sha256:[a-f0-9]{64})', image)
     assert match, 'existing fixture images must be digest pinned'

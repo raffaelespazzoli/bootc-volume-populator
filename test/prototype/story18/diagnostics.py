@@ -105,9 +105,8 @@ def main():
     records=[json.loads(c['data']['request.json']) for c in m.get('configmaps')['items'] if c['metadata'].get('labels',{}).get(m.PREFIX+'component')=='request-state']
     protected_names=selected_credential_names(records)
     for v in (original,values,vm_values):
-        for key in ('sourcePullSecretName','credentialRevisionKeySecretName'):
-            if v.get(key):protected_names.add((m.SYSTEM,v[key]))
-    protected_names.add((m.USER,'story14-source-auth'))
+        if v.get('sourcePullSecretName'):protected_names.add((m.SYSTEM,v['sourcePullSecretName']))
+    if original.get('sourcePullSecretName'):protected_names.add((m.SYSTEM,original['sourcePullSecretName']))
     def secrets_snapshot():
         secrets=[s for ns in (m.SYSTEM,m.USER) for s in json.loads(subprocess.check_output(m.BASE+['-n',ns,'get','secrets','--show-managed-fields=true','-o','json'],timeout=30))['items']]
         accounts=[a for ns in (m.SYSTEM,m.USER) for a in m.get('serviceaccounts',namespace=ns)['items']]
@@ -159,10 +158,9 @@ def main():
                 command(helm+['upgrade','--install','story14',str(ROOT/'charts/bootc-volume-populator'),'-n',m.SYSTEM,'-f',str(path),'--wait','--timeout','180s'])
                 directory=args.evidence/(runtime+'-'+case);directory.mkdir()
                 source,size=case_request(v,case)
-                selected_secret=pulling_secret if case=='pulling' else canary_secret
                 name=args.prefix+'-'+runtime+'-'+case
                 meta=dict(name=name,namespace=m.USER)
-                m.create(dict(apiVersion=m.PREFIX[:-1]+'/v1alpha1',kind='BootcImage',metadata=meta,spec=dict(image=source,pullSecretRef=dict(name=selected_secret))),directory)
+                m.create(dict(apiVersion=m.PREFIX[:-1]+'/v1alpha1',kind='BootcImage',metadata=meta,spec=dict(image=source)),directory)
                 pvc=m.create(dict(apiVersion='v1',kind='PersistentVolumeClaim',metadata=meta,spec=dict(storageClassName='ontap-san',volumeMode='Block',accessModes=['ReadWriteOnce'],resources=dict(requests=dict(storage=size)),dataSourceRef=dict(apiGroup=m.PREFIX[:-1],kind='BootcImage',name=name))),directory)
                 requests.append((name,pvc['metadata']['uid'],directory))
                 uid=pvc['metadata']['uid'];deadline=time.monotonic()+3600;history=[]

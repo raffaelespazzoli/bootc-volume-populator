@@ -23,10 +23,10 @@ func (r Record) validateCleanupDiagnostic() error {
 		return nil
 	}
 	if d.Version != 1 || !validTime(d.ObservedAt) || !oneOf(d.Reason, "CleanupPending", "WriterCessationRequired", "ResourceIdentityMismatch", "LibraryPrimeRetained", "LibraryVolumeRetained", "LibraryFinalizerRetained") {
-		return ErrRecovery
+		return loggedRecovery("cleanup state invalid")
 	}
 	if d.Resource != nil && (d.Resource.Name == "" || d.Resource.UID == "" || len(d.Resource.Name) > 253 || len(d.Resource.Namespace) > 63 || len(d.Resource.UID) > 128) {
-		return ErrRecovery
+		return loggedRecovery("cleanup state invalid")
 	}
 	return nil
 }
@@ -83,21 +83,21 @@ func (s Store) Retire(ctx context.Context, observed *corev1.ConfigMap, r Record)
 		return err
 	}
 	if observed.UID == "" || observed.ResourceVersion == "" || current.UID != observed.UID || current.ResourceVersion != observed.ResourceVersion || !reflect.DeepEqual(latest, r) || !r.ProviderClean() || r.Cleanup.Prime != "complete" || r.Cleanup.Finalizer != "complete" || r.CleanupDiagnostic != nil {
-		return ErrRecovery
+		return loggedRecovery("cleanup state invalid")
 	}
 	original, err := s.Client.CoreV1().PersistentVolumeClaims(r.Request.Namespace).Get(ctx, r.Request.Name, metav1.GetOptions{})
 	if err != nil && !apierrors.IsNotFound(err) {
 		return err
 	}
 	if err == nil && string(original.UID) == r.Request.UID {
-		return ErrRecovery
+		return loggedRecovery("cleanup state invalid")
 	}
 	reason, _, err := s.LibraryObligation(ctx, r)
 	if err != nil {
 		return err
 	}
 	if reason != "" {
-		return ErrRecovery
+		return loggedRecovery("cleanup state invalid")
 	}
 	if err = s.ProviderResourcesAbsent(ctx, r); err != nil {
 		return err
@@ -114,9 +114,9 @@ func (s Store) ProviderResourcesAbsent(ctx context.Context, r Record) error {
 	}
 	a := r.Attempt
 	if a.Worker != nil && a.WritersStoppedAt == "" {
-		return ErrRecovery
+		return loggedRecovery("cleanup state invalid")
 	}
-	refs := map[string][]*Identity{"pods": {a.Worker}, "secrets": {a.CredentialCopy}, "persistentvolumeclaims": {a.Scratch}, "configmaps": {}}
+	refs := map[string][]*Identity{"pods": {a.Worker}, "secrets": {}, "persistentvolumeclaims": {a.Scratch}, "configmaps": {}}
 	if r.Retry != nil && r.Retry.Reset != nil {
 		refs["pods"] = append(refs["pods"], r.Retry.Reset.Pod)
 	}
@@ -144,7 +144,7 @@ func (s Store) ProviderResourcesAbsent(ctx context.Context, r Record) error {
 				_, err = s.Client.CoreV1().ConfigMaps(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
 			}
 			if err == nil {
-				return ErrRecovery
+				return loggedRecovery("cleanup state invalid")
 			}
 			if !apierrors.IsNotFound(err) {
 				return err

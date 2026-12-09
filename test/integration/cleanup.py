@@ -109,7 +109,7 @@ def clean(r):
 
 def request(suffix, image=None):
     name = RUN+'-'+suffix
-    create(dict(apiVersion=PREFIX[:-1]+'/v1alpha1', kind='BootcImage', metadata=dict(name=name, namespace=TENANT), spec=dict(image=image or VALUES['fixture']['image'])))
+    create(dict(apiVersion=PREFIX[:-1]+'/v1alpha1', kind='BootcImage', metadata=dict(name=name, namespace=TENANT), spec=dict(image=image or VALUES['source']['allowedImage'])))
     node = get('nodes')['items'][0]['metadata']['name']
     pvc = create(dict(apiVersion='v1', kind='PersistentVolumeClaim', metadata=dict(name=name, namespace=TENANT, annotations={'volume.kubernetes.io/selected-node':node}), spec=dict(storageClassName='bootc-fixture-csi', accessModes=['ReadWriteOnce'], resources=dict(requests=dict(storage='1Gi')), dataSourceRef=dict(apiGroup=PREFIX[:-1], kind='BootcImage', name=name))))
     return name, pvc['metadata']['uid']

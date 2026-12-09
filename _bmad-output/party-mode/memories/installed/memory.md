@@ -30,3 +30,5 @@ updated: 2026-10-27T15:00
 - (outcome) Appliance surface removed under fixture-only interim; go test ./... and helm render exit 0 after finishing dangling test fixes
 - (dynamic) User asking whether controller already deploys bib converter pod; answer is fixture-only interim, 1.19 not done
 - (outcome) User ordered: move story117 harness into main project; build only controller+converter images; rewire controller to launch converter
+- (dynamic) User opened a deep dive on the AD-14 request-state ConfigMap: what's in request.json, which statuses are tracked, and why PVC annotations aren't enough.
+- (moment) User asked when request ConfigMap is deleted and why failed tenant PVCs stick on populate-target-protection; room tying that to AD-16 library finalizer retain vs ConfigMap Retire gate.

@@ -1,0 +1,39 @@
+# etl7 install values for charts/bootc-volume-populator
+# Install:
+#   helm upgrade --install bootc-volume-populator charts/bootc-volume-populator \
+#     -n bootc-volume-upload -f hack/etl7-values.yaml
+#
+# Controller :latest from ./hack/build.sh. Worker uses the chart-default
+# image-builder-cli pin; entrypoint comes from the chart ConfigMap.
+# alwaysPull forces the controller Deployment to re-pull.
+# installationId must keep matching the existing etl7 install identity.
+
+installationId: a7190a56-7ca1-48cd-8ed9-8a59d1936cb4
+
+# No install-default registry auth (anonymous when BootcImage omits credentials).
+sourcePullSecretName: ""
+
+# Optional; empty → system trust store (public CAs).
+trustBundleSecretName: ""
+
+retryLimit: 3
+logLevel: debug
+storageClassName: ontap-san
+
+controller:
+  image: quay.io/raffaelespazzoli/bootc-volume-populator-controller:latest
+  alwaysPull: true
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+
+worker:
+  mode: converter
+  bindPrivilegedSCC: true
+  resources:
+    requests: {cpu: "2", memory: 8Gi}
+    limits: {memory: 16Gi}
+
+source:
+  allowedImage: ""
+  insecureRegistry: false

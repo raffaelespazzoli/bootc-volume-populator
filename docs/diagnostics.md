@@ -29,10 +29,11 @@ kubectl -n "$controller_namespace" get pod "$worker" -o json |
   jq '{uid:.metadata.uid,phase:.status.phase,conditions:.status.conditions,containers:.status.containerStatuses}'
 ```
 
-Installation `logLevel` is `info` (the default) or `debug`. It is a Helm and
-controller setting, frozen on each attempt in the protected record and in the
-guest configuration. It is not a BootcImage field. Changing the installation
-value does not rewrite an attempt that already started.
+Installation `logLevel` is `info` (the default / normal) or `debug`. It is a
+Helm value (`logLevel`) passed as `--log-level` on the controller. It is not a
+BootcImage field. Changing the installation value does not rewrite an attempt
+that already started. At `info`, high-frequency reconcile start/end lines are
+suppressed; at `debug` they are emitted on the controller log.
 
 `info` keeps the appliance serial allowlist. Allowlisted lines include
 `bootc-appliance stage=builder-load` and the other closed stage names, plus

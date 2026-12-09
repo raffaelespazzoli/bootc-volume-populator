@@ -9,6 +9,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"math/big"
 	"net/http"
@@ -37,9 +38,6 @@ func TestCanonicalReferences(t *testing.T) {
 			t.Errorf("accepted %s", image)
 		}
 	}
-	if _, err := Validate(api.BootcImageSpec{Image: "registry.example.test/image:v1", PullSecretRef: &api.SecretReference{}}); err == nil {
-		t.Fatal("empty secret name accepted")
-	}
 }
 func TestResolveActualManifestAndRejectCredentials(t *testing.T) {
 	body := `{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json"}`
@@ -59,13 +57,22 @@ func TestResolveActualManifestAndRejectCredentials(t *testing.T) {
 	if err != nil || result != expected {
 		t.Fatalf("resolve: %s %v", result, err)
 	}
-	_, err = resolver.Resolve(context.Background(), api.BootcImageSpec{Image: image, PullSecretRef: &api.SecretReference{Name: "private"}})
-	if err == nil || calls != 1 {
-		t.Fatal("private selection contacted anonymous registry")
-	}
 	_, err = resolver.Resolve(context.Background(), api.BootcImageSpec{Image: "attacker.test/fixture:v1"})
 	if err == nil || calls != 1 {
 		t.Fatal("unapproved registry contacted")
+	}
+}
+
+func TestMissingManifestIsInvalidSource(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		fmt.Fprint(w, `{"errors":[{"code":"MANIFEST_UNKNOWN","message":"manifest unknown"}]}`)
+	}))
+	defer server.Close()
+	image := strings.TrimPrefix(server.URL, "http://") + "/fixture:missing"
+	_, err := (Resolver{AllowedImage: image, Insecure: true}).Resolve(context.Background(), api.BootcImageSpec{Image: image})
+	if !errors.Is(err, ErrInvalidSource) {
+		t.Fatalf("missing manifest: %v", err)
 	}
 }
 
@@ -140,8 +147,9 @@ func TestArbitrarySourceResolvesDistinctAuthenticatedDigests(t *testing.T) {
 		}
 		previous = got
 	}
-	if _, err := (Resolver{ArbitrarySource: true}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: strings.TrimPrefix(server.URL, "https://") + "/custom-one:v1"}, &credentials.Auth{Username: "selected", Password: "secret"}); err != ErrTrust {
-		t.Fatalf("missing trust fell open: %v", err)
+	// Empty TrustPEM uses system roots; a self-signed httptest peer must still fail closed.
+	if _, err := (Resolver{ArbitrarySource: true}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: strings.TrimPrefix(server.URL, "https://") + "/custom-one:v1"}, &credentials.Auth{Username: "selected", Password: "secret"}); err == nil || err == ErrTrust {
+		t.Fatalf("empty trust must use system roots and reject untrusted peer: %v", err)
 	}
 	if _, err := (Resolver{ArbitrarySource: true, TrustPEM: []byte("not a certificate")}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: strings.TrimPrefix(server.URL, "https://") + "/custom-one:v1"}, nil); err != ErrTrust {
 		t.Fatalf("malformed trust fell open: %v", err)

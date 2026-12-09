@@ -2,6 +2,7 @@ package state
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -62,9 +63,9 @@ func TestObservationSchemaFailsClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, change := range []func(map[string]interface{}){
-		func(o map[string]interface{}) { delete(o["source"].(map[string]interface{}), "pullSecretName") },
-		func(o map[string]interface{}) { o["credential"].(map[string]interface{})["changeToken"] = "unexpected" },
-		func(o map[string]interface{}) { o["selection"].(map[string]interface{})["mode"] = "default" },
+		func(o map[string]interface{}) { delete(o["source"].(map[string]interface{}), "state") },
+		func(o map[string]interface{}) { delete(o["selection"].(map[string]interface{}), "defaultSecretName") },
+		func(o map[string]interface{}) { o["selection"].(map[string]interface{})["mode"] = "explicit" },
 		func(o map[string]interface{}) { o["credential"].(map[string]interface{})["state"] = "unknown" },
 	} {
 		var obj map[string]interface{}
@@ -74,6 +75,23 @@ func TestObservationSchemaFailsClosed(t *testing.T) {
 		if _, err := Decode(bad); err != ErrRecovery {
 			t.Fatal("malformed observation accepted")
 		}
+	}
+}
+
+func TestWorkerAndResetImagesAcceptTags(t *testing.T) {
+	r := New("11111111-1111-1111-1111-111111111111", Identity{"tenant", "claim", "uid"}, Identity{"control", "prime", "prime"})
+	if err := r.Reserve(); err != nil {
+		t.Fatal(err)
+	}
+	r.Retry = &Retry{Version: 1, ResetImage: "quay.io/example/controller:latest", ServiceAccount: "worker"}
+	r.Cycle.RetryLimit = 3
+	r.Attempt.Invocation = &Invocation{Image: "quay.io/example/worker:latest", ServiceAccount: "worker", StorageClass: "standard", WorkerMode: "converter"}
+	if err := r.Validate(); err != nil {
+		t.Fatalf("tagged worker/reset images rejected: %v", err)
+	}
+	r.Attempt.Invocation.Image = "bad"
+	if err := r.Validate(); err == nil || !errors.Is(err, ErrRecovery) {
+		t.Fatalf("invalid worker image accepted: %v", err)
 	}
 }
 

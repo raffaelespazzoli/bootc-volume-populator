@@ -1,4 +1,8 @@
 
+- source_plan: conversation 2026-12-08 (tenant PVC finalizer on terminal failure)
+  summary: On terminal failure, remove lib-volume-populator `populate-target-protection` from the tenant PVC so failed test claims can delete without manual finalizer stripping. Unmodified v3.2.0 re-adds that finalizer on every unbound reconcile before provider callbacks, so a one-shot strip does not stick while the claim remains live. Decide later between (1) observer continuously stripping while `phase=failed`/`cycle.terminal`, (2) strip only when Terminating, or (3) embed/fork populator-machinery (~1.1k-line controller) and teach cleanup on terminal provider failure—reopening AD-16.
+  evidence: Library `ensureFinalizer(..., true)` runs before PopulateCompleteFn while `VolumeName==""`; cleanup/finalizer removal only after successful Complete or deletion path past datasource/storage preconditions. AD-16 currently retains failed primes/finalizers for operator recovery.
+
 - source_plan: `_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-admit-rwx-output-and-remove-storage-vendor-hardcodes.md`
   summary: SUPERSEDED 2026-12-01 by Story 1.15 (Admit RWX output and remove storage-vendor hardcodes). Prior note: Measure and admit Block/ReadWriteMany (RWX) output for live-migratable consumer VMs; admission was Block/RWO-only on ontap-san.
   evidence: Promoted to Story 1.15 with storage-agnostic product code (Helm-configured classes; no multi-class matrix). Tests may retain Trident values.

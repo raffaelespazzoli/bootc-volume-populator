@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"time"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -17,7 +18,7 @@ func (p *Provider) reconcileCleanup(ctx context.Context, cm *corev1.ConfigMap, r
 	cleanupErr := p.cleanup(ctx, cm, r)
 	cm, r, err := p.Store.Load(ctx, r.Request)
 	if err != nil {
-		return err
+		return diag.Error(err, "reconcile cleanup reload failed")
 	}
 	var diagnostic *state.CleanupDiagnostic
 	set := func(reason string, id *state.Identity) {
@@ -37,7 +38,7 @@ func (p *Provider) reconcileCleanup(ctx context.Context, cm *corev1.ConfigMap, r
 	}
 	claim, err := p.Client.CoreV1().PersistentVolumeClaims(r.Request.Namespace).Get(ctx, r.Request.Name, metav1.GetOptions{})
 	if err != nil && !apierrors.IsNotFound(err) {
-		return errors.Join(cleanupErr, err)
+		return errors.Join(cleanupErr, diag.Error(err, "reconcile cleanup original PVC read failed"))
 	}
 	missing := apierrors.IsNotFound(err) || err == nil && string(claim.UID) != r.Request.UID
 	r.Cleanup.Finalizer = "complete"
@@ -55,7 +56,7 @@ func (p *Provider) reconcileCleanup(ctx context.Context, cm *corev1.ConfigMap, r
 	// not cleanup obligations. Retirement after original deletion checks them.
 	prime, e := p.Client.CoreV1().PersistentVolumeClaims(r.Prime.Namespace).Get(ctx, r.Prime.Name, metav1.GetOptions{})
 	if e != nil && !apierrors.IsNotFound(e) {
-		return errors.Join(cleanupErr, e)
+		return errors.Join(cleanupErr, diag.Error(e, "reconcile cleanup prime PVC read failed"))
 	}
 	if apierrors.IsNotFound(e) {
 		r.Cleanup.Prime = "complete"
@@ -64,7 +65,7 @@ func (p *Provider) reconcileCleanup(ctx context.Context, cm *corev1.ConfigMap, r
 		if identity(prime) == r.Prime.Identity && r.Prime.PV == nil && prime.Spec.VolumeName != "" {
 			pv, e := p.Client.CoreV1().PersistentVolumes().Get(ctx, prime.Spec.VolumeName, metav1.GetOptions{})
 			if e != nil && !apierrors.IsNotFound(e) {
-				return errors.Join(cleanupErr, e)
+				return errors.Join(cleanupErr, diag.Error(e, "reconcile cleanup prime PV read failed"))
 			}
 			if e == nil && pv.UID != "" && pv.Spec.ClaimRef != nil {
 				c := pv.Spec.ClaimRef
@@ -85,7 +86,7 @@ func (p *Provider) reconcileCleanup(ctx context.Context, cm *corev1.ConfigMap, r
 	if missing {
 		reason, id, e := p.Store.LibraryObligation(ctx, r)
 		if e != nil {
-			return errors.Join(cleanupErr, e)
+			return errors.Join(cleanupErr, diag.Error(e, "reconcile cleanup library obligation failed"))
 		}
 		if reason != "" {
 			r.Cleanup.Prime = "retained"
@@ -109,11 +110,11 @@ func (p *Provider) reconcileCleanup(ctx context.Context, cm *corev1.ConfigMap, r
 	}
 	r.CleanupDiagnostic = diagnostic
 	if _, err = p.Store.Save(ctx, cm, r); err != nil {
-		return errors.Join(cleanupErr, err)
+		return errors.Join(cleanupErr, diag.Error(err, "reconcile cleanup save failed"))
 	}
 	cm, r, err = p.Store.Load(ctx, r.Request)
 	if err != nil {
-		return errors.Join(cleanupErr, err)
+		return errors.Join(cleanupErr, diag.Error(err, "reconcile cleanup reload failed"))
 	}
 	if missing && abandoned && cleanupErr == nil && r.ProviderClean() && diagnostic == nil {
 		if e := p.retirementRuntimeAbsent(ctx, r); e != nil {
@@ -157,12 +158,6 @@ func (p *Provider) cleanupIdentityMismatch(ctx context.Context, r state.Record) 
 	}
 	if id := a.Scratch; id != nil {
 		obj, e := p.Client.CoreV1().PersistentVolumeClaims(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
-		if mismatch := check(id, obj, e); mismatch != nil {
-			return mismatch
-		}
-	}
-	if id := a.CredentialCopy; id != nil {
-		obj, e := p.Client.CoreV1().Secrets(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
 		if mismatch := check(id, obj, e); mismatch != nil {
 			return mismatch
 		}

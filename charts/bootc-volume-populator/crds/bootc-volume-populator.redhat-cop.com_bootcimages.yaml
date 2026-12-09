@@ -37,24 +37,13 @@ spec:
           metadata:
             type: object
           spec:
-            description: BootcImageSpec has only the source image and optional application
-              credential reference.
+            description: |-
+              BootcImageSpec has only the source image. Registry credentials come from the
+              install-default sourcePullSecretName, or anonymous access when that is unset.
             properties:
               image:
                 minLength: 1
                 type: string
-              pullSecretRef:
-                description: SecretReference names one source-authentication Secret
-                  in the source namespace.
-                properties:
-                  name:
-                    maxLength: 253
-                    minLength: 1
-                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
-                    type: string
-                required:
-                - name
-                type: object
             required:
             - image
             type: object

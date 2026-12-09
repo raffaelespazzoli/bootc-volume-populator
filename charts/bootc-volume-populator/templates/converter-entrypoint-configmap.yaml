@@ -1,0 +1,10 @@
+{{- if eq .Values.worker.mode "converter" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "bootc.name" . }}-converter-entrypoint
+  labels:
+    {{- include "bootc.labels" . | nindent 4 }}
+data:
+  entrypoint.sh: {{ .Files.Get "files/entrypoint.sh" | quote }}
+{{- end }}

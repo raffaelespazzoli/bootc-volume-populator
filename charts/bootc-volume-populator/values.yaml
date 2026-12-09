@@ -1,39 +1,40 @@
-# Required administrator-provisioned stable identity; reuse on reinstall.
-installationId: ""
-credentialRevisionKeySecretName: ""
-# Optional mutable controller-namespace default, mounted directly and never copied or deleted.
+# Stable install identity for naming/ownership/adoption. Override when sharing a
+# namespace across releases or when reinstall must match an existing ID.
+installationId: "00000000-0000-4000-8000-000000000001"
+# Optional mutable controller-namespace default registry Secret (mounted live).
 sourcePullSecretName: ""
-# Optional named get grants in tenant namespaces for explicit pullSecretRef Secrets.
-# Empty by default; administrators may still create equivalent Role/RoleBindings out-of-band.
-# Example: [{namespace: tenant, secretNames: [registry-auth]}]
-authorizedSourceSecrets: []
 retryLimit: 3
-# Installation log gate. info keeps the allowlist; debug can leak registry
+# Installation log gate (Helm → --log-level). Default info is normal operator
+# progress; debug adds high-frequency reconcile start/end and can leak registry
 # credentials into worker Pod logs. See docs/diagnostics.md.
 logLevel: info
-# Required digest-pinned output-only reset worker; retained per retry cycle.
-# Usually the same digest as controller.image (multi-role binary).
-resetImage: ""
 controller:
+  # Digest-pinned or tagged multi-role binary (controller + reset).
   image: ""
+  # When true, the controller Deployment uses imagePullPolicy: Always.
+  alwaysPull: false
   resources:
     requests: {cpu: 50m, memory: 64Mi}
     limits: {cpu: 500m, memory: 256Mi}
 worker:
-  # Product default: privileged converter Pod (Story 1.17 shape).
-  # fixture remains for kind simulation only.
-  # worker.image is the converter (or fixture) digest pin — not the controller image.
-  image: ""
+  # converter: product image-builder path. fixture: simulated writer for kind/local tracers.
   mode: converter
+  # Public converter runtime (image-builder-cli). Entrypoint comes from the chart ConfigMap.
+  # Fixture mode overrides this with the kind simulated writer image.
+  image: ghcr.io/osbuild/image-builder-cli@sha256:bbdd6df2ae3cf0146985d3d68f8236bf34c946ba838c3b5b4000d85d3d592e02
+  # When true, request workers (and reset pods) use imagePullPolicy: Always.
+  alwaysPull: false
+  # OpenShift only: ClusterRoleBinding to system:openshift:scc:privileged for the worker SA.
+  bindPrivilegedSCC: true
   resources:
     requests: {cpu: "2", memory: 8Gi}
     limits: {memory: 16Gi}
-fixture:
-  # Required only when worker.mode=fixture.
-  image: ""
+# Optional source-resolution constraints. Empty allowedImage means any BootcImage
+# reference (converter). When set, only that exact reference is accepted.
+source:
+  allowedImage: ""
   insecureRegistry: false
 storageClassName: ""
-# Installation-wide PEM bundle (Secret key ca.crt). Required when worker.mode=converter.
-# Fixture mode may leave empty when fixture.insecureRegistry=true.
+# Optional installation-wide PEM bundle (Secret key ca.crt) for private/custom CAs.
+# When empty, controller and converter use the runtime system trust store for HTTPS registries.
 trustBundleSecretName: ""
-imagePullSecrets: []

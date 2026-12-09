@@ -15,6 +15,7 @@ import (
 	imagesource "github.com/redhat-cop/bootc-volume-populator/internal/source"
 	corev1 "k8s.io/api/core/v1"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 	"github.com/redhat-cop/bootc-volume-populator/internal/fixture"
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
 )
@@ -35,7 +36,8 @@ func run() int {
 		return serveRegistry(*registryListen, *credentialDir)
 	}
 	if *verify {
-		if fixture.Verify(*output) != nil {
+		if err := fixture.Verify(*output); err != nil {
+			_ = diag.Error(err, "fixture verify-only failed", "output", *output)
 			return 1
 		}
 		return 0
@@ -59,9 +61,11 @@ func run() int {
 	}
 	data, err := json.Marshal(o)
 	if err != nil {
+		_ = diag.Error(err, "fixture worker outcome marshal failed")
 		return 1
 	}
 	if err := os.WriteFile(*result, data, 0600); err != nil {
+		_ = diag.Error(err, "fixture worker termination result write failed", "path", *result)
 		return 1
 	}
 	return code

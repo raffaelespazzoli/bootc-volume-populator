@@ -1,18 +1,24 @@
 # Runtime packaging and installation trust
 
-Decision date: 2026-12-08 (container converter adopt). Earlier appliance/VM
-packaging notes under `docs/story-*` remain historical evidence only.
+Decision date: 2026-12-08 (container converter adopt); updated 2026-12-09
+(ConfigMap entrypoint, single product image). Earlier appliance/VM packaging
+notes under `docs/story-*` remain historical evidence only.
 
-## Two product images
+## One product image
 
 1. **Controller / reset / verify** — `cmd/bootc-volume-populator` in
-   `Dockerfile` (`FROM scratch`). Role selection happens before any Kubernetes
+   `Dockerfile` (`FROM scratch` plus the UBI CA bundle for system roots when
+   `--trust-bundle` is unset). Role selection happens before any Kubernetes
    client or token is created.
-2. **Converter** — `build/converter/` on the pinned `image-builder-cli` base.
-   Privileged operator-namespace worker; writes verified raw to the PVC prime.
+
+Converter workers do **not** use a custom image build. Helm defaults
+`worker.image` to the pinned public `ghcr.io/osbuild/image-builder-cli`
+digest and mounts `charts/bootc-volume-populator/files/entrypoint.sh` from a
+release ConfigMap (`--worker-entrypoint-configmap`).
 
 Kind keeps a separate simulated fixture image at
-`test/images/fixture/Containerfile`. Build product images with `make images`.
+`test/images/fixture/Containerfile`. Build the product controller with
+`make images` or `./hack/build.sh`.
 
 ## Installation trust
 

@@ -7,6 +7,7 @@ import (
 	"os"
 	"syscall"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
 	"github.com/redhat-cop/bootc-volume-populator/internal/verify"
 )
@@ -54,9 +55,15 @@ func RunVerify(args []string) int {
 	}
 	data, err := json.Marshal(r)
 	if err != nil || len(data) > protocol.MaxOutcomeBytes {
+		if err != nil {
+			_ = diag.Error(err, "verify result marshal failed")
+		} else {
+			diag.Note("verify result exceeds bounded size")
+		}
 		return 1
 	}
 	if err = os.WriteFile(*resultPath, data, 0600); err != nil {
+		_ = diag.Error(err, "verify result write failed", "path", *resultPath)
 		return 1
 	}
 	return code
@@ -65,12 +72,13 @@ func RunVerify(args []string) int {
 func openBlock(path string) (*os.File, error) {
 	fd, err := syscall.Open(path, syscall.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return nil, verify.ErrOutput
+		return nil, diag.Error(err, "verify open block device failed", "path", path)
 	}
 	f := os.NewFile(uintptr(fd), path)
 	info, err := f.Stat()
 	if err != nil || info.Mode()&os.ModeDevice == 0 || info.Mode()&os.ModeCharDevice != 0 {
 		_ = f.Close()
+		diag.Note("verify block device shape rejected", "path", path)
 		return nil, verify.ErrOutput
 	}
 	return f, nil
@@ -86,6 +94,10 @@ func openOutput(path, mode string, expectedBytes int64) (*os.File, error) {
 			n, e := f.Seek(0, 2)
 			if e != nil || n != expectedBytes {
 				_ = f.Close()
+				if e != nil {
+					return nil, diag.Error(e, "verify block device capacity check failed", "path", path)
+				}
+				diag.Note("verify block device capacity mismatch", "path", path, "expectedBytes", expectedBytes)
 				return nil, verify.ErrOutput
 			}
 			_, _ = f.Seek(0, 0)
@@ -93,6 +105,7 @@ func openOutput(path, mode string, expectedBytes int64) (*os.File, error) {
 		return f, nil
 	}
 	if mode != "Filesystem" || path != "/output/disk.img" || expectedBytes < 0 {
+		diag.Note("verify filesystem output path rejected", "path", path, "mode", mode)
 		return nil, verify.ErrOutput
 	}
 	return openRegular(path, expectedBytes)
@@ -101,12 +114,17 @@ func openOutput(path, mode string, expectedBytes int64) (*os.File, error) {
 func openRegular(path string, expectedBytes int64) (*os.File, error) {
 	fd, err := syscall.Open(path, syscall.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return nil, verify.ErrOutput
+		return nil, diag.Error(err, "verify open block device failed", "path", path)
 	}
 	f := os.NewFile(uintptr(fd), path)
 	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() || (expectedBytes > 0 && info.Size() != expectedBytes) {
+	if err != nil {
 		_ = f.Close()
+		return nil, diag.Error(err, "verify regular output stat failed", "path", path)
+	}
+	if !info.Mode().IsRegular() || (expectedBytes > 0 && info.Size() != expectedBytes) {
+		_ = f.Close()
+		diag.Note("verify regular output shape rejected", "path", path)
 		return nil, verify.ErrOutput
 	}
 	return f, nil

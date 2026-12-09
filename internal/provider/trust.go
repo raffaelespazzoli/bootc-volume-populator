@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"os"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 	"github.com/redhat-cop/bootc-volume-populator/internal/source"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
 	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
@@ -23,10 +24,11 @@ func (p *Provider) currentTrust() ([]byte, error) {
 	}
 	bundle, err := os.ReadFile(p.TrustPath)
 	if err != nil {
+		_ = diag.Error(err, "installation trust bundle read failed", "path", p.TrustPath)
 		return nil, state.ErrRecovery
 	}
 	if _, err = source.ParseTrustPEM(bundle); err != nil {
-		return nil, err
+		return nil, diag.Error(err, "installation trust PEM parse failed", "path", p.TrustPath)
 	}
 	return bundle, nil
 }
@@ -53,7 +55,7 @@ func (p *Provider) freezeTrust(ctx context.Context, r *state.Record) error {
 		return err
 	}
 	if source.TrustFingerprint(bundle) != sha {
-		return state.ErrRecovery
+		return providerRecovery("frozen trust fingerprint mismatch")
 	}
 	name := state.Name("trust", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
 	immutable := true
@@ -63,11 +65,16 @@ func (p *Provider) freezeTrust(ctx context.Context, r *state.Record) error {
 		secret, err = p.Client.CoreV1().Secrets(p.Store.Namespace).Get(ctx, name, metav1.GetOptions{})
 	}
 	if err != nil || !p.trustMatches(secret, *r) || secret.DeletionTimestamp != nil {
+		if err != nil {
+			_ = diag.Error(err, "attempt trust secret create or read failed")
+		} else {
+			diag.Note("attempt trust secret identity or immutability mismatch")
+		}
 		return state.ErrRecovery
 	}
 	id := identity(secret)
 	if r.Attempt.TrustBundle != nil && id != *r.Attempt.TrustBundle {
-		return state.ErrRecovery
+		return providerRecovery("attempt trust secret UID mismatch")
 	}
 	r.Attempt.TrustBundle = &id
 	return nil
@@ -110,7 +117,7 @@ func (p *Provider) deleteOwnedTrust(ctx context.Context, r state.Record) (bool, 
 		return false, err
 	}
 	if identity(secret) != *id || !p.trustMatches(secret, r) {
-		return false, state.ErrRecovery
+		return false, providerRecovery("owned trust secret identity mismatch")
 	}
 	uid, rv := secret.UID, secret.ResourceVersion
 	if err = p.Client.CoreV1().Secrets(id.Namespace).Delete(ctx, id.Name, metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid, ResourceVersion: &rv}}); err != nil && !apierrors.IsNotFound(err) {
@@ -126,10 +133,15 @@ func (p *Provider) frozenTrust(ctx context.Context, r state.Record) ([]byte, err
 		return nil, nil
 	}
 	if r.Attempt.TrustBundle == nil {
-		return nil, state.ErrRecovery
+		return nil, providerRecovery("frozen trust reservation missing trust bundle identity")
 	}
 	secret, err := p.Client.CoreV1().Secrets(r.Attempt.TrustBundle.Namespace).Get(ctx, r.Attempt.TrustBundle.Name, metav1.GetOptions{})
 	if err != nil || identity(secret) != *r.Attempt.TrustBundle || !p.trustMatches(secret, r) {
+		if err != nil {
+			_ = diag.Error(err, "frozen trust secret read failed")
+		} else {
+			diag.Note("frozen trust secret identity or content mismatch")
+		}
 		return nil, state.ErrRecovery
 	}
 	return append([]byte(nil), secret.Data["ca.crt"]...), nil

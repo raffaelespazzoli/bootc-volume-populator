@@ -11,12 +11,33 @@ import (
 // ConverterContainerName is the privileged conversion container.
 const ConverterContainerName = "converter"
 
+// ConverterEntrypointVolume is the ConfigMap-mounted conversion script.
+const ConverterEntrypointVolume = "entrypoint"
+
+// ConverterEntrypointMountPath is where the chart ConfigMap is mounted.
+const ConverterEntrypointMountPath = "/var/run/bootc-entrypoint"
+
+// ConverterEntrypointScript is the bash path invoked as the container command.
+const ConverterEntrypointScript = ConverterEntrypointMountPath + "/entrypoint.sh"
+
+// ConverterTerminationMessagePath is outside /dev because privileged pods
+// remount host /dev and wipe the kubelet-managed /dev/termination-log file.
+const ConverterTerminationMessagePath = "/var/run/bootc/termination-log"
+
 // ModeConverter launches the Story 1.17-shaped privileged image-builder worker.
 const ModeConverter = "converter"
 
+// ConverterEntrypointCommand runs the chart-managed ConfigMap script.
+func ConverterEntrypointCommand() []string {
+	return []string{"/bin/bash", ConverterEntrypointScript}
+}
+
 // ConverterPod creates a privileged, tokenless converter with scratch + output mounts.
 // emptyDir backs /store, /rpmmd, and container storage (bib chcon fails on many CSI PVCs).
-func ConverterPod(r state.Record, image, serviceAccount string, resources corev1.ResourceRequirements) *corev1.Pod {
+// defaultSecret is the controller-namespace install default (may be empty).
+// entrypointConfigMap is the release ConfigMap that carries entrypoint.sh.
+// Workers mount only that Secret when selection is default; anonymous mounts nothing.
+func ConverterPod(r state.Record, image, serviceAccount, defaultSecret, entrypointConfigMap string, resources corev1.ResourceRequirements) *corev1.Pod {
 	if r.Attempt.Invocation != nil {
 		image = r.Attempt.Invocation.Image
 		serviceAccount = r.Attempt.Invocation.ServiceAccount
@@ -52,6 +73,7 @@ func ConverterPod(r state.Record, image, serviceAccount string, resources corev1
 				Name:            ConverterContainerName,
 				Image:           image,
 				ImagePullPolicy: corev1.PullIfNotPresent,
+				Command:         ConverterEntrypointCommand(),
 				Env: []corev1.EnvVar{
 					{Name: "SOURCE_IMAGE", Value: source},
 					{Name: "RUN_ID", Value: runID},
@@ -61,15 +83,17 @@ func ConverterPod(r state.Record, image, serviceAccount string, resources corev1
 				SecurityContext: &corev1.SecurityContext{Privileged: ptr(true), AllowPrivilegeEscalation: ptr(true)},
 				Resources:       resources,
 				VolumeMounts: []corev1.VolumeMount{
+					{Name: ConverterEntrypointVolume, MountPath: ConverterEntrypointMountPath, ReadOnly: true},
 					{Name: "scratch", MountPath: "/scratch"},
 					{Name: "containers", MountPath: "/var/lib/containers"},
 					{Name: "store", MountPath: "/store"},
 					{Name: "rpmmd", MountPath: "/rpmmd"},
 				},
-				TerminationMessagePath:   "/dev/termination-log",
+				TerminationMessagePath:   ConverterTerminationMessagePath,
 				TerminationMessagePolicy: corev1.TerminationMessageReadFile,
 			}},
 			Volumes: []corev1.Volume{
+				{Name: ConverterEntrypointVolume, VolumeSource: corev1.VolumeSource{ConfigMap: &corev1.ConfigMapVolumeSource{LocalObjectReference: corev1.LocalObjectReference{Name: entrypointConfigMap}, Items: []corev1.KeyToPath{{Key: "entrypoint.sh", Path: "entrypoint.sh"}}, DefaultMode: ptr(int32(0555))}}},
 				{Name: "scratch", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: r.Attempt.Scratch.Name}}},
 				{Name: "output", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: r.Prime.Name}}},
 				{Name: "containers", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}},
@@ -90,20 +114,20 @@ func ConverterPod(r state.Record, image, serviceAccount string, resources corev1
 		c.VolumeMounts = append(c.VolumeMounts, corev1.VolumeMount{Name: "output", MountPath: "/output"})
 		c.Env = append(c.Env, corev1.EnvVar{Name: "OUTPUT_DIR", Value: "/output"})
 	}
-	if r.Input != nil && r.Input.Credential.Mode != "anonymous" {
+	if r.Attempt != nil && r.Attempt.TrustBundle != nil {
+		pod.Spec.Volumes = append(pod.Spec.Volumes, corev1.Volume{Name: "trust", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: r.Attempt.TrustBundle.Name, Items: []corev1.KeyToPath{{Key: "ca.crt", Path: "ca.crt"}}, DefaultMode: ptr(int32(0440))}}})
+		c.VolumeMounts = append(c.VolumeMounts, corev1.VolumeMount{Name: "trust", MountPath: "/var/run/bootc-trust", ReadOnly: true})
+	}
+	// Entrypoint normalizes the install-default dockerconfig into --authfile.
+	if r.Input != nil && r.Input.Credential.Mode == "default" {
 		credName := r.Input.Credential.Name
-		if r.Input.Credential.Mode == "explicit" {
-			credName = state.Name("credentials", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
+		if credName == "" {
+			credName = defaultSecret
 		}
-		key := corev1.DockerConfigJsonKey
-		if r.Input.Credential.Type == string(corev1.SecretTypeDockercfg) {
-			key = corev1.DockerConfigKey
+		if credName != "" {
+			pod.Spec.Volumes = append(pod.Spec.Volumes, corev1.Volume{Name: "credentials-default", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: credName, DefaultMode: ptr(int32(0440))}}})
+			c.VolumeMounts = append(c.VolumeMounts, corev1.VolumeMount{Name: "credentials-default", MountPath: "/var/run/bootc-credentials/default", ReadOnly: true})
 		}
-		pod.Spec.Volumes = append(pod.Spec.Volumes, corev1.Volume{Name: "credentials", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: credName, Items: []corev1.KeyToPath{{Key: key, Path: key}}, DefaultMode: ptr(int32(0440))}}})
-		c.VolumeMounts = append(c.VolumeMounts, corev1.VolumeMount{Name: "credentials", MountPath: "/var/run/bootc-credentials", ReadOnly: true})
-		c.Env = append(c.Env,
-			corev1.EnvVar{Name: "REGISTRY_AUTH_FILE", Value: "/var/run/bootc-credentials/" + key},
-		)
 	}
 	return pod
 }
@@ -125,7 +149,7 @@ func ConverterMatches(actual, expected *corev1.Pod) bool {
 		}
 	}
 	ac, bc := a.Containers[0], b.Containers[0]
-	if ac.Name != ConverterContainerName || ac.Name != bc.Name || ac.Image != bc.Image || len(ac.Command) != 0 || !reflect.DeepEqual(ac.Env, bc.Env) || !reflect.DeepEqual(ac.VolumeMounts, bc.VolumeMounts) || !reflect.DeepEqual(ac.VolumeDevices, bc.VolumeDevices) || !reflect.DeepEqual(a.Volumes, b.Volumes) {
+	if ac.Name != ConverterContainerName || ac.Name != bc.Name || ac.Image != bc.Image || !reflect.DeepEqual(ac.Command, ConverterEntrypointCommand()) || !reflect.DeepEqual(ac.Command, bc.Command) || !reflect.DeepEqual(ac.Env, bc.Env) || !reflect.DeepEqual(ac.VolumeMounts, bc.VolumeMounts) || !reflect.DeepEqual(ac.VolumeDevices, bc.VolumeDevices) || !reflect.DeepEqual(a.Volumes, b.Volumes) {
 		return false
 	}
 	if ac.SecurityContext == nil || ac.SecurityContext.Privileged == nil || !*ac.SecurityContext.Privileged {
@@ -135,9 +159,9 @@ func ConverterMatches(actual, expected *corev1.Pod) bool {
 }
 
 // DesiredPod returns the worker Pod for the configured mode.
-func DesiredPod(r state.Record, mode, image, serviceAccount string, resources corev1.ResourceRequirements) *corev1.Pod {
+func DesiredPod(r state.Record, mode, image, serviceAccount, defaultSecret, entrypointConfigMap string, resources corev1.ResourceRequirements) *corev1.Pod {
 	if mode == ModeConverter {
-		return ConverterPod(r, image, serviceAccount, resources)
+		return ConverterPod(r, image, serviceAccount, defaultSecret, entrypointConfigMap, resources)
 	}
 	return Pod(r, image, serviceAccount)
 }

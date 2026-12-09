@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"time"
 
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
@@ -38,12 +37,9 @@ func (p *Provider) resetOutput(ctx context.Context, cm *corev1.ConfigMap, r stat
 			mode = string(*prime.Spec.VolumeMode)
 		}
 		r.Retry.Reset = &state.ResetRuntime{Version: 1, InvocationID: string(uuid.NewUUID()), PriorSequence: previous.Attempt.Sequence, PV: pvID, Mode: mode, CreateRequestedAt: p.now().UTC().Format(time.RFC3339)}
-		if _, e = p.Store.Save(ctx, cm, r); e != nil {
-			return false, safe(e)
-		}
-		cm, r, e = p.Store.Load(ctx, r.Request)
+		cm, r, e = p.persist(ctx, cm, r)
 		if e != nil {
-			return false, safe(e)
+			return false, e
 		}
 	}
 	z := r.Retry.Reset
@@ -59,7 +55,7 @@ func (p *Provider) resetOutput(ctx context.Context, cm *corev1.ConfigMap, r stat
 		}
 		return true, nil
 	}
-	desired := worker.ResetPod(r)
+	desired := p.desiredReset(r)
 	pod, e := p.Client.CoreV1().Pods(r.Prime.Namespace).Get(ctx, desired.Name, metav1.GetOptions{})
 	if apierrors.IsNotFound(e) {
 		if z.Pod != nil {
@@ -67,8 +63,8 @@ func (p *Provider) resetOutput(ctx context.Context, cm *corev1.ConfigMap, r stat
 				return false, p.resetRecovery(ctx, cm, r)
 			}
 			z.Removed = true
-			_, e = p.Store.Save(ctx, cm, r)
-			return e == nil, safe(e)
+			_, _, e = p.persist(ctx, cm, r)
+			return e == nil, e
 		}
 		if e = p.resetExclusive(ctx, r, nil); e != nil {
 			return false, e
@@ -87,12 +83,9 @@ func (p *Provider) resetOutput(ctx context.Context, cm *corev1.ConfigMap, r stat
 		}
 		id := identity(pod)
 		z.Pod = &id
-		if _, e = p.Store.Save(ctx, cm, r); e != nil {
-			return false, safe(e)
-		}
-		cm, r, e = p.Store.Load(ctx, r.Request)
+		cm, r, e = p.persist(ctx, cm, r)
 		if e != nil {
-			return false, safe(e)
+			return false, e
 		}
 		z = r.Retry.Reset
 	}
@@ -124,8 +117,9 @@ func (p *Provider) resetOutput(ctx context.Context, cm *corev1.ConfigMap, r stat
 			return false, p.resetRecovery(ctx, cm, r)
 		}
 		z.CompletedAt = p.now().UTC().Format(time.RFC3339)
-		if _, e = p.Store.Save(ctx, cm, r); e != nil {
-			return false, safe(e)
+		cm, r, e = p.persist(ctx, cm, r)
+		if e != nil {
+			return false, e
 		}
 	}
 	if hasWriterFinalizer(pod) {
@@ -146,7 +140,7 @@ func (p *Provider) resetOutput(ctx context.Context, cm *corev1.ConfigMap, r stat
 	if e != nil && !apierrors.IsNotFound(e) {
 		return false, safe(e)
 	}
-	return false, errors.New("CleanupPending")
+	return false, cleanupPending()
 }
 
 // resetExclusive checks active readers as well as writers on the output prime.
@@ -164,7 +158,7 @@ func (p *Provider) resetExclusive(ctx context.Context, r state.Record, allowed *
 		}
 		for _, v := range pod.Spec.Volumes {
 			if v.PersistentVolumeClaim != nil && v.PersistentVolumeClaim.ClaimName == r.Prime.Name {
-				return state.ErrRecovery
+				return providerRecovery("output prime in use by another pod")
 			}
 		}
 	}
@@ -178,31 +172,18 @@ func resetMatches(actual, desired *corev1.Pod) bool {
 // persistResetRecovery records a bounded diagnosis without changing ambiguous identity.
 func (p *Provider) persistResetRecovery(ctx context.Context, cm *corev1.ConfigMap, r state.Record) (*corev1.ConfigMap, state.Record, error) {
 	if r.Retry == nil || r.Retry.Reset == nil {
-		return cm, r, state.ErrRecovery
+		return cm, r, providerRecovery("reset cleanup state contradiction")
 	}
 	r.Retry.Reset.RecoveryRequired = true
 	r.FailAt("StateRecoveryRequired", p.now())
-	if _, err := p.Store.Save(ctx, cm, r); err != nil {
-		return cm, r, safe(err)
-	}
-	next, stored, err := p.Store.Load(ctx, r.Request)
-	if err != nil {
-		return cm, r, safe(err)
-	}
-	if stored.Result == nil {
-		projection := stored
-		projection.Phase = "failed"
-		projection.Reason = "StateRecoveryRequired"
-		_ = p.project(ctx, projection)
-	}
-	return next, stored, nil
+	return p.persist(ctx, cm, r)
 }
 func (p *Provider) resetRecovery(ctx context.Context, cm *corev1.ConfigMap, r state.Record) error {
 	_, _, err := p.persistResetRecovery(ctx, cm, r)
 	if err != nil {
 		return err
 	}
-	return state.ErrRecovery
+	return providerRecovery("reset output state requires recovery")
 }
 
 // cleanupReset stops only the exact owned reset, retains evidence until terminal,
@@ -214,42 +195,36 @@ func (p *Provider) cleanupReset(ctx context.Context, cm *corev1.ConfigMap, r sta
 		return cm, r, err
 	}
 	z := r.Retry.Reset
-	desired := worker.ResetPod(r)
+	desired := p.desiredReset(r)
 	pod, err := p.Client.CoreV1().Pods(r.Prime.Namespace).Get(ctx, desired.Name, metav1.GetOptions{})
 	if apierrors.IsNotFound(err) {
 		if z.Pod == nil || z.StoppedAt == "" {
-			return cm, r, state.ErrRecovery
+			return cm, r, providerRecovery("reset cleanup state contradiction")
 		}
 		z.Removed = true
-		if _, err = p.Store.Save(ctx, cm, r); err != nil {
-			return cm, r, safe(err)
-		}
-		return p.Store.Load(ctx, r.Request)
+		return p.persist(ctx, cm, r)
 	}
 	if err != nil {
 		return cm, r, safe(err)
 	}
 	if pod.UID == "" || !resetMatches(pod, desired) || z.Pod != nil && identity(pod) != *z.Pod {
-		return cm, r, state.ErrRecovery
+		return cm, r, providerRecovery("reset cleanup state contradiction")
 	}
 	if z.Pod == nil {
 		if !hasWriterFinalizer(pod) {
-			return cm, r, state.ErrRecovery
+			return cm, r, providerRecovery("reset cleanup state contradiction")
 		}
 		id := identity(pod)
 		z.Pod = &id
-		if _, err = p.Store.Save(ctx, cm, r); err != nil {
-			return cm, r, safe(err)
-		}
-		cm, r, err = p.Store.Load(ctx, r.Request)
+		cm, r, err = p.persist(ctx, cm, r)
 		if err != nil {
-			return cm, r, safe(err)
+			return cm, r, err
 		}
 		z = r.Retry.Reset
 	}
 	if z.StoppedAt == "" {
 		if !hasWriterFinalizer(pod) {
-			return cm, r, state.ErrRecovery
+			return cm, r, providerRecovery("reset cleanup state contradiction")
 		}
 		terminal := pod.Status.Phase == corev1.PodSucceeded || pod.Status.Phase == corev1.PodFailed
 		if !terminal {
@@ -259,20 +234,17 @@ func (p *Provider) cleanupReset(ctx context.Context, cm *corev1.ConfigMap, r sta
 					return cm, r, safe(err)
 				}
 			}
-			return cm, r, errors.New("CleanupPending")
+			return cm, r, cleanupPending()
 		}
 		if len(pod.Status.ContainerStatuses) != 1 || pod.Status.ContainerStatuses[0].Name != "reset" || pod.Status.ContainerStatuses[0].State.Terminated == nil {
-			return cm, r, state.ErrRecovery
+			return cm, r, providerRecovery("reset cleanup state contradiction")
 		}
 		z.StoppedAt = p.now().UTC().Format(time.RFC3339Nano)
 		code := pod.Status.ContainerStatuses[0].State.Terminated.ExitCode
 		z.ExitCode = &code
-		if _, err = p.Store.Save(ctx, cm, r); err != nil {
-			return cm, r, safe(err)
-		}
-		cm, r, err = p.Store.Load(ctx, r.Request)
+		cm, r, err = p.persist(ctx, cm, r)
 		if err != nil {
-			return cm, r, safe(err)
+			return cm, r, err
 		}
 	}
 	if hasWriterFinalizer(pod) {
@@ -292,5 +264,5 @@ func (p *Provider) cleanupReset(ctx context.Context, cm *corev1.ConfigMap, r sta
 	if err = p.Client.CoreV1().Pods(pod.Namespace).Delete(ctx, pod.Name, metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid, ResourceVersion: &rv}}); err != nil && !apierrors.IsNotFound(err) {
 		return cm, r, safe(err)
 	}
-	return cm, r, errors.New("CleanupPending")
+	return cm, r, cleanupPending()
 }

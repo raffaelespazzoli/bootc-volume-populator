@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 	"github.com/redhat-cop/bootc-volume-populator/internal/reset"
 )
 
@@ -42,6 +43,13 @@ func Reset(ctx context.Context, mode, output, invocation, resultPath string) err
 		err = reset.ErrUnsafe
 	}
 	if err != nil || ctx.Err() != nil || invocation == "" {
+		if err != nil {
+			_ = diag.Error(err, "output reset execution failed", "mode", mode)
+		} else if ctx.Err() != nil {
+			_ = diag.Error(ctx.Err(), "output reset interrupted")
+		} else {
+			diag.Note("output reset rejected: empty invocation")
+		}
 		return reset.ErrUnsafe
 	}
 	data, _ := json.Marshal(struct {
@@ -49,12 +57,14 @@ func Reset(ctx context.Context, mode, output, invocation, resultPath string) err
 		Invocation string `json:"invocation"`
 	}{1, invocation})
 	if ctx.Err() != nil {
+		_ = diag.Error(ctx.Err(), "output reset interrupted before result write")
 		return reset.ErrUnsafe
 	}
 	if err = os.WriteFile(resultPath, data, 0600); err != nil {
-		return err
+		return diag.Error(err, "output reset result write failed", "path", resultPath)
 	}
 	if ctx.Err() != nil {
+		_ = diag.Error(ctx.Err(), "output reset interrupted after result write")
 		return reset.ErrUnsafe
 	}
 	return nil

@@ -45,11 +45,11 @@ func TestSelectedCredentialMountIsReadOnlyAndExact(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.Attempt.Scratch = &state.Identity{Namespace: "control", Name: "scratch", UID: "scratch"}
-	for _, mode := range []string{"anonymous", "explicit", "default"} {
+	for _, mode := range []string{"anonymous", "default"} {
 		r.Input = &state.Input{ResolvedDigest: "registry.test/fixture@sha256:abc", Credential: state.Credential{Mode: mode, Name: "selected", Type: "kubernetes.io/dockerconfigjson"}}
 		pod := Pod(r, "image", "worker")
 		count := 2
-		if mode != "anonymous" {
+		if mode == "default" {
 			count = 3
 		}
 		if len(pod.Spec.Volumes) != count {
@@ -66,11 +66,7 @@ func TestSelectedCredentialMountIsReadOnlyAndExact(t *testing.T) {
 		if !mount.ReadOnly {
 			t.Fatal("writable credential mount")
 		}
-		expected := "selected"
-		if mode == "explicit" {
-			expected = state.Name("credentials", r.InstallationID, r.Request.Namespace, r.Request.UID, 1)
-		}
-		if pod.Spec.Volumes[2].Secret.SecretName != expected {
+		if pod.Spec.Volumes[2].Secret.SecretName != "selected" {
 			t.Fatal("wrong selected secret")
 		}
 		for _, mutate := range []func(){func() { pod.Spec.Containers[0].VolumeMounts[2].ReadOnly = false }, func() { pod.Spec.Volumes[2].Secret.SecretName = "unrelated" }} {

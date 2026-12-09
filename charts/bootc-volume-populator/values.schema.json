@@ -4,59 +4,22 @@
   "additionalProperties": false,
   "required": [
     "installationId",
-    "credentialRevisionKeySecretName",
     "controller",
     "worker",
-    "fixture",
+    "source",
     "storageClassName",
     "retryLimit",
-    "logLevel",
-    "resetImage",
-    "trustBundleSecretName"
+    "logLevel"
   ],
   "properties": {
     "installationId": {
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     },
-    "credentialRevisionKeySecretName": {
-      "type": "string",
-      "minLength": 1
-    },
     "sourcePullSecretName": {
       "type": "string",
       "maxLength": 253,
       "pattern": "^$|^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
-    },
-    "authorizedSourceSecrets": {
-      "type": "array",
-      "default": [],
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "namespace",
-          "secretNames"
-        ],
-        "properties": {
-          "namespace": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 63,
-            "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
-          },
-          "secretNames": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 253,
-              "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
-            }
-          }
-        }
-      }
     },
     "retryLimit": {
       "type": "integer",
@@ -79,7 +42,10 @@
       "properties": {
         "image": {
           "type": "string",
-          "pattern": "^.+@sha256:[0-9a-f]{64}$"
+          "pattern": "^.+(@sha256:[0-9a-f]{64}|:[A-Za-z0-9._-]{1,128})$"
+        },
+        "alwaysPull": {
+          "type": "boolean"
         },
         "resources": {
           "type": "object"
@@ -90,15 +56,11 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "image",
         "mode",
+        "image",
         "resources"
       ],
       "properties": {
-        "image": {
-          "type": "string",
-          "pattern": "^.+@sha256:[0-9a-f]{64}$"
-        },
         "mode": {
           "type": "string",
           "enum": [
@@ -106,20 +68,30 @@
             "fixture"
           ]
         },
+        "image": {
+          "type": "string",
+          "pattern": "^.+(@sha256:[0-9a-f]{64}|:[A-Za-z0-9._-]{1,128})$"
+        },
+        "alwaysPull": {
+          "type": "boolean"
+        },
+        "bindPrivilegedSCC": {
+          "type": "boolean"
+        },
         "resources": {
           "type": "object"
         }
       }
     },
-    "fixture": {
+    "source": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "image",
+        "allowedImage",
         "insecureRegistry"
       ],
       "properties": {
-        "image": {
+        "allowedImage": {
           "type": "string"
         },
         "insecureRegistry": {
@@ -131,79 +103,10 @@
       "type": "string",
       "minLength": 1
     },
-    "imagePullSecrets": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1
-          }
-        }
-      }
-    },
-    "resetImage": {
-      "type": "string",
-      "pattern": "^.+@sha256:[0-9a-f]{64}$"
-    },
     "trustBundleSecretName": {
       "type": "string",
       "maxLength": 253,
       "pattern": "^$|^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
     }
-  },
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "worker": {
-            "properties": {
-              "mode": {
-                "const": "fixture"
-              }
-            }
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "fixture": {
-            "properties": {
-              "image": {
-                "minLength": 1
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "worker": {
-            "properties": {
-              "mode": {
-                "const": "converter"
-              }
-            }
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "trustBundleSecretName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 253,
-            "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
-          }
-        }
-      }
-    }
-  ]
+  }
 }

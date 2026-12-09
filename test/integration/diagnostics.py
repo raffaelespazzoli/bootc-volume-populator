@@ -74,9 +74,9 @@ def record(uid):
         r=json.loads(found[0]['data']['request.json']);save(uid+'-latest.json',r);return r
 
 
-def request(suffix, secret):
+def request(suffix, _secret=None):
     name=RUN+'-'+suffix
-    create(dict(apiVersion=PREFIX[:-1]+'/v1alpha1',kind='BootcImage',metadata=dict(name=name,namespace=TENANT),spec=dict(image=VALUES['fixture']['image'],pullSecretRef=dict(name=secret))))
+    create(dict(apiVersion=PREFIX[:-1]+'/v1alpha1',kind='BootcImage',metadata=dict(name=name,namespace=TENANT),spec=dict(image=VALUES['source']['allowedImage'])))
     node=get('nodes')['items'][0]['metadata']['name']
     pvc=create(dict(apiVersion='v1',kind='PersistentVolumeClaim',metadata=dict(name=name,namespace=TENANT,annotations={'volume.kubernetes.io/selected-node':node,'diagnostics.example/preserve':'yes'}),spec=dict(storageClassName='bootc-fixture-csi',accessModes=['ReadWriteOnce'],resources=dict(requests=dict(storage='1Gi')),dataSourceRef=dict(apiGroup=PREFIX[:-1],kind='BootcImage',name=name))))
     requests.append((name,pvc['metadata']['uid']))
@@ -98,9 +98,11 @@ def events(uid):
 
 
 def population_snapshot(uid, expected, reason):
-    observed=events(uid)
+    # Intermediate stage events (Pending, Provisioning, …) are emitted on every
+    # trusted ConfigMap revision; this gate counts only the named terminal reason.
+    observed=[e for e in events(uid) if e.get('reason')==reason]
     assert len(observed)<=expected, 'extra population transition event'
-    assert all(e.get('reason')==reason and e.get('count')==1 for e in observed), 'unexpected population transition or repeated event'
+    assert all(e.get('count')==1 for e in observed), 'unexpected population transition or repeated event'
     if len(observed)!=expected:
         return None
     return sorted((e['metadata']['uid'],e['count']) for e in observed)
@@ -153,7 +155,7 @@ def run():
         assert PREFIX+'next-retry-at' not in claim['metadata']['annotations']
         assert claim['metadata']['annotations']['diagnostics.example/preserve']=='yes'
         assert_population_events_stable(uid,2,'CredentialUnavailable')
-        registry=VALUES['fixture']['image'].split('/')[0]
+        registry=VALUES['source']['allowedImage'].split('/')[0]
         create(dict(apiVersion='v1',kind='Secret',metadata=dict(name=RUN,namespace=TENANT),type='kubernetes.io/dockerconfigjson',stringData={'.dockerconfigjson':json.dumps({'auths':{registry:{'auth':needles[2]}}})}))
         create(dict(apiVersion='rbac.authorization.k8s.io/v1',kind='Role',metadata=dict(name=RUN,namespace=TENANT),rules=[dict(apiGroups=[''],resources=['secrets'],resourceNames=[RUN],verbs=['get'])]))
         create(dict(apiVersion='rbac.authorization.k8s.io/v1',kind='RoleBinding',metadata=dict(name=RUN,namespace=TENANT),roleRef=dict(apiGroup='rbac.authorization.k8s.io',kind='Role',name=RUN),subjects=[dict(kind='ServiceAccount',name='fixture-bootc',namespace=SYSTEM)]))

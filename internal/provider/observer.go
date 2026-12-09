@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -185,7 +186,7 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 		return nil
 	}
 	if err != nil {
-		return err
+		return diag.Error(err, "observe request configmap read failed", "name", name)
 	}
 	decoded, err := state.Decode([]byte(candidate.Data["request.json"]))
 	if err != nil || candidate.Name != state.Name("request", p.Store.InstallationID, decoded.Request.Namespace, decoded.Request.UID, 0) {
@@ -196,12 +197,12 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 		if errors.Is(err, state.ErrRecovery) {
 			return p.diagnoseRecord(ctx, candidate)
 		}
-		return err
+		return diag.Error(err, "observe request store load failed")
 	}
 	claim, err := p.Client.CoreV1().PersistentVolumeClaims(r.Request.Namespace).Get(ctx, r.Request.Name, metav1.GetOptions{})
 	missing := apierrors.IsNotFound(err) || err == nil && string(claim.UID) != r.Request.UID
 	if err != nil && !apierrors.IsNotFound(err) {
-		return err
+		return diag.Error(err, "observe request original PVC read failed")
 	}
 	if missing || claim.DeletionTimestamp != nil {
 		// Provider resources may be reclaimed; cleanup never deletes prime/PV/result.
@@ -210,7 +211,7 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 	if r.Result != nil {
 		pv, e := p.Client.CoreV1().PersistentVolumes().Get(ctx, r.Result.PV.Name, metav1.GetOptions{})
 		if e != nil && !apierrors.IsNotFound(e) {
-			return e
+			return diag.Error(e, "observe request result PV read failed")
 		}
 		if e == nil && string(pv.UID) == r.Result.PV.UID && claim.Status.Phase == corev1.ClaimBound && claim.Spec.VolumeName == pv.Name && pv.Spec.ClaimRef != nil && string(pv.Spec.ClaimRef.UID) == r.Request.UID && pv.Spec.ClaimRef.Namespace == r.Request.Namespace && pv.Spec.ClaimRef.Name == r.Request.Name {
 			r.Phase = "succeeded"
@@ -220,7 +221,7 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 		}
 		_, e = p.Client.CoreV1().PersistentVolumeClaims(r.Prime.Namespace).Get(ctx, r.Prime.Name, metav1.GetOptions{})
 		if e != nil && !apierrors.IsNotFound(e) {
-			return e
+			return diag.Error(e, "observe request result PV read failed")
 		}
 		if apierrors.IsNotFound(e) {
 			r.Cleanup.Prime = "complete"
@@ -234,12 +235,9 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 		if !found {
 			r.Cleanup.Finalizer = "complete"
 		}
-		if _, e = p.Store.Save(ctx, cm, r); e != nil {
-			return e
-		}
-		cm, r, e = p.Store.Load(ctx, r.Request)
+		cm, r, e = p.persist(ctx, cm, r)
 		if e != nil {
-			return e
+			return diag.Error(e, "observe request succeeded-state persist failed")
 		}
 	}
 	if r.Retry != nil && r.Result == nil && r.Attempt != nil && (r.Attempt.State == "failed" || r.Attempt.State == "reserved") {
@@ -257,7 +255,7 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 		var loadErr error
 		cm, r, loadErr = p.Store.Load(ctx, r.Request)
 		if loadErr != nil {
-			return loadErr
+			return diag.Error(loadErr, "observe request reload after populate failed")
 		}
 
 		if r.Result == nil && r.Attempt != nil && r.Attempt.State == "failed" {
@@ -266,10 +264,10 @@ func (p *Provider) observeRequest(ctx context.Context, name string) error {
 		if e != nil && (e.Error() == "RetryScheduled" || e.Error() == "RetryExhausted" || e.Error() == r.Reason) {
 			return p.project(ctx, r)
 		}
-		return e
+		return diag.Error(e, "observe request populate failed")
 	}
 	if r.SchemaVersion != 1 {
-		return state.ErrRecovery
+		return providerRecovery("unsupported request record schema for observation")
 	}
 	if r.Attempt != nil && r.Attempt.State == "running" && r.Result == nil && r.Failure == nil {
 		return p.observeActiveDiagnostic(ctx, cm, r)

@@ -2,15 +2,18 @@
 package provider
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	machinery "github.com/kubernetes-csi/lib-volume-populator/v3/populator-machinery"
 	api "github.com/redhat-cop/bootc-volume-populator/api/v1alpha1"
-	"github.com/redhat-cop/bootc-volume-populator/internal/credentials"
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
 	"github.com/redhat-cop/bootc-volume-populator/internal/source"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
@@ -24,6 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/klog/v2"
 )
 
 // Provider serializes callbacks and final-binding/cleanup observations per request.
@@ -39,12 +43,13 @@ type Provider struct {
 	Client                                          kubernetes.Interface
 	Store                                           state.Store
 	WorkerImage, WorkerServiceAccount, StorageClass string
+	WorkerEntrypointConfigMap                       string // converter mode: chart ConfigMap with entrypoint.sh
 	WorkerMode                                      string // fixture|converter
 	WorkerResources                                 corev1.ResourceRequirements
+	WorkerAlwaysPull                                bool
 	Resolver                                        source.Resolver
 	GuestResolver                                   *source.Resolver
 	SourcePullSecretName                            string
-	CredentialKey                                   credentials.Key
 	locks                                           requestLocks
 }
 
@@ -54,6 +59,7 @@ func observationSafe(err error) error {
 	if err == nil {
 		return nil
 	}
+	_ = diag.Error(err, "observation failed")
 	if errors.Is(err, state.ErrRecovery) || apierrors.IsNotFound(err) {
 		return state.ErrRecovery
 	}
@@ -63,11 +69,103 @@ func observationSafe(err error) error {
 func identity(o metav1.Object) state.Identity {
 	return state.Identity{Namespace: o.GetNamespace(), Name: o.GetName(), UID: string(o.GetUID())}
 }
+
+func pvcLog(pvc *corev1.PersistentVolumeClaim) []interface{} {
+	if pvc == nil {
+		return []interface{}{"namespace", "", "name", ""}
+	}
+	return []interface{}{"namespace", pvc.Namespace, "name", pvc.Name, "uid", string(pvc.UID)}
+}
+
+func reconcileResult(err error) string {
+	if err == nil {
+		return "ok"
+	}
+	return err.Error()
+}
+
+func terminationMessage(t *corev1.ContainerStateTerminated) string {
+	if t == nil {
+		return ""
+	}
+	return t.Message
+}
+
+func providerRecovery(msg string) error {
+	diag.Note(msg)
+	return state.ErrRecovery
+}
+
+func closedReason(r state.Record, reason string) error {
+	keys := []interface{}{
+		"reason", reason,
+		"namespace", r.Request.Namespace,
+		"name", r.Request.Name,
+		"uid", r.Request.UID,
+		"phase", r.Phase,
+		"stage", r.Stage,
+	}
+	if r.Attempt != nil {
+		keys = append(keys, "attempt", r.Attempt.Ordinal)
+	}
+	if r.Failure != nil {
+		keys = append(keys,
+			"failureReason", r.Failure.Reason,
+			"failureStage", r.Failure.Stage,
+			"failureCategory", r.Failure.Category,
+			"retryClass", r.Failure.RetryClass,
+			"failureObservedAt", r.Failure.ObservedAt,
+		)
+		if r.Failure.Reason != "" && r.Failure.Reason != reason {
+			keys = append(keys, "causedBy", r.Failure.Reason)
+		}
+	}
+	diag.Note("provider returning closed reason", keys...)
+	return errors.New(reason)
+}
+
+func cleanupPending() error {
+	// Expected requeue while owned temps delete; not a recovery failure.
+	diag.Info("owned resource cleanup pending; requeue")
+	return errors.New("CleanupPending")
+}
 func safe(err error) error {
 	if err == nil {
 		return nil
 	}
+	// Preserve already-safe closed reasons so callers can bubble them to events/logs.
+	switch err.Error() {
+	case "RetryScheduled", "CleanupPending":
+		// Expected requeue after the failure was logged and persisted on the request.
+		return err
+	case "ObservationUnavailable", "InvalidSource", "CredentialUnavailable", "CredentialRejected",
+		"UnsupportedConfiguration", "InsufficientCapacity", "RegistryUnavailable", "StorageUnavailable",
+		"WorkerInterrupted", "ConversionFailed", "OutputVerificationFailed", "RetryExhausted",
+		"CleanupRequired", "StateRecoveryRequired", "ResultInvalid":
+		_ = diag.Error(err, "provider returning closed reason")
+		return err
+	}
+	// Always log the annotated cause; tenant events keep the closed StateRecoveryRequired text.
+	_ = diag.Error(err, "provider operation failed; mapping to StateRecoveryRequired")
 	return state.ErrRecovery
+}
+
+// apiFailure maps Kubernetes API errors to closed reasons without echoing raw messages.
+func apiFailure(err error, action string) error {
+	if err == nil {
+		return nil
+	}
+	_ = diag.Error(err, "kubernetes API failure", "action", action)
+	switch {
+	case apierrors.IsNotFound(err):
+		return state.ErrRecovery
+	case apierrors.IsForbidden(err), apierrors.IsUnauthorized(err), apierrors.IsInvalid(err), apierrors.IsBadRequest(err):
+		return errors.New("UnsupportedConfiguration")
+	case apierrors.IsTimeout(err), apierrors.IsServerTimeout(err), apierrors.IsTooManyRequests(err), apierrors.IsServiceUnavailable(err):
+		return errors.New("ObservationUnavailable")
+	default:
+		return state.ErrRecovery
+	}
 }
 
 // Callbacks supplies only provider functions; library prime lifecycle remains unchanged.
@@ -78,10 +176,13 @@ func (p *Provider) Callbacks() *machinery.ProviderFunctionConfig {
 // Populate admits or resumes a charged attempt and idempotently creates its writer.
 func (p *Provider) Populate(ctx context.Context, params machinery.PopulatorParams) error {
 	if params.Pvc == nil {
-		return state.ErrRecovery
+		return providerRecovery("trusted state or resource identity contradiction")
 	}
+	diag.Debug("reconcile start", append(pvcLog(params.Pvc), "callback", "Populate")...)
 	defer p.lockRequest(identity(params.Pvc))()
-	return p.populateLocked(ctx, params)
+	err := p.populateLocked(ctx, params)
+	diag.Debug("reconcile end", append(pvcLog(params.Pvc), "callback", "Populate", "result", reconcileResult(err))...)
+	return err
 }
 
 func (p *Provider) populateLocked(ctx context.Context, params machinery.PopulatorParams) error {
@@ -89,22 +190,24 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 	if err != nil {
 		return safe(err)
 	}
+	// After successful handoff the library can still call Populate while the
+	// original PVC is already Bound. That is a no-op, not StateRecoveryRequired.
 	if claim.Spec.VolumeName != "" || claim.Status.Phase == corev1.ClaimBound {
-		return state.ErrRecovery
+		diag.Debug("populate skipped; original PVC already bound", pvcLog(claim)...)
+		return nil
 	}
 	cm, r, err := p.Store.Admit(ctx, identity(claim), prime)
 	if err != nil {
 		if errors.Is(err, state.ErrRecovery) {
-			_ = p.project(ctx, state.Record{Request: identity(claim), Phase: "failed", Stage: "preflight", Reason: "StateRecoveryRequired", Cleanup: state.Cleanup{Prime: "retained", Finalizer: "retained"}})
+			if e := p.project(ctx, state.Record{Request: identity(claim), Phase: "failed", Stage: "preflight", Reason: "StateRecoveryRequired", Cleanup: state.Cleanup{Prime: "retained", Finalizer: "retained"}}); e != nil {
+				_ = diag.Error(e, "admit recovery projection failed", "namespace", claim.Namespace, "name", claim.Name)
+			}
 		}
 		return safe(err)
 	}
 	// Schema 2 is not executed. Leave the record and retained output unchanged.
 	if r.SchemaVersion == 2 {
-		return state.ErrRecovery
-	}
-	if r.Result == nil && r.InputObservation != nil && r.InputObservation.Credential.State != "anonymous" && r.InputObservation.CheckKey(p.CredentialKey) != nil {
-		return state.ErrRecovery
+		return providerRecovery("trusted state or resource identity contradiction")
 	}
 	if r.Result != nil {
 		return nil
@@ -115,7 +218,7 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 			return e
 		}
 		if !advanced {
-			return errors.New(r.Reason)
+			return closedReason(r, r.Reason)
 		}
 		cm, r, err = p.Store.Load(ctx, r.Request)
 		if err != nil {
@@ -128,26 +231,22 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 			r.Cycle.RetryLimit = p.RetryLimit
 		}
 		if err := r.ReserveAt(p.now()); err != nil {
-			return err
-		}
-		if err = p.selectInvocation(&r, claim, prime, params); err != nil {
-			return err
-		}
-		if err = p.freezeTrust(ctx, &r); err != nil {
-			return err
-		}
-		if _, err = p.Store.Save(ctx, cm, r); err != nil {
 			return safe(err)
 		}
-		cm, r, err = p.Store.Load(ctx, r.Request)
+		if err = p.selectInvocation(&r, claim, prime, params); err != nil {
+			return safe(err)
+		}
+		if err = p.freezeTrust(ctx, &r); err != nil {
+			return safe(err)
+		}
+		cm, r, err = p.persist(ctx, cm, r)
 		if err != nil {
 			return safe(err)
 		}
 	}
 	if r.Attempt.Invocation == nil {
-		return state.ErrRecovery
+		return safe(fmt.Errorf("missing frozen worker invocation: %w", state.ErrRecovery))
 	}
-	var selected *corev1.Secret
 	if r.Input == nil {
 		if r.Retry != nil {
 			params, err = p.liveParams(ctx, claim, prime)
@@ -164,7 +263,7 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 		if reason == "" && r.Retry != nil {
 			_, e := p.observeInput(ctx, &r, input, false)
 			if errors.Is(e, errCredentialRead) || errors.Is(e, state.ErrRecovery) {
-				return state.ErrRecovery
+				return providerRecovery("trusted state or resource identity contradiction")
 			}
 		}
 		if reason != "" && r.Retry != nil && params.Unstructured == nil && claim.Spec.DataSourceRef != nil {
@@ -177,7 +276,7 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 			}
 		}
 		if reason == "" {
-			selected, err = p.preflight(ctx, &r, input)
+			_, err = p.preflight(ctx, &r, input)
 			if errors.Is(err, errCredentialRead) {
 				return safe(err)
 			}
@@ -195,19 +294,15 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 		if reason != "" {
 			r.Stage = "preflight"
 			r.FailAt(reason, p.now())
-			if _, err = p.Store.Save(ctx, cm, r); err != nil {
-				return safe(err)
+			if _, _, err = p.persist(ctx, cm, r); err != nil {
+				return err
 			}
-			_ = p.project(ctx, r)
-			return errors.New(reason)
+			return closedReason(r, reason)
 		}
 		r.Stage, r.Reason = "provisioning", "Provisioning"
-		if _, err = p.Store.Save(ctx, cm, r); err != nil {
-			return safe(err)
-		}
-		cm, r, err = p.Store.Load(ctx, r.Request)
+		cm, r, err = p.persist(ctx, cm, r)
 		if err != nil {
-			return safe(err)
+			return err
 		}
 	}
 	if r.Retry != nil && r.Retry.Previous != nil && r.Attempt.State == "reserved" {
@@ -216,7 +311,7 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 			return e
 		}
 		if !ready {
-			return errors.New("CleanupPending")
+			return cleanupPending()
 		}
 		cm, r, err = p.Store.Load(ctx, r.Request)
 		if err != nil {
@@ -225,18 +320,6 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 	}
 	if err = p.checkMeasuredStorage(ctx, r); err != nil {
 		return err
-	}
-	if r.Input.Credential.Mode == "explicit" {
-		if err = p.ensureCopy(ctx, &r, selected); err != nil {
-			return err
-		}
-		if _, err = p.Store.Save(ctx, cm, r); err != nil {
-			return safe(err)
-		}
-		cm, r, err = p.Store.Load(ctx, r.Request)
-		if err != nil {
-			return safe(err)
-		}
 	}
 	if r.Attempt.Scratch == nil {
 		desired := p.scratch(r)
@@ -249,17 +332,14 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 			return safe(e)
 		}
 		if !p.scratchMatches(scratch, desired) {
-			return state.ErrRecovery
+			return providerRecovery("trusted state or resource identity contradiction")
 		}
 		id := identity(scratch)
 		r.Attempt.Scratch = &id
 		r.Cleanup.Scratch = "pending"
-		if _, err = p.Store.Save(ctx, cm, r); err != nil {
-			return safe(err)
-		}
-		cm, r, err = p.Store.Load(ctx, r.Request)
+		cm, r, err = p.persist(ctx, cm, r)
 		if err != nil {
-			return safe(err)
+			return err
 		}
 	}
 	liveScratch, e := p.Client.CoreV1().PersistentVolumeClaims(p.Store.Namespace).Get(ctx, r.Attempt.Scratch.Name, metav1.GetOptions{})
@@ -267,10 +347,10 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 		return safe(e)
 	}
 	if identity(liveScratch) != *r.Attempt.Scratch || liveScratch.DeletionTimestamp != nil || !p.scratchMatches(liveScratch, p.scratch(r)) {
-		return state.ErrRecovery
+		return providerRecovery("trusted state or resource identity contradiction")
 	}
 	if r.SchemaVersion != 1 {
-		return state.ErrRecovery
+		return providerRecovery("trusted state or resource identity contradiction")
 	}
 	desired := p.desiredWorker(r)
 	pod, e := p.Client.CoreV1().Pods(p.Store.Namespace).Get(ctx, desired.Name, metav1.GetOptions{})
@@ -278,16 +358,17 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 		// Once a UID is bound, a disappeared writer is never recreated from the same reservation.
 		if r.Attempt.Worker != nil {
 			r.FailAt("WorkerInterrupted", p.now())
-			_, err = p.Store.Save(ctx, cm, r)
-			return safe(err)
+			_, _, err = p.persist(ctx, cm, r)
+			return err
 		}
 		pod, e = p.Client.CoreV1().Pods(p.Store.Namespace).Create(ctx, desired, metav1.CreateOptions{})
 	}
 	if e != nil {
-		return safe(e)
+		return apiFailure(e, "create-worker")
 	}
 	if !p.workerMatches(pod, desired) || r.Attempt.Worker != nil && r.Attempt.Worker.UID != string(pod.UID) {
-		return state.ErrRecovery
+		klog.ErrorS(nil, "worker pod does not match desired converter/fixture shape", "pod", pod.Name, "uid", pod.UID, "mode", p.mode())
+		return providerRecovery("trusted state or resource identity contradiction")
 	}
 	if r.Attempt.Worker == nil {
 		id := identity(pod)
@@ -295,8 +376,9 @@ func (p *Provider) populateLocked(ctx context.Context, params machinery.Populato
 		r.Attempt.State = "running"
 		r.Cleanup.Worker = "pending"
 		r.Stage, r.Reason = podDiagnostic(pod)
-		if _, err = p.Store.Save(ctx, cm, r); err != nil {
-			return safe(err)
+		cm, r, err = p.persist(ctx, cm, r)
+		if err != nil {
+			return err
 		}
 	}
 	return p.project(ctx, r)
@@ -356,7 +438,7 @@ func (p *Provider) scratchMatches(actual, desired *corev1.PersistentVolumeClaim)
 }
 func (p *Provider) current(ctx context.Context, params machinery.PopulatorParams) (*corev1.PersistentVolumeClaim, *corev1.PersistentVolumeClaim, error) {
 	if params.Pvc == nil || params.PvcPrime == nil || params.Pvc.Namespace == p.Store.Namespace || params.PvcPrime.Namespace != p.Store.Namespace {
-		return nil, nil, state.ErrRecovery
+		return nil, nil, providerRecovery("populate parameter identity contradiction")
 	}
 	claim, err := p.Client.CoreV1().PersistentVolumeClaims(params.Pvc.Namespace).Get(ctx, params.Pvc.Name, metav1.GetOptions{})
 	if err != nil {
@@ -367,7 +449,7 @@ func (p *Provider) current(ctx context.Context, params machinery.PopulatorParams
 		return nil, nil, err
 	}
 	if claim.UID != params.Pvc.UID || prime.UID != params.PvcPrime.UID || claim.DeletionTimestamp != nil || prime.DeletionTimestamp != nil {
-		return nil, nil, state.ErrRecovery
+		return nil, nil, providerRecovery("populate parameter identity contradiction")
 	}
 	return claim, prime, nil
 }
@@ -375,9 +457,16 @@ func (p *Provider) current(ctx context.Context, params machinery.PopulatorParams
 // Complete accepts only the recorded UID and invocation, then durably saves success evidence.
 func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParams) (bool, error) {
 	if params.Pvc == nil {
-		return false, state.ErrRecovery
+		return false, providerRecovery("trusted state or resource identity contradiction")
 	}
+	diag.Debug("reconcile start", append(pvcLog(params.Pvc), "callback", "Complete")...)
 	defer p.lockRequest(identity(params.Pvc))()
+	done, err := p.completeLocked(ctx, params)
+	diag.Debug("reconcile end", append(pvcLog(params.Pvc), "callback", "Complete", "done", done, "result", reconcileResult(err))...)
+	return done, err
+}
+
+func (p *Provider) completeLocked(ctx context.Context, params machinery.PopulatorParams) (bool, error) {
 	cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
 	if err != nil {
 		return false, safe(err)
@@ -386,26 +475,26 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 		return false, p.populateLocked(ctx, params)
 	}
 	if r.SchemaVersion != 1 {
-		return false, state.ErrRecovery
+		return false, providerRecovery("trusted state or resource identity contradiction")
 	}
 	if r.Phase == "failed" {
-		return false, errors.New(r.Reason)
+		return false, closedReason(r, r.Reason)
 	}
 	if r.Result != nil {
 		return true, nil
 	}
 	if r.Attempt == nil || r.Attempt.Worker == nil || r.Input == nil {
-		return false, state.ErrRecovery
+		return false, providerRecovery("trusted state or resource identity contradiction")
 	}
 	pod, err := p.Client.CoreV1().Pods(p.Store.Namespace).Get(ctx, r.Attempt.Worker.Name, metav1.GetOptions{})
 	if err != nil {
 		return false, safe(err)
 	}
 	if identity(pod) != *r.Attempt.Worker || !p.workerMatches(pod, p.desiredWorker(r)) {
-		return false, state.ErrRecovery
+		return false, providerRecovery("trusted state or resource identity contradiction")
 	}
 	if pod.DeletionTimestamp != nil {
-		return false, state.ErrRecovery
+		return false, providerRecovery("trusted state or resource identity contradiction")
 	}
 	var termination *corev1.ContainerStateTerminated
 	wantContainer := worker.WorkerContainerName(p.mode())
@@ -422,9 +511,32 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 	if pod.Status.Phase != corev1.PodSucceeded && pod.Status.Phase != corev1.PodFailed {
 		return false, nil
 	}
+	exitCode := int32(-1)
+	if termination != nil {
+		exitCode = termination.ExitCode
+	}
+	diag.Info("observed worker terminal",
+		"namespace", r.Request.Namespace,
+		"name", r.Request.Name,
+		"uid", r.Request.UID,
+		"worker", pod.Name,
+		"workerPhase", string(pod.Status.Phase),
+		"exitCode", exitCode,
+		"terminationMessageBytes", len(terminationMessage(termination)),
+	)
 	outcome, decodeErr := protocol.Outcome{}, protocol.ErrInvalid
 	if termination != nil {
-		outcome, decodeErr = protocol.Decode([]byte(termination.Message))
+		msg := []byte(termination.Message)
+		// Privileged converters remount host /dev and can leave /dev/termination-log empty.
+		// Recover a closed success outcome from the entrypoint log line when exit is 0.
+		if len(bytes.TrimSpace(msg)) == 0 && termination.ExitCode == 0 && p.mode() == worker.ModeConverter {
+			if recovered, ok := p.recoverConverterSuccessFromLogs(ctx, r, wantContainer); ok {
+				msg = recovered
+				diag.Note("recovered empty termination message from worker logs",
+					"namespace", r.Request.Namespace, "name", r.Request.Name, "worker", r.Attempt.Worker.Name)
+			}
+		}
+		outcome, decodeErr = protocol.Decode(msg)
 	}
 	successful := termination != nil && decodeErr == nil && outcome.Outcome == "succeeded" && termination.ExitCode == 0 && pod.Status.Phase == corev1.PodSucceeded
 	if !successful {
@@ -446,47 +558,74 @@ func (p *Provider) Complete(ctx context.Context, params machinery.PopulatorParam
 		if decodeErr == nil && outcome.Outcome == "failed" {
 			r.Failure.Category = outcome.Category
 		}
-		if _, err = p.Store.Save(ctx, cm, r); err != nil {
-			return false, safe(err)
+		exitCode := int32(-1)
+		if termination != nil {
+			exitCode = termination.ExitCode
 		}
-		_ = p.project(ctx, r)
-		return false, errors.New(reason)
+		diag.Note("worker attempt failed",
+			"namespace", r.Request.Namespace,
+			"name", r.Request.Name,
+			"uid", r.Request.UID,
+			"worker", r.Attempt.Worker.Name,
+			"reason", reason,
+			"stage", r.Stage,
+			"exitCode", exitCode,
+			"podPhase", string(pod.Status.Phase),
+		)
+		p.logWorkerTail(ctx, r, wantContainer)
+		if _, _, err = p.persist(ctx, cm, r); err != nil {
+			return false, err
+		}
+		return false, closedReason(r, reason)
 	}
 	_, prime, err := p.current(ctx, params)
 	if err != nil {
 		return false, safe(err)
 	}
 	if string(prime.UID) != r.Prime.UID || prime.Annotations[state.Prefix+"request-record-uid"] != string(cm.UID) || prime.Spec.VolumeName == "" {
-		return false, state.ErrRecovery
+		return false, providerRecovery("trusted state or resource identity contradiction")
 	}
 	pv, err := p.Client.CoreV1().PersistentVolumes().Get(ctx, prime.Spec.VolumeName, metav1.GetOptions{})
 	if err != nil {
 		return false, safe(err)
 	}
 	if pv.Spec.ClaimRef == nil || pv.Spec.ClaimRef.UID != prime.UID || pv.Spec.ClaimRef.Name != prime.Name || pv.Spec.ClaimRef.Namespace != prime.Namespace {
-		return false, state.ErrRecovery
+		return false, providerRecovery("trusted state or resource identity contradiction")
 	}
 	r.Prime.PV = &state.PVIdentity{Name: pv.Name, UID: string(pv.UID)}
 	r.Result = &state.Result{AttemptSequence: r.Attempt.Sequence, WorkerUID: r.Attempt.Worker.UID, SourceUID: r.Input.Source.UID, ResolvedDigest: r.Input.ResolvedDigest, PrimeUID: r.Prime.UID, PV: *r.Prime.PV, Verified: true, Outcome: "succeeded", Stage: "verifying", Category: "Success", ObservedAt: time.Now().UTC().Format(time.RFC3339)}
 	r.Attempt.State = "verified"
 	r.Stage = "binding"
 	r.Reason = "Binding"
-	if _, err = p.Store.Save(ctx, cm, r); err != nil {
-		return false, safe(err)
-	}
-	if err = p.project(ctx, r); err != nil {
+	if _, _, err = p.persist(ctx, cm, r); err != nil {
 		return false, err
 	}
 	return true, nil
 }
 
+// persist writes the request ConfigMap then projects tenant PVC annotations and
+// events so every recorded population phase/stage/reason revision is visible.
+func (p *Provider) persist(ctx context.Context, cm *corev1.ConfigMap, r state.Record) (*corev1.ConfigMap, state.Record, error) {
+	if _, err := p.Store.Save(ctx, cm, r); err != nil {
+		return cm, r, safe(err)
+	}
+	cm, r, err := p.Store.Load(ctx, r.Request)
+	if err != nil {
+		return cm, r, safe(err)
+	}
+	return cm, r, p.project(ctx, r)
+}
+
 func (p *Provider) project(ctx context.Context, r state.Record) error {
 	claim, err := p.Client.CoreV1().PersistentVolumeClaims(r.Request.Namespace).Get(ctx, r.Request.Name, metav1.GetOptions{})
+	if apierrors.IsNotFound(err) {
+		return nil
+	}
 	if err != nil {
 		return safe(err)
 	}
 	if string(claim.UID) != r.Request.UID {
-		return state.ErrRecovery
+		return providerRecovery("trusted state or resource identity contradiction")
 	}
 	copy := claim.DeepCopy()
 	if copy.Annotations == nil {
@@ -523,7 +662,9 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 			fields["capacity-available-bytes"] = strconv.FormatInt(f.AvailableBytes, 10)
 		}
 	}
-	changed := false
+	emitPopulation := diagnosticTransition(claim.Annotations, fields)
+	emitCleanup := r.CleanupDiagnostic != nil && claim.Annotations[state.Prefix+"cleanup-reason"] != r.CleanupDiagnostic.Reason
+	changed := emitPopulation || emitCleanup
 	for k, v := range fields {
 		if copy.Annotations[state.Prefix+k] != v {
 			copy.Annotations[state.Prefix+k] = v
@@ -545,21 +686,35 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 	if err != nil {
 		return safe(err)
 	}
-	if diagnosticTransition(claim.Annotations, fields) {
+	if emitPopulation {
+		diag.Info("population state change",
+			"namespace", r.Request.Namespace,
+			"name", r.Request.Name,
+			"uid", r.Request.UID,
+			"phase", r.Phase,
+			"stage", r.Stage,
+			"reason", r.Reason,
+			"attempt", fields["attempt-number"],
+			"previousPhase", claim.Annotations[state.Prefix+"phase"],
+			"previousStage", claim.Annotations[state.Prefix+"stage"],
+			"previousReason", claim.Annotations[state.Prefix+"reason"],
+		)
 		now := metav1.Now()
 		eventType := corev1.EventTypeNormal
-		if r.Phase == "failed" {
+		if populationEventWarning(r) {
 			eventType = corev1.EventTypeWarning
 		}
-		_, err = p.Client.CoreV1().Events(copy.Namespace).Create(ctx, &corev1.Event{ObjectMeta: metav1.ObjectMeta{GenerateName: "bootc-", Namespace: copy.Namespace}, InvolvedObject: corev1.ObjectReference{APIVersion: "v1", Kind: "PersistentVolumeClaim", Namespace: copy.Namespace, Name: copy.Name, UID: copy.UID}, Reason: r.Reason, Message: populationMessage(r), Type: eventType, Source: corev1.EventSource{Component: "bootc-volume-populator"}, FirstTimestamp: now, LastTimestamp: now, Count: 1}, metav1.CreateOptions{})
+		_, err = p.Client.CoreV1().Events(copy.Namespace).Create(ctx, &corev1.Event{ObjectMeta: metav1.ObjectMeta{Name: "bootc-" + strconv.FormatInt(now.UnixNano(), 10), Namespace: copy.Namespace}, InvolvedObject: corev1.ObjectReference{APIVersion: "v1", Kind: "PersistentVolumeClaim", Namespace: copy.Namespace, Name: copy.Name, UID: copy.UID}, Reason: r.Reason, Message: populationMessage(r), Type: eventType, Source: corev1.EventSource{Component: "bootc-volume-populator"}, FirstTimestamp: now, LastTimestamp: now, Count: 1}, metav1.CreateOptions{})
 	}
-	if r.CleanupDiagnostic != nil && claim.Annotations[state.Prefix+"cleanup-reason"] != r.CleanupDiagnostic.Reason {
+	if emitCleanup {
 		now := metav1.Now()
 		reason := "CleanupRequired"
+		eventType := corev1.EventTypeWarning
 		if r.CleanupDiagnostic.Reason == "CleanupPending" {
 			reason = "CleanupPending"
+			eventType = corev1.EventTypeNormal
 		}
-		_, eventErr := p.Client.CoreV1().Events(copy.Namespace).Create(ctx, &corev1.Event{ObjectMeta: metav1.ObjectMeta{GenerateName: "bootc-cleanup-", Namespace: copy.Namespace}, InvolvedObject: corev1.ObjectReference{APIVersion: "v1", Kind: "PersistentVolumeClaim", Namespace: copy.Namespace, Name: copy.Name, UID: copy.UID}, Reason: reason, Message: "Cleanup observation: " + r.CleanupDiagnostic.Reason + "; inspect the trusted request record and cleanup-recovery documentation", Type: corev1.EventTypeWarning, Source: corev1.EventSource{Component: "bootc-volume-populator"}, FirstTimestamp: now, LastTimestamp: now, Count: 1}, metav1.CreateOptions{})
+		_, eventErr := p.Client.CoreV1().Events(copy.Namespace).Create(ctx, &corev1.Event{ObjectMeta: metav1.ObjectMeta{Name: "bootc-cleanup-" + strconv.FormatInt(now.UnixNano(), 10), Namespace: copy.Namespace}, InvolvedObject: corev1.ObjectReference{APIVersion: "v1", Kind: "PersistentVolumeClaim", Namespace: copy.Namespace, Name: copy.Name, UID: copy.UID}, Reason: reason, Message: "Cleanup observation: " + r.CleanupDiagnostic.Reason + "; inspect the trusted request record and cleanup-recovery documentation", Type: eventType, Source: corev1.EventSource{Component: "bootc-volume-populator"}, FirstTimestamp: now, LastTimestamp: now, Count: 1}, metav1.CreateOptions{})
 		err = errors.Join(err, eventErr)
 	}
 	return safe(err)
@@ -568,14 +723,19 @@ func (p *Provider) project(ctx context.Context, r state.Record) error {
 // Cleanup deletes only identity-checked provider resources and reports pending deletion.
 func (p *Provider) Cleanup(ctx context.Context, params machinery.PopulatorParams) error {
 	if params.Pvc == nil {
-		return state.ErrRecovery
+		return providerRecovery("trusted state or resource identity contradiction")
 	}
+	diag.Debug("reconcile start", append(pvcLog(params.Pvc), "callback", "Cleanup")...)
 	defer p.lockRequest(identity(params.Pvc))()
 	cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
 	if err != nil {
-		return safe(err)
+		err = safe(err)
+		diag.Debug("reconcile end", append(pvcLog(params.Pvc), "callback", "Cleanup", "result", reconcileResult(err))...)
+		return err
 	}
-	return p.cleanup(ctx, cm, r)
+	err = p.cleanup(ctx, cm, r)
+	diag.Debug("reconcile end", append(pvcLog(params.Pvc), "callback", "Cleanup", "result", reconcileResult(err))...)
+	return err
 }
 func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Record) error {
 	if r.Retry != nil && r.Retry.Reset != nil && !r.Retry.Reset.Removed {
@@ -586,7 +746,7 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 		}
 	}
 	if r.SchemaVersion != 1 {
-		return state.ErrRecovery
+		return providerRecovery("trusted state or resource identity contradiction")
 	}
 	if r.Attempt == nil || (r.Cleanup.Worker == "complete" && r.Cleanup.Scratch == "complete" && (r.Cleanup.Credentials == "complete" || r.Cleanup.Credentials == "not-created")) {
 		return nil
@@ -599,12 +759,12 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 	if r.Attempt.Worker != nil && r.Attempt.WritersStoppedAt == "" {
 		pod, e := p.Client.CoreV1().Pods(r.Attempt.Worker.Namespace).Get(ctx, r.Attempt.Worker.Name, metav1.GetOptions{})
 		if e != nil || identity(pod) != *r.Attempt.Worker || !p.workerMatches(pod, p.desiredWorker(r)) {
-			return state.ErrRecovery
+			return providerRecovery("trusted state or resource identity contradiction")
 		}
 		wantContainer := worker.WorkerContainerName(p.mode())
 		if (pod.Status.Phase != corev1.PodSucceeded && pod.Status.Phase != corev1.PodFailed) || len(pod.Status.ContainerStatuses) != 1 || pod.Status.ContainerStatuses[0].Name != wantContainer || pod.Status.ContainerStatuses[0].State.Terminated == nil {
 			if r.Attempt.Invocation == nil || r.Attempt.Invocation.StopVersion != 1 || !hasWriterFinalizer(pod) {
-				return state.ErrRecovery
+				return providerRecovery("trusted state or resource identity contradiction")
 			}
 			if r.Attempt.StopRequestedAt == "" {
 				r.Attempt.StopRequestedAt = p.now().UTC().Format(time.RFC3339)
@@ -616,7 +776,7 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 				stoppedAt, parseErr := time.Parse(time.RFC3339, r.Attempt.StopRequestedAt)
 				terminal := pod.Status.Phase == corev1.PodSucceeded || pod.Status.Phase == corev1.PodFailed
 				if terminal || pod.Spec.NodeName == "" || parseErr == nil && p.now().Sub(stoppedAt) >= 2*time.Minute {
-					return state.ErrRecovery
+					return providerRecovery("trusted state or resource identity contradiction")
 				}
 			}
 			if pod.DeletionTimestamp == nil {
@@ -625,7 +785,7 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 					return safe(e)
 				}
 			}
-			return errors.New("CleanupPending")
+			return cleanupPending()
 		}
 		r.Attempt.WritersStoppedAt = p.now().UTC().Format(time.RFC3339)
 		if _, e = p.Store.Save(ctx, cm, r); e != nil {
@@ -646,7 +806,7 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 			return safe(err)
 		} else {
 			if identity(pod) != *id || !p.workerMatches(pod, p.desiredWorker(r)) {
-				return state.ErrRecovery
+				return providerRecovery("trusted state or resource identity contradiction")
 			}
 			if hasWriterFinalizer(pod) {
 				copy := pod.DeepCopy()
@@ -669,24 +829,8 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 			pending = true
 		}
 	}
-	if !pending && r.Attempt.CredentialCopy != nil && r.Cleanup.Credentials != "complete" {
-		id := r.Attempt.CredentialCopy
-		secret, e := p.Client.CoreV1().Secrets(id.Namespace).Get(ctx, id.Name, metav1.GetOptions{})
-		if apierrors.IsNotFound(e) {
-			r.Cleanup.Credentials = "complete"
-		} else if e != nil {
-			return safe(e)
-		} else {
-			if identity(secret) != *id || !p.copyMatches(secret, r) {
-				return state.ErrRecovery
-			}
-			uid := types.UID(id.UID)
-			rv := secret.ResourceVersion
-			if e = p.Client.CoreV1().Secrets(id.Namespace).Delete(ctx, id.Name, metav1.DeleteOptions{Preconditions: &metav1.Preconditions{UID: &uid, ResourceVersion: &rv}}); e != nil && !apierrors.IsNotFound(e) {
-				return safe(e)
-			}
-			pending = true
-		}
+	if !pending && r.Cleanup.Credentials != "complete" && r.Cleanup.Credentials != "not-created" {
+		r.Cleanup.Credentials = "complete"
 	}
 	if !pending {
 		trustPending, e := p.deleteOwnedTrust(ctx, r)
@@ -704,7 +848,7 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 			return safe(err)
 		} else {
 			if identity(pvc) != *id || !p.scratchMatches(pvc, p.scratch(r)) {
-				return state.ErrRecovery
+				return providerRecovery("trusted state or resource identity contradiction")
 			}
 			uid := types.UID(id.UID)
 			rv := pvc.ResourceVersion
@@ -718,7 +862,7 @@ func (p *Provider) cleanup(ctx context.Context, cm *corev1.ConfigMap, r state.Re
 		return safe(err)
 	}
 	if pending {
-		return errors.New("CleanupPending")
+		return cleanupPending()
 	}
 	return nil
 }
@@ -744,6 +888,7 @@ func (p *Provider) now() time.Time {
 	}
 	return time.Now()
 }
+
 var requestUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
 func (p *Provider) selectInvocation(r *state.Record, claim, prime *corev1.PersistentVolumeClaim, params machinery.PopulatorParams) error {
@@ -782,8 +927,69 @@ func (p *Provider) mode() string {
 	return "fixture"
 }
 
+// logWorkerTail captures a short operator-visible slice of worker stderr/stdout
+// before the pod is deleted. Never include Secret bodies; worker logs must not
+// print credentials.
+func (p *Provider) logWorkerTail(ctx context.Context, r state.Record, container string) {
+	raw, err := p.workerLogBytes(ctx, r, container, 80)
+	if err != nil {
+		_ = diag.Error(err, "worker log fetch failed",
+			"namespace", r.Request.Namespace,
+			"name", r.Request.Name,
+			"worker", r.Attempt.Worker.Name,
+		)
+		return
+	}
+	const max = 4096
+	text := string(raw)
+	if len(text) > max {
+		text = text[len(text)-max:]
+	}
+	diag.Note("worker failure log tail",
+		"namespace", r.Request.Namespace,
+		"name", r.Request.Name,
+		"uid", r.Request.UID,
+		"worker", r.Attempt.Worker.Name,
+		"log", text,
+	)
+}
+
+func (p *Provider) workerLogBytes(ctx context.Context, r state.Record, container string, tail int64) ([]byte, error) {
+	if r.Attempt == nil || r.Attempt.Worker == nil || r.Attempt.Worker.Name == "" {
+		return nil, errors.New("worker identity missing")
+	}
+	return p.Client.CoreV1().Pods(r.Attempt.Worker.Namespace).GetLogs(r.Attempt.Worker.Name, &corev1.PodLogOptions{Container: container, TailLines: &tail}).Do(ctx).Raw()
+}
+
+// recoverConverterSuccessFromLogs synthesizes the closed success outcome when the
+// privileged worker wiped its termination file but logged verifying success.
+func (p *Provider) recoverConverterSuccessFromLogs(ctx context.Context, r state.Record, container string) ([]byte, bool) {
+	raw, err := p.workerLogBytes(ctx, r, container, 200)
+	if err != nil {
+		_ = diag.Error(err, "converter success log recovery failed",
+			"namespace", r.Request.Namespace, "name", r.Request.Name, "worker", r.Attempt.Worker.Name)
+		return nil, false
+	}
+	if !strings.Contains(string(raw), "stage=verifying succeeded") {
+		return nil, false
+	}
+	return []byte(`{"schemaVersion":1,"outcome":"succeeded","stage":"verifying","category":"Success"}`), true
+}
+
 func (p *Provider) desiredWorker(r state.Record) *corev1.Pod {
-	return worker.DesiredPod(r, p.mode(), p.WorkerImage, p.WorkerServiceAccount, p.WorkerResources)
+	pod := worker.DesiredPod(r, p.mode(), p.WorkerImage, p.WorkerServiceAccount, p.SourcePullSecretName, p.WorkerEntrypointConfigMap, p.WorkerResources)
+	if p.WorkerAlwaysPull && len(pod.Spec.Containers) > 0 {
+		pod.Spec.Containers[0].ImagePullPolicy = corev1.PullAlways
+	}
+	return pod
+}
+
+func (p *Provider) desiredReset(r state.Record) *corev1.Pod {
+	pod := worker.ResetPod(r)
+	if p.WorkerAlwaysPull && len(pod.Spec.Containers) > 0 {
+		pod.Spec.Containers[0].ImagePullPolicy = corev1.PullAlways
+	}
+	return pod
 }
 
 func (p *Provider) workerMatches(actual, expected *corev1.Pod) bool {

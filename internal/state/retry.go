@@ -2,7 +2,6 @@ package state
 
 import (
 	"reflect"
-	"regexp"
 	"time"
 )
 
@@ -89,24 +88,16 @@ func (r *Record) FailAt(reason string, now time.Time) {
 	r.Cleanup.Prime, r.Cleanup.Finalizer = "retained", "retained"
 }
 
-// Corrected compares only authorized, readable correction signals, never metadata or tag contents.
+// Corrected compares image and credential selection only. Install-default Secret
+// byte rotation under the same name does not reopen a terminal request.
 func Corrected(old, current *InputObservation) bool {
 	if old == nil || current == nil || !old.Valid() || !current.Valid() || current.Source.State == "inaccessible" || current.Credential.State == "inaccessible" {
 		return false
 	}
 	a, b := *old, *current
-	if a.Credential.FingerprintKeyID != "" && b.Credential.FingerprintKeyID != "" && (a.Credential.FingerprintKeyID != b.Credential.FingerprintKeyID || a.Credential.FingerprintKeyCheck != b.Credential.FingerprintKeyCheck) {
-		return false
-	}
 	a.ObservedAt, b.ObservedAt = "", ""
-	// Only the selected default participates; explicit references override it.
-	if a.Selection.Mode == "explicit" {
-		a.Selection.DefaultSecretName = nil
-	}
-	if b.Selection.Mode == "explicit" {
-		b.Selection.DefaultSecretName = nil
-	}
-	a.Credential.ResourceVersion, b.Credential.ResourceVersion = "", ""
+	a.Source.UID, b.Source.UID = "", ""
+	a.Credential.State, b.Credential.State = "", ""
 	return !reflect.DeepEqual(a, b)
 }
 
@@ -119,20 +110,20 @@ func (r Record) Settled() bool {
 // The caller fills the new frozen runtime invocation before saving this transition.
 func (r *Record) Advance(now time.Time, correction *InputObservation, limit int) error {
 	if r.Validate() != nil || r.Retry == nil || r.Retry.Reset != nil && (!r.Retry.Reset.Removed || r.Retry.Reset.CompletedAt == "" || r.Retry.Reset.RecoveryRequired) || r.Attempt == nil || r.Attempt.State != "failed" || r.Failure == nil || r.Result != nil || !r.Settled() {
-		return ErrRecovery
+		return loggedRecovery("invalid retry state")
 	}
 	if r.Attempt.Worker != nil && r.Attempt.WritersStoppedAt == "" {
-		return ErrRecovery
+		return loggedRecovery("invalid retry state")
 	}
 	reopen := r.Cycle.Terminal
 	if reopen {
 		if limit < 0 || !Corrected(r.InputObservation, correction) {
-			return ErrRecovery
+			return loggedRecovery("invalid retry state")
 		}
 	} else {
 		eligible, e := time.Parse(time.RFC3339, r.Cycle.NextRetryAt)
 		if e != nil || now.Before(eligible) || r.Cycle.AttemptsStarted > r.Cycle.RetryLimit || correction != nil {
-			return ErrRecovery
+			return loggedRecovery("invalid retry state")
 		}
 	}
 	previous := &PreviousAttempt{SchemaVersion: r.SchemaVersion, Attempt: *r.Attempt, Input: r.Input, Observation: r.InputObservation, Failure: *r.Failure, Cleanup: r.Cleanup}
@@ -162,50 +153,50 @@ func (r *Record) Advance(now time.Time, correction *InputObservation, limit int)
 func (r Record) validateRetry() error {
 	if r.Retry == nil {
 		if r.Cycle.Number != 1 || r.Cycle.RetryLimit != 0 || r.Cycle.NextRetryAt != "" || r.Cycle.AttemptsStarted > 1 || r.Attempt != nil && r.Attempt.Sequence != 1 {
-			return ErrRecovery
+			return loggedRecovery("invalid retry state")
 		}
 		return nil
 	}
 	x := r.Retry
-	if x.Version != 1 || !regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`).MatchString(x.ResetImage) || x.ServiceAccount == "" || r.Cycle.Number < 1 || r.Cycle.RetryLimit < 0 || r.Cycle.AttemptsStarted < 0 || r.Cycle.AttemptsStarted-1 > r.Cycle.RetryLimit {
-		return ErrRecovery
+	if x.Version != 1 || !validWorkerImage(x.ResetImage) || x.ServiceAccount == "" || r.Cycle.Number < 1 || r.Cycle.RetryLimit < 0 || r.Cycle.AttemptsStarted < 0 || r.Cycle.AttemptsStarted-1 > r.Cycle.RetryLimit {
+		return recovery("invalid retry reset image or cycle budget")
 	}
 	if r.Cycle.NextRetryAt != "" && (!validTime(r.Cycle.NextRetryAt) || r.Cycle.Terminal || r.Phase != "pending" || r.Attempt == nil || r.Attempt.State != "failed" || r.Failure == nil || r.Failure.RetryClass != "transient" || r.Cycle.AttemptsStarted > r.Cycle.RetryLimit) {
-		return ErrRecovery
+		return loggedRecovery("invalid retry state")
 	}
 	if r.Attempt != nil && r.Attempt.State == "failed" {
 		if r.Failure == nil || !validTime(r.Failure.ObservedAt) || r.Failure.RetryClass != RetryClass(r.Failure.Reason) || !oneOf(r.Phase, "pending", "failed") {
-			return ErrRecovery
+			return loggedRecovery("invalid retry state")
 		}
 		if r.Phase == "pending" && r.Cycle.NextRetryAt == "" {
-			return ErrRecovery
+			return loggedRecovery("invalid retry state")
 		}
 		if r.Cycle.NextRetryAt != "" {
 			at, _ := time.Parse(time.RFC3339, r.Failure.ObservedAt)
 			if r.Cycle.NextRetryAt != at.Add(RetryDelay(r.Cycle.AttemptsStarted)).UTC().Format(time.RFC3339Nano) {
-				return ErrRecovery
+				return loggedRecovery("invalid retry state")
 			}
 		}
 	}
 	if x.Correction != nil && !x.Correction.Valid() {
-		return ErrRecovery
+		return loggedRecovery("invalid retry state")
 	}
 	if x.Previous != nil {
 		a := x.Previous
 		if r.Attempt == nil || a.Attempt.Sequence != r.Attempt.Sequence-1 || a.Attempt.State != "failed" || !validTime(a.Failure.ObservedAt) || !oneOf(a.Cleanup.Worker, "complete", "not-created") || !oneOf(a.Cleanup.Scratch, "complete", "not-created") || !oneOf(a.Cleanup.Credentials, "complete", "not-created") {
-			return ErrRecovery
+			return loggedRecovery("invalid retry state")
 		}
 	} else if r.Attempt != nil && r.Attempt.Sequence != 1 {
-		return ErrRecovery
+		return loggedRecovery("invalid retry state")
 	}
 	if owner := x.OutputOwner; owner != nil {
 		if r.Attempt == nil || owner.Attempt.Sequence >= r.Attempt.Sequence || owner.Attempt.Worker == nil || owner.Attempt.State != "failed" || !oneOf(owner.Cleanup.Worker, "complete", "not-created") || !oneOf(owner.Cleanup.Scratch, "complete", "not-created") || !oneOf(owner.Cleanup.Credentials, "complete", "not-created") || owner.Attempt.WritersStoppedAt == "" {
-			return ErrRecovery
+			return loggedRecovery("invalid retry state")
 		}
 	}
 	if z := x.Reset; z != nil {
 		if x.OutputOwner == nil || r.Attempt == nil || z.Version != 1 || z.InvocationID == "" || z.PriorSequence != x.OutputOwner.Attempt.Sequence || z.PV.Name == "" || z.PV.UID == "" || r.Prime.PV == nil || z.PV != *r.Prime.PV || !oneOf(z.Mode, "Block", "Filesystem") || !validTime(z.CreateRequestedAt) || z.Pod != nil && (!validID(*z.Pod) || z.Pod.Namespace != r.Prime.Namespace) || z.CompletedAt != "" && (z.Pod == nil || !validTime(z.CompletedAt)) || z.Removed && z.StoppedAt == "" || z.StoppedAt != "" && (z.Pod == nil || !validTime(z.StoppedAt) || z.ExitCode == nil) || z.CompletedAt != "" && (z.StoppedAt == "" || z.ExitCode == nil || *z.ExitCode != 0) {
-			return ErrRecovery
+			return loggedRecovery("invalid retry state")
 		}
 	}
 	return nil

@@ -277,8 +277,9 @@ func TestPopulateWaitsForResetCessationAndRemovalAndPreservesVerifiedOutput(t *t
 	if _, e = p.Client.CoreV1().PersistentVolumeClaims(claim.Namespace).Update(ctx, claim, metav1.UpdateOptions{}); e != nil {
 		t.Fatal(e)
 	}
-	if p.Populate(ctx, params) == nil {
-		t.Fatal("bound claim admitted for population")
+	params.Pvc = claim
+	if e = p.Populate(ctx, params); e != nil {
+		t.Fatalf("bound Populate must be a no-op: %v", e)
 	}
 	_, after, e := p.Store.Load(ctx, r.Request)
 	if e != nil {

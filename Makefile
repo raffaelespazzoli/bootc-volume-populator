@@ -25,15 +25,14 @@ lint: vet
 	@output="$$(./hack/tools.sh goimports -l $(GO_FILES))" || exit $$?; test -z "$$output" || { printf '%s\n' "$$output"; exit 1; }
 build:
 	go build ./cmd/...
-# Product images: controller (multi-role Go binary) and converter (image-builder entrypoint).
+# Product image: controller (multi-role Go binary). Converter workers use the
+# public image-builder-cli pin with entrypoint from the chart ConfigMap.
 # Fixture remains a kind-only test image under test/images/fixture.
 CONTROLLER_IMAGE ?= localhost/bootc-volume-populator-controller:dev
-CONVERTER_IMAGE ?= localhost/bootc-volume-populator-converter:dev
 images: build
 	mkdir -p bin
 	CGO_ENABLED=0 go build -trimpath -o bin/bootc-volume-populator ./cmd/bootc-volume-populator
 	podman build -f Dockerfile -t "$(CONTROLLER_IMAGE)" .
-	podman build -f build/converter/Containerfile -t "$(CONVERTER_IMAGE)" .
 test: test-prototype
 	./hack/test-format-gates.sh
 	go test -race -count=1 ./...

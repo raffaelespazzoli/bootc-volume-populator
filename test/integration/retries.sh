@@ -29,12 +29,12 @@ import json,sys
 from pathlib import Path
 p=Path(sys.argv[1]);v=json.loads((p/'fixture-values.json').read_text())
 v['retryLimit']=3
-host=v['fixture']['image'].split('/')[0].split(':')[0]
-v['fixture']['image']=host+':5999/fixture:v1'
+host=v['source']['allowedImage'].split('/')[0].split(':')[0]
+v['source']['allowedImage']=host+':5999/fixture:v1'
 (p/'retry-values.json').write_text(json.dumps(v))
 PY
 helm upgrade --install "$release" "$chart" -n "$system" -f "$evidence/retry-values.json" --wait --timeout 180s
-bad_image=$(jq -r '.fixture.image' "$evidence/retry-values.json")
+bad_image=$(jq -r '.source.allowedImage' "$evidence/retry-values.json")
 node=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
 cat <<YAML | kubectl create -f -
 apiVersion: bootc-volume-populator.redhat-cop.com/v1alpha1
@@ -96,7 +96,7 @@ record >"$evidence/metadata-only.json"
 jq -e '.cycle.number==1 and .cycle.attemptsStarted==4' "$evidence/metadata-only.json" >/dev/null
 # Correcting the source is one atomic new cycle; changing allowed fixture configuration alone is not.
 helm upgrade --install "$release" "$chart" -n "$system" -f "$evidence/fixture-values.json" --wait --timeout 180s
-image=$(jq -r '.fixture.image' "$evidence/fixture-values.json")
+image=$(jq -r '.source.allowedImage' "$evidence/fixture-values.json")
 kubectl -n "$tenant" patch bootcimage "$name" --type=merge -p "{\"spec\":{\"image\":\"$image\"}}"
 # The prior terminal projection may remain visible until correction is observed.
 # Judge failure only in the new cycle; never treat the old exhausted cycle as new failure.

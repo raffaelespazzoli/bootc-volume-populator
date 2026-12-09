@@ -32,21 +32,16 @@ kubectl create namespace bootc-fixture-system
 kubectl label namespace bootc-fixture-system pod-security.kubernetes.io/enforce=restricted
 kubectl create namespace bootc-fixture-tenant
 kubectl label namespace bootc-fixture-tenant pod-security.kubernetes.io/enforce=restricted
-# One installation ID and immutable key persist in Kubernetes across chart uninstall.
+# One installation ID persists across chart uninstall so labeled resources stay adoptable.
 python3 - "$state_dir" <<'PY'
-import base64,json,os,secrets,sys,uuid
+import sys,uuid
 path=sys.argv[1]
-installation=str(uuid.uuid4())
-open(path+'/installation-id','w').write(installation+'\n')
-key={'apiVersion':'v1','kind':'Secret','metadata':{'name':'bootc-revision-key','namespace':'bootc-fixture-system'},'immutable':True,'type':'Opaque','data':{'key':base64.b64encode(secrets.token_bytes(32)).decode(),'keyId':base64.b64encode(str(uuid.uuid4()).encode()).decode()}}
-fd=os.open(path+'/key.json',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-with os.fdopen(fd,'w') as f:json.dump(key,f)
+open(path+'/installation-id','w').write(str(uuid.uuid4())+'\n')
 PY
-kubectl create -f "$state_dir/key.json"
-rm "$state_dir/key.json"
 curl -fsSL --max-time 30 https://raw.githubusercontent.com/kubernetes-csi/volume-data-source-validator/v1.0.0/client/config/crd/populator.storage.k8s.io_volumepopulators.yaml -o "$state_dir/registration-crd.yaml"
 printf 'ea4dd38b6be73196df3633e0eddd3c408c4004475b131d95deffed8d6ead1490  %s\n' "$state_dir/registration-crd.yaml" | sha256sum -c -
 kubectl apply -f "$state_dir/registration-crd.yaml"
 kubectl wait --for=condition=Established crd/volumepopulators.populator.storage.k8s.io --timeout=60s
 ./hack/kind/setup-storage.sh
-printf 'Setup complete. Retain %s and the immutable key Secret. Next: hack/kind/build-images.sh\n' "$state_dir"
+./hack/kind/registry-service.sh
+printf 'Setup complete. Retain %s. Next: hack/kind/build-images.sh\n' "$state_dir"

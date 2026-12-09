@@ -12,7 +12,7 @@ printf 'claim=%s\nreader=%s\nrejected=%s\n' "$claim" "$reader" "$rejected" > "$s
 if kubectl -n "$tenant" get pvc "$claim" >/dev/null 2>&1; then echo 'Run identity already exists; choose a fresh run ID' >&2; exit 1; fi
 deploy
 ./test/integration/api.sh
-image=$(jq -r '.fixture.image' "$state_dir/values.json")
+image=$(jq -r '.source.allowedImage' "$state_dir/values.json")
 worker=$(jq -r '.worker.image' "$state_dir/values.json")
 # Explicit tenant identity can request sources/claims only in its own namespace.
 kubectl -n "$tenant" create serviceaccount tenant --dry-run=client -o yaml | kubectl apply -f -

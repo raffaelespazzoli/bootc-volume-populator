@@ -273,37 +273,19 @@ subjects:
 All authorized datasource/PVC creators in that namespace may select the granted
 Secrets. This is namespace authorization, not individual-creator authorization.
 Tenant identities must have no workload or Secret mutation access in the
-controller namespace. The chart's local Secret get/create/delete permissions
-support selected defaults, key validation and request copies; no Secret
-list/watch/update/patch permission or cluster-wide Secret permission is added.
+controller namespace. The chart grants Secret `get` in the controller namespace
+for the optional install-default registry Secret only; no Secret
+list/watch/create/update/patch/delete or cluster-wide Secret permission is added.
 
-`sourcePullSecretName` selects an optional mutable local default. Explicit
-selection takes precedence and invalid selections never fall back. Every new
-PVC reads the selected Secret afresh. Explicit credentials become an immutable,
-request/attempt-owned copy of supported keys; later source rotation does not
-change that copy. The default stays directly mounted read-only and is never
-copied or deleted. Default rotation before startup or during use does not require
-matching preflight content, replace the writer or reset the attempt budget.
-Kubelet projection updates are asynchronous; actual authentication failures
-still fail safely. Worker mounts contain no controller API token or fingerprint
-key. Copy ownership is tied to the worker through the trusted record's attempt,
-copy UID and worker UID; markers alone never authorize deletion.
-
-Retain the administrator's immutable `credentialRevisionKeySecretName` Secret
-across reinstall, including its UUID `keyId` and at least 32 random key bytes.
-Startup verifies immutability and the mounted key against that named Secret.
-Never put key bytes in chart values or command-line arguments. Keyed observations
-use the shared v1 length-prefixed HMAC encoding, including absent versus empty
-supported fields and Secret type, while excluding metadata. The key check detects
-replacement even if the UUID is reused. Changed/missing key material requires
-administrative restoration of the original key; do not delete records, remove
-prime witnesses or reset budgets to recover. Running and verified evidence is
-preserved. Controller startup still requires the retained key; an already-running
-controller preserves accepted completion evidence even when a key mismatch is
-detected. This does not permit keyless startup. Copy deletion may remain pending
-until the original key is restored. Automated key migration and general
-corrective-input reopening remain deferred; this fixture still requires
-`retryLimit=0`.
+`sourcePullSecretName` selects an optional mutable local default. When unset,
+preflight is anonymous. Every preflight GETs the default Secret afresh; invalid
+defaults fail without falling back to anonymous. The default is mounted
+read-only into workers and is never copied or deleted. Byte rotation under the
+same name does not reopen a terminal request (`Corrected` compares image and
+selection only). Kubelet projection updates are asynchronous; authentication
+failures still fail safely. Worker mounts contain no controller API token.
+Retain the fixture `installation-id` across reinstall so labeled resources stay
+adoptable. This fixture still requires `retryLimit=0`.
 
 Rebuild fixture images before testing changed binaries, then run:
 

@@ -5,6 +5,8 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"regexp"
+
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 )
 
 // VMResultOffset locates the result outside scratch GPT metadata and filesystem.
@@ -17,6 +19,11 @@ var vmMagic = []byte("BOOTCRESULTV2\x00\x00\x00")
 var sha256Pattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 var invocationPattern = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
 var sourceDigestPattern = regexp.MustCompile(`^[^\s@]+/[^\s@]+@sha256:[a-f0-9]{64}$`)
+
+func invalidVMResult(detail string) (VMResult, error) {
+	diag.Note("VM result rejected", "detail", detail)
+	return VMResult{}, ErrInvalid
+}
 
 // VMResult is the guest supervisor's v2 outcome, independently verified before use.
 // It contains no arbitrary diagnostic fields or credential values.
@@ -53,16 +60,16 @@ type VMExpectation struct {
 func DecodeVMResult(data []byte) (VMResult, error) {
 	var r VMResult
 	if ValidateJSON(data, MaxOutcomeBytes) != nil {
-		return r, ErrInvalid
+		return invalidVMResult("decode")
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(data, &fields) != nil {
-		return r, ErrInvalid
+		return invalidVMResult("decode")
 	}
 	required := []string{"schemaVersion", "invocationId", "requestUid", "attemptSequence", "sourceDigest", "payloadSHA256", "converterExitCode", "outcome", "stage", "category", "bytes", "sha256"}
 	var version int
 	if json.Unmarshal(fields["schemaVersion"], &version) != nil {
-		return r, ErrInvalid
+		return invalidVMResult("decode")
 	}
 	if version == 3 {
 		required = append(required, "plannedBytes", "outputBytes")
@@ -70,30 +77,30 @@ func DecodeVMResult(data []byte) (VMResult, error) {
 	// Check the exact closed key set before decoding a Go struct: encoding/json
 	// otherwise accepts case aliases that could override a contradictory field.
 	if len(fields) != len(required) {
-		return r, ErrInvalid
+		return invalidVMResult("decode")
 	}
 	for _, key := range required {
 		raw, ok := fields[key]
 		if !ok || bytes.Equal(raw, []byte("null")) {
-			return r, ErrInvalid
+			return invalidVMResult("decode")
 		}
 	}
 	if json.Unmarshal(data, &r) != nil || (r.SchemaVersion != 2 && r.SchemaVersion != 3) || !invocationPattern.MatchString(r.InvocationID) || r.RequestUID == "" || r.AttemptSequence < 1 || !sourceDigestPattern.MatchString(r.SourceDigest) || !sha256Pattern.MatchString(r.PayloadSHA256) || r.ConverterExitCode < 0 || r.ConverterExitCode > 255 {
-		return VMResult{}, ErrInvalid
+		return invalidVMResult("shape")
 	}
 	// Reuse the closed outcome vocabulary without reinterpreting v1 wire messages.
 	outcome, _ := json.Marshal(Outcome{SchemaVersion: 1, Outcome: r.Outcome, Stage: r.Stage, Category: r.Category})
 	if _, err := Decode(outcome); err != nil {
-		return VMResult{}, ErrInvalid
+		return invalidVMResult("shape")
 	}
 	if r.Bytes < 0 || r.SchemaVersion == 2 && r.Bytes > 20*1024*1024*1024 || r.Bytes%512 != 0 || r.SHA256 != "" && !sha256Pattern.MatchString(r.SHA256) {
-		return VMResult{}, ErrInvalid
+		return invalidVMResult("shape")
 	}
 	if r.Outcome == "succeeded" && (r.ConverterExitCode != 0 || r.Bytes < 1024*1024 || !sha256Pattern.MatchString(r.SHA256)) {
-		return VMResult{}, ErrInvalid
+		return invalidVMResult("shape")
 	}
 	if r.SchemaVersion == 3 && (r.PlannedBytes < 0 || r.PlannedBytes%512 != 0 || r.OutputBytes < 0 || r.OutputBytes%512 != 0 || r.Outcome == "succeeded" && (r.PlannedBytes < 1048576 || r.Bytes != r.PlannedBytes || r.Bytes > r.OutputBytes)) {
-		return VMResult{}, ErrInvalid
+		return invalidVMResult("shape")
 	}
 	return r, nil
 }
@@ -106,15 +113,15 @@ func (r VMResult) Matches(e VMExpectation) bool {
 // DecodeVMSlot rejects incomplete writes, unsupported versions and ambiguous padding.
 func DecodeVMSlot(slot []byte) (VMResult, error) {
 	if len(slot) != VMResultSlotBytes || !bytes.Equal(slot[:16], vmMagic) {
-		return VMResult{}, ErrInvalid
+		return invalidVMResult("shape")
 	}
 	length := int(binary.LittleEndian.Uint32(slot[16:20]))
 	if length < 1 || length > MaxOutcomeBytes {
-		return VMResult{}, ErrInvalid
+		return invalidVMResult("shape")
 	}
 	for _, b := range slot[20+length:] {
 		if b != 0 {
-			return VMResult{}, ErrInvalid
+			return invalidVMResult("shape")
 		}
 	}
 	return DecodeVMResult(slot[20 : 20+length])
@@ -125,10 +132,11 @@ func DecodeVMSlot(slot []byte) (VMResult, error) {
 func EncodeVMSlot(r VMResult) ([]byte, error) {
 	data, err := json.Marshal(r)
 	if err != nil {
+		_ = diag.Error(err, "VM result marshal failed")
 		return nil, ErrInvalid
 	}
 	if _, err = DecodeVMResult(data); err != nil {
-		return nil, err
+		return nil, diag.Error(err, "VM result self-validation failed")
 	}
 	slot := make([]byte, VMResultSlotBytes)
 	copy(slot, vmMagic)

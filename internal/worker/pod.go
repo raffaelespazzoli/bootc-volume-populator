@@ -43,11 +43,8 @@ func Pod(r state.Record, image, serviceAccount string) *corev1.Pod {
 	if r.Attempt.Invocation != nil && r.Attempt.Invocation.InsecureRegistry {
 		pod.Spec.Containers[0].Args = append(pod.Spec.Containers[0].Args, "--insecure-registry")
 	}
-	if r.Input.Credential.Mode != "anonymous" {
+	if r.Input.Credential.Mode == "default" {
 		name := r.Input.Credential.Name
-		if r.Input.Credential.Mode == "explicit" {
-			name = state.Name("credentials", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
-		}
 		key := corev1.DockerConfigJsonKey
 		if r.Input.Credential.Type == string(corev1.SecretTypeDockercfg) {
 			key = corev1.DockerConfigKey

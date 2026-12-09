@@ -101,25 +101,28 @@ func TestCorrectionConsumedOnceAndOutputProtected(t *testing.T) {
 	}
 }
 
-func TestCredentialProjectionExcludesMetadataAndRejectsKeyChange(t *testing.T) {
-	secret := "auth"
-	a := &InputObservation{Source: SourceObservation{State: "present", Namespace: "tenant", Name: "source", UID: "source", Image: "registry.test/image:v1", PullSecretName: &secret}, Selection: SelectionObservation{Mode: "explicit"}, Credential: CredentialObservation{State: "present", Namespace: "tenant", Name: secret, UID: "secret", ResourceVersion: "1", FingerprintKeyID: "11111111-1111-1111-1111-111111111111", FingerprintKeyCheck: strings.Repeat("a", 64), ChangeToken: strings.Repeat("b", 64)}, ObservedAt: "2026-11-14T12:00:00Z"}
+func TestCorrectedUsesImageAndSelectionOnly(t *testing.T) {
+	def := "auth"
+	a := &InputObservation{Source: SourceObservation{State: "present", Namespace: "tenant", Name: "source", UID: "source", Image: "registry.test/image:v1"}, Selection: SelectionObservation{Mode: "default", DefaultSecretName: &def}, Credential: CredentialObservation{State: "present", Namespace: "control", Name: def}, ObservedAt: "2026-11-14T12:00:00Z"}
 	b := *a
-	b.Credential.ResourceVersion = "2"
-	unusedDefault := "unselected-default"
-	b.Selection.DefaultSecretName = &unusedDefault
+	b.Source.UID = "other-uid"
+	b.Credential.State = "invalid"
 	if Corrected(a, &b) {
-		t.Fatal("metadata reopened")
+		t.Fatal("uid/state reopened")
 	}
-	b.Credential.ChangeToken = strings.Repeat("c", 64)
+	other := "other"
+	b.Selection.DefaultSecretName = &other
+	b.Credential.Name = other
 	if !Corrected(a, &b) {
-		t.Fatal("content did not reopen")
+		t.Fatal("selection change did not reopen")
 	}
-	b.Credential.FingerprintKeyCheck = strings.Repeat("d", 64)
-	if Corrected(a, &b) {
-		t.Fatal("key replacement reopened")
+	b = *a
+	b.Source.Image = "registry.test/image:v2"
+	if !Corrected(a, &b) {
+		t.Fatal("image change did not reopen")
 	}
-	b.Credential = CredentialObservation{State: "inaccessible", Namespace: "tenant", Name: secret}
+	b = *a
+	b.Credential = CredentialObservation{State: "inaccessible", Namespace: "control", Name: def}
 	if Corrected(a, &b) {
 		t.Fatal("inaccessible reopened")
 	}

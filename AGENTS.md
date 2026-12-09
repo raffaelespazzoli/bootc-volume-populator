@@ -89,6 +89,14 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
 - Go: use gofmt/goimports, idiomatic names, documented exported APIs,
   context propagation, explicit error handling and small consumer-owned
   interfaces. Keep business decisions independently testable.
+- Go errors: every non-nil error must be logged with `diag.Error` /
+  `diag.Note` (or `klog.ErrorS`) before mapping to a closed reason,
+  returning, retrying, or continuing. Prefer `diag.Error(err, msg, keys...)`
+  (logs, returns `err` unchanged). Use `diag.Note` when inventing a closed
+  reason with no underlying error. `RetryScheduled` / `CleanupPending` may
+  skip a second library-boundary log after the failure was already logged
+  and persisted. Never log credentials, tokens, Secret bodies, or auth
+  headers. See `.cursor/rules/go-error-logging.mdc`.
 - Kubebuilder: edit API types and markers, then regenerate deepcopy, CRD and
   RBAC artifacts; do not hand-edit generated output. Keep reconciliation
   idempotent, restart-safe and conflict-aware.
@@ -100,7 +108,8 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
   separation reference; do not import its VMware/XCOPY-specific contracts.
 - Preserve BootcImage v1alpha1 in group
   bootc-volume-populator.redhat-cop.com, plural bootcimages.
-  V1 spec has only required image and optional name-only pullSecretRef.
+  V1 spec has only required image. Registry auth uses install-default
+  sourcePullSecretName, or anonymous when unset (no tenant pullSecretRef).
 - Keep datasource and original PVC in the same user namespace, outside the
   library's controller/working namespace. Place worker, output prime and
   request-owned scratch PVC in the controller namespace.
@@ -109,10 +118,10 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
   the controller process. Story 1.17 may evaluate a privileged controller-ns
   nested `bootc-image-builder` Pod writing raw to the PVC prime; do not treat
   that spike as the default until architecture adopts it.
-- Authorize explicit user credentials before copying supported credential
-  data inward. Otherwise use the configured local default, or anonymous
-  access if no credential is configured. Invalid selected credentials fail
-  without fallback. Separate source authentication from imagePullSecrets.
+- Use the configured local default Secret (sourcePullSecretName), or
+  anonymous access if none is configured. Re-read the default Secret on
+  every preflight; invalid defaults fail without falling back to anonymous.
+  Separate source authentication from imagePullSecrets.
 - Give workers no controller identity or API token. Mount only authorized
   scratch, output and read-only credentials; protect the controller namespace
   against tenant workload creation or mutation.
@@ -133,13 +142,13 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
   2 minutes and 5 minutes. Persist budget and timing across restarts; failed
   preflight consumes budget. Apply specified corrective-input reopening
   rules; never reopen successful requests.
-- Clean owned temporary credentials and scratch on normal completion and
+- Clean owned temporary trust copies and scratch on normal completion and
   abandonment, with retries after API errors; do not depend solely on the
   library's successful cleanup callback. Preserve original/default Secrets
   and completed output.
 - Apply AD-11 uninstall retention to dynamic workers, scratch, primes and
-  credential copies. Use stable installation/request/attempt markers with
-  ownership validation, not Deployment ownership that triggers deletion.
+  request-owned trust copies. Use stable installation/request/attempt markers
+  with ownership validation, not Deployment ownership that triggers deletion.
   Resume adoption and cleanup after reinstall.
 - Helm: use standard chart structure, documented typed lowerCamelCase values,
   values.schema.json, release-aware names, standard labels, stable selectors,

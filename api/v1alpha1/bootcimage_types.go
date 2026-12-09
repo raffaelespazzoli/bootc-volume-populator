@@ -9,20 +9,11 @@ import (
 // GroupVersion identifies the initial namespaced source API.
 var GroupVersion = schema.GroupVersion{Group: "bootc-volume-populator.redhat-cop.com", Version: "v1alpha1"}
 
-// SecretReference names one source-authentication Secret in the source namespace.
-type SecretReference struct {
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:MaxLength=253
-	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`
-	Name string `json:"name"`
-}
-
-// BootcImageSpec has only the source image and optional application credential reference.
+// BootcImageSpec has only the source image. Registry credentials come from the
+// install-default sourcePullSecretName, or anonymous access when that is unset.
 type BootcImageSpec struct {
 	// +kubebuilder:validation:MinLength=1
 	Image string `json:"image"`
-	// +optional
-	PullSecretRef *SecretReference `json:"pullSecretRef,omitempty"`
 }
 
 // BootcImage supplies an image to the volume population framework.

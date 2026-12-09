@@ -2,13 +2,16 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
 	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
@@ -166,7 +169,63 @@ func TestActiveDiagnosticNoopRepairsProjection(t *testing.T) {
 			if claim.Annotations[state.Prefix+"phase"] != r.Phase || claim.Annotations[state.Prefix+"stage"] != r.Stage {
 				t.Fatal("forged projection retained")
 			}
+			if name == "terminal-pod" {
+				want := string(pod.UID) + "/" + string(corev1.PodSucceeded)
+				if claim.Annotations[ForceReconcileAnnotation] != want {
+					t.Fatalf("wake annotation: got %q want %q", claim.Annotations[ForceReconcileAnnotation], want)
+				}
+			}
 		})
+	}
+}
+
+func TestWakeLibraryIdempotentPerTerminalKey(t *testing.T) {
+	ctx := context.Background()
+	p, params, pod := fixtureProvider(t)
+	cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pod.Status.Phase = corev1.PodSucceeded
+	if _, err = p.Client.CoreV1().Pods(pod.Namespace).UpdateStatus(ctx, pod, metav1.UpdateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if err = p.observeActiveDiagnostic(ctx, cm, r); err != nil {
+		t.Fatal(err)
+	}
+	claim, err := p.Client.CoreV1().PersistentVolumeClaims(r.Request.Namespace).Get(ctx, r.Request.Name, metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rv := claim.ResourceVersion
+	want := string(pod.UID) + "/" + string(corev1.PodSucceeded)
+	if claim.Annotations[ForceReconcileAnnotation] != want {
+		t.Fatalf("wake annotation: got %q want %q", claim.Annotations[ForceReconcileAnnotation], want)
+	}
+	if err = p.observeActiveDiagnostic(ctx, cm, r); err != nil {
+		t.Fatal(err)
+	}
+	claim, err = p.Client.CoreV1().PersistentVolumeClaims(r.Request.Namespace).Get(ctx, r.Request.Name, metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if claim.ResourceVersion != rv {
+		t.Fatal("idempotent wake should not rewrite the original PVC")
+	}
+	pod.Status.Phase = corev1.PodFailed
+	if _, err = p.Client.CoreV1().Pods(pod.Namespace).UpdateStatus(ctx, pod, metav1.UpdateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if err = p.observeActiveDiagnostic(ctx, cm, r); err != nil {
+		t.Fatal(err)
+	}
+	claim, err = p.Client.CoreV1().PersistentVolumeClaims(r.Request.Namespace).Get(ctx, r.Request.Name, metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	failedKey := string(pod.UID) + "/" + string(corev1.PodFailed)
+	if claim.Annotations[ForceReconcileAnnotation] != failedKey {
+		t.Fatalf("wake should refresh on new terminal phase: got %q want %q", claim.Annotations[ForceReconcileAnnotation], failedKey)
 	}
 }
 
@@ -278,6 +337,9 @@ func TestStageAndDeadlineEventsDescribeTransition(t *testing.T) {
 	messages := map[string]bool{}
 	for _, event := range events.Items {
 		messages[event.Message] = true
+		if event.Type != corev1.EventTypeWarning {
+			t.Fatalf("retry/failure transitions must be warnings: %+v", event)
+		}
 	}
 	for _, want := range []struct{ stage, deadline string }{{"pulling", "2026-11-16T12:00:30Z"}, {"converting", "2026-11-16T12:00:30Z"}, {"converting", "2026-11-16T12:02:00Z"}} {
 		found := false
@@ -293,5 +355,103 @@ func TestStageAndDeadlineEventsDescribeTransition(t *testing.T) {
 	hostile := populationMessage(state.Record{Reason: "Pending", Stage: "SECRET", Cycle: state.Cycle{NextRetryAt: "SECRET"}})
 	if strings.Contains(hostile, "SECRET") {
 		t.Fatal("unbounded stage/deadline echoed")
+	}
+	exhausted := populationMessage(state.Record{
+		Reason:  "RetryExhausted",
+		Phase:   "failed",
+		Stage:   "preflight",
+		Failure: &state.Failure{Reason: "RegistryUnavailable"},
+		Attempt: &state.Attempt{Ordinal: 4},
+	})
+	if !strings.Contains(exhausted, "caused by RegistryUnavailable") || !strings.Contains(exhausted, diagnosticActions["RegistryUnavailable"]) || !strings.Contains(exhausted, "phase=failed") {
+		t.Fatalf("retry exhaustion buried cause: %q", exhausted)
+	}
+	pullFailed := populationMessage(state.Record{
+		Reason:  "ConversionFailed",
+		Phase:   "failed",
+		Stage:   "pulling",
+		Failure: &state.Failure{Reason: "ConversionFailed", Stage: "pulling", Category: "ConversionFailed"},
+	})
+	if !strings.Contains(pullFailed, "source image pull inside the worker failed") || !strings.Contains(pullFailed, "stage=pulling") || !strings.Contains(pullFailed, "phase=failed") {
+		t.Fatalf("pull-stage conversion failure stayed generic: %q", pullFailed)
+	}
+	if strings.Contains(pullFailed, "Simulated fixture") {
+		t.Fatalf("converter-era diagnostics still say simulated fixture: %q", pullFailed)
+	}
+}
+
+func TestPersistEmitsEventForEachConfigMapPhaseRevision(t *testing.T) {
+	ctx := context.Background()
+	p, params, _ := fixtureProvider(t)
+	cm, r, err := p.Store.Load(ctx, identity(params.Pvc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Phase, r.Stage, r.Reason = "in-progress", "provisioning", "Provisioning"
+	if cm, r, err = p.persist(ctx, cm, r); err != nil {
+		t.Fatal(err)
+	}
+	r.Stage, r.Reason = "converting", "Converting"
+	if cm, r, err = p.persist(ctx, cm, r); err != nil {
+		t.Fatal(err)
+	}
+	r.Phase, r.Stage, r.Reason = "failed", "converting", "ConversionFailed"
+	r.FailAt("ConversionFailed", time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC))
+	if _, _, err = p.persist(ctx, cm, r); err != nil {
+		t.Fatal(err)
+	}
+	events, err := p.Client.CoreV1().Events(params.Pvc.Namespace).List(ctx, metav1.ListOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events.Items) < 3 {
+		t.Fatalf("expected an event per ConfigMap population revision: %d", len(events.Items))
+	}
+	var sawFailure bool
+	for _, event := range events.Items {
+		if event.Reason == "ConversionFailed" {
+			sawFailure = true
+			if event.Type != corev1.EventTypeWarning {
+				t.Fatalf("failure event type: %+v", event)
+			}
+			if !strings.Contains(event.Message, diagnosticActions["ConversionFailed"]) || !strings.Contains(event.Message, "phase=failed") {
+				t.Fatalf("failure event missing full description: %q", event.Message)
+			}
+		}
+	}
+	if !sawFailure {
+		t.Fatal("missing terminal failure event")
+	}
+}
+
+func TestConverterActiveDiagnosticAcceptsConverterPod(t *testing.T) {
+	ctx := context.Background()
+	claim := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Name: "claim", Namespace: "tenant", UID: "claim-uid"}}
+	prime := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Name: "prime", Namespace: "control", UID: "prime-uid"}}
+	r := state.New(installation, identity(claim), identity(prime))
+	if err := r.Reserve(); err != nil {
+		t.Fatal(err)
+	}
+	r.Input = &state.Input{Source: state.Identity{Namespace: "tenant", Name: "source", UID: "source-uid"}, Image: "registry.test/bootc:v1", ResolvedDigest: "registry.test/bootc@sha256:" + strings.Repeat("a", 64), Credential: state.Credential{Mode: "anonymous"}}
+	r.Attempt.Invocation = &state.Invocation{StopVersion: 1, Image: "registry.test/converter@sha256:" + strings.Repeat("b", 64), ServiceAccount: "worker", StorageClass: "standard", WorkerMode: worker.ModeConverter, RunID: "claim-uid", OutputMode: "block"}
+	r.Attempt.Scratch = &state.Identity{Namespace: "control", Name: state.Name("scratch", installation, "tenant", "claim-uid", 1), UID: "scratch-uid"}
+	resources := corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("2"), corev1.ResourceMemory: resource.MustParse("8Gi")}, Limits: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("16Gi")}}
+	entrypointCM := "bootc-converter-entrypoint"
+	pod := worker.DesiredPod(r, worker.ModeConverter, r.Attempt.Invocation.Image, r.Attempt.Invocation.ServiceAccount, "", entrypointCM, resources)
+	pod.UID = "worker-uid"
+	pod.Status = corev1.PodStatus{Phase: corev1.PodRunning}
+	r.Attempt.Worker = &state.Identity{Namespace: pod.Namespace, Name: pod.Name, UID: string(pod.UID)}
+	r.Attempt.State = "running"
+	r.Stage, r.Reason = "converting", "Converting"
+	r.Cleanup.Worker, r.Cleanup.Scratch = "pending", "pending"
+	data, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: state.Name("request", installation, "tenant", "claim-uid", 0), Namespace: "control", UID: "record-uid", Labels: map[string]string{state.Prefix + "installation-id": installation, state.Prefix + "request-uid": "claim-uid", state.Prefix + "component": "request-state"}}, Data: map[string]string{"request.json": string(data)}}
+	client := fake.NewClientset(claim, prime, cm, pod)
+	p := &Provider{Client: client, Store: state.Store{Client: client, Namespace: "control", InstallationID: installation}, WorkerImage: r.Attempt.Invocation.Image, WorkerServiceAccount: "worker", WorkerEntrypointConfigMap: entrypointCM, WorkerMode: worker.ModeConverter, WorkerResources: resources, StorageClass: "standard"}
+	if err := p.observeActiveDiagnostic(ctx, cm, r); err != nil {
+		t.Fatalf("converter observation rejected live worker: %v", err)
 	}
 }

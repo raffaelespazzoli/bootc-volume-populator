@@ -1,79 +1,26 @@
-// Package credentials handles only explicitly selected registry credentials.
+// Package credentials parses install-default registry dockerconfig Secrets.
 package credentials
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/binary"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"hash"
-	"regexp"
 	"strings"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
 	corev1 "k8s.io/api/core/v1"
 )
 
 // ErrUnavailable is a fixed safe diagnostic, never a parser or registry error.
 var ErrUnavailable = errors.New("CredentialUnavailable")
-var ErrKey = errors.New("StateRecoveryRequired")
-var uuid = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-
-// Key is controller-only installation configuration. Never serialize it.
-type Key struct {
-	ID    string
-	Bytes []byte
-}
-
-func (k Key) Validate() error {
-	if !uuid.MatchString(k.ID) || len(k.Bytes) < 32 {
-		return ErrKey
-	}
-	return nil
-}
-func (k Key) Check() string {
-	h := hmac.New(sha256.New, k.Bytes)
-	h.Write([]byte("bootc-fingerprint-key-check-v1"))
-	return hex.EncodeToString(h.Sum(nil))
-}
-func field(h hash.Hash, b []byte) {
-	var n [8]byte
-	binary.BigEndian.PutUint64(n[:], uint64(len(b)))
-	h.Write(n[:])
-	h.Write(b)
-}
-
-// Token implements the exact length-prefixed v1 contract, including absent/empty distinctions.
-func (k Key) Token(installation, namespace, uid string, s *corev1.Secret) (string, error) {
-	if k.Validate() != nil || s == nil {
-		return "", ErrKey
-	}
-	h := hmac.New(sha256.New, k.Bytes)
-	for _, v := range []string{"bootc-credential-content-v1", installation, namespace, uid, string(s.Type)} {
-		field(h, []byte(v))
-	}
-	for _, name := range []string{corev1.DockerConfigKey, corev1.DockerConfigJsonKey} {
-		b, ok := s.Data[name]
-		if ok {
-			h.Write([]byte{1})
-		} else {
-			h.Write([]byte{0})
-		}
-		field(h, b)
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
-}
 
 // Auth is transient registry authorization. It must never be persisted or logged.
 type Auth struct{ Username, Password string }
 
-// Parse accepts the two Kubernetes formats and selects only the exact registry authority.
-// Credential helpers, URL/path aliases and absent entries never invoke ambient fallback.
-func Parse(s *corev1.Secret, registry string) (*Auth, error) {
+func authEntries(s *corev1.Secret) (map[string]json.RawMessage, error) {
 	if s == nil {
+		diag.Note("credential secret is nil")
 		return nil, ErrUnavailable
 	}
 	key := ""
@@ -83,10 +30,12 @@ func Parse(s *corev1.Secret, registry string) (*Auth, error) {
 	case corev1.SecretTypeDockercfg:
 		key = corev1.DockerConfigKey
 	default:
+		diag.Note("credential secret type unsupported", "namespace", s.Namespace, "name", s.Name, "type", string(s.Type))
 		return nil, ErrUnavailable
 	}
 	b, ok := s.Data[key]
 	if !ok || protocol.ValidateJSON(b, 1024*1024) != nil {
+		diag.Note("credential secret dockerconfig key missing or invalid JSON", "namespace", s.Namespace, "name", s.Name, "key", key)
 		return nil, ErrUnavailable
 	}
 	var entries map[string]json.RawMessage
@@ -97,16 +46,21 @@ func Parse(s *corev1.Secret, registry string) (*Auth, error) {
 			CredHelpers map[string]string          `json:"credHelpers"`
 		}
 		if json.Unmarshal(b, &config) != nil || config.CredsStore != "" || len(config.CredHelpers) > 0 {
+			diag.Note("credential secret rejects credsStore/helpers or failed unmarshal", "namespace", s.Namespace, "name", s.Name, "credsStore", config.CredsStore != "", "credHelpers", len(config.CredHelpers))
 			return nil, ErrUnavailable
 		}
 		entries = config.Auths
 	} else if json.Unmarshal(b, &entries) != nil {
+		diag.Note("credential dockercfg unmarshal failed", "namespace", s.Namespace, "name", s.Name)
 		return nil, ErrUnavailable
 	}
-	raw, ok := entries[registry]
-	if !ok {
-		return nil, ErrUnavailable
+	if entries == nil {
+		entries = map[string]json.RawMessage{}
 	}
+	return entries, nil
+}
+
+func authFromEntry(raw json.RawMessage) (*Auth, error) {
 	var entry struct {
 		Username      string `json:"username"`
 		Password      string `json:"password"`
@@ -115,34 +69,42 @@ func Parse(s *corev1.Secret, registry string) (*Auth, error) {
 		RegistryToken string `json:"registrytoken"`
 	}
 	if json.Unmarshal(raw, &entry) != nil || entry.IdentityToken != "" || entry.RegistryToken != "" {
+		diag.Note("credential auth entry rejected: tokens or unmarshal failure")
 		return nil, ErrUnavailable
 	}
 	a := &Auth{Username: entry.Username, Password: entry.Password}
 	if entry.Auth != "" {
 		decoded, e := base64.StdEncoding.DecodeString(entry.Auth)
 		if e != nil {
+			_ = diag.Error(e, "credential auth field base64 decode failed")
 			return nil, ErrUnavailable
 		}
 		u, p, ok := strings.Cut(string(decoded), ":")
 		if !ok || (a.Username != "" && a.Username != u) || (a.Password != "" && a.Password != p) {
+			diag.Note("credential auth field inconsistent with username/password")
 			return nil, ErrUnavailable
 		}
 		a.Username = u
 		a.Password = p
 	}
 	if a.Username == "" || a.Password == "" || strings.ContainsAny(a.Username, ":\r\n") || strings.ContainsAny(a.Password, "\r\n") {
+		diag.Note("credential username/password shape invalid")
 		return nil, ErrUnavailable
 	}
 	return a, nil
 }
 
-// Data returns only supported keys; callers must validate before using a copy.
-func Data(s *corev1.Secret) map[string][]byte {
-	d := map[string][]byte{}
-	for _, k := range []string{corev1.DockerConfigKey, corev1.DockerConfigJsonKey} {
-		if b, ok := s.Data[k]; ok {
-			d[k] = append([]byte(nil), b...)
-		}
+// Parse accepts the two Kubernetes formats and selects only the exact registry authority.
+// Credential helpers, URL/path aliases and absent entries never invoke ambient fallback.
+func Parse(s *corev1.Secret, registry string) (*Auth, error) {
+	entries, err := authEntries(s)
+	if err != nil {
+		return nil, err
 	}
-	return d
+	raw, ok := entries[registry]
+	if !ok {
+		diag.Note("credential secret has no entry for registry", "namespace", s.Namespace, "name", s.Name, "registry", registry)
+		return nil, ErrUnavailable
+	}
+	return authFromEntry(raw)
 }

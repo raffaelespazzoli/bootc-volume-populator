@@ -1,24 +1,24 @@
 apiVersion: bootc-volume-populator.redhat-cop.com/v1alpha1
 kind: BootcImage
 metadata:
-  name: story116-manual-bootc
+  name: raf-manual-bootc
   namespace: bootc-volume-upload-test
 spec:
-  image: quay.io/fedora/fedora-bootc@sha256:2d3e6200ffd438eb808e2ade639355578f90b4adaa315decb2b5c5e3bcc419b7
+  image: quay.io/fedora/fedora-bootc:46
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: story116-manual-bootc
+  name: raf-manual-bootc
   namespace: bootc-volume-upload-test
 spec:
   storageClassName: ontap-san
   volumeMode: Block
-  accessModes: [ReadWriteOnce]
+  accessModes: [ReadWriteMany]
   resources:
     requests:
       storage: 20Gi
   dataSourceRef:
     apiGroup: bootc-volume-populator.redhat-cop.com
     kind: BootcImage
-    name: story116-manual-bootc
+    name: raf-manual-bootc

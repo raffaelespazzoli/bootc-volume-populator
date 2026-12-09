@@ -135,13 +135,9 @@ def main():
     records=[json.loads(cm['data']['request.json']) for cm in m.get('configmaps')['items']
              if cm['metadata'].get('labels',{}).get(m.PREFIX+'component')=='request-state'
              and cm['metadata'].get('labels',{}).get(m.PREFIX+'installation-id')==original['installationId']]
-    protected_names={(m.SYSTEM,v[key]) for v in (original,values,vm_values)
-                     for key in ('sourcePullSecretName','credentialRevisionKeySecretName') if v.get(key)}
+    protected_names={(m.SYSTEM,v['sourcePullSecretName']) for v in (original,values,vm_values)
+                     if v.get('sourcePullSecretName')}
     protected_names.update(selected_credential_names(records))
-    for ns in (m.SYSTEM,m.USER):
-        for source in m.get('bootcimages',namespace=ns)['items']:
-            ref=source.get('spec',{}).get('pullSecretRef') or {}
-            if ref.get('name'):protected_names.add((ns,ref['name']))
     def secret_snapshot():
         # Do not use command(): its output journal must never receive payloads.
         secrets=[secret for ns in (m.SYSTEM,m.USER) for secret in json.loads(subprocess.check_output(
@@ -197,7 +193,7 @@ def main():
         m.save(directory/'source-absent-after-restart.json',absent)
         # Restore the source with the same name for the unmodified library's
         # handoff prerequisites. The admitted source UID remains frozen.
-        source=dict(apiVersion=m.PREFIX[:-1]+'/v1alpha1',kind='BootcImage',metadata=dict(name=name,namespace=m.USER),spec=dict(image=m.SOURCE,pullSecretRef=dict(name='story14-source-auth')))
+        source=dict(apiVersion=m.PREFIX[:-1]+'/v1alpha1',kind='BootcImage',metadata=dict(name=name,namespace=m.USER),spec=dict(image=m.SOURCE))
         m.create(source,directory)
         completed=m.observe(name,uid,'Block','ontap-san',directory)
         s16.wait_record(uid,clean,directory,900)

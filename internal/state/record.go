@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
 )
 
@@ -19,6 +20,28 @@ const Prefix = "bootc-volume-populator.redhat-cop.com/"
 
 // ErrRecovery means no new budget, writer or handoff may be authorized.
 var ErrRecovery = errors.New("StateRecoveryRequired")
+
+// loggedRecovery records operator-visible recovery without an underlying error value.
+func loggedRecovery(detail string) error {
+	diag.Note("state recovery required", "detail", detail)
+	return ErrRecovery
+}
+
+// recovery annotates ErrRecovery for controller logs while remaining errors.Is-compatible.
+func recovery(reason string) error {
+	diag.Note("state recovery required", "reason", reason)
+	return fmt.Errorf("%s: %w", reason, ErrRecovery)
+}
+
+var (
+	imageDigestRef = regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`)
+	imageTagRef    = regexp.MustCompile(`^[^@\s]+/[^@\s]+:[A-Za-z0-9._-]{1,128}$`)
+)
+
+// validWorkerImage accepts digest pins or repository tags (alwaysPull deployments).
+func validWorkerImage(image string) bool {
+	return imageDigestRef.MatchString(image) || imageTagRef.MatchString(image)
+}
 
 // Identity binds an object by immutable UID as well as its namespaced address.
 type Identity struct {
@@ -91,7 +114,6 @@ type Attempt struct {
 	StartedAt        string      `json:"startedAt"`
 	Worker           *Identity   `json:"worker,omitempty"`
 	Scratch          *Identity   `json:"scratch,omitempty"`
-	CredentialCopy   *Identity   `json:"credentialCopy,omitempty"`
 }
 
 // Result is persisted before handoff or successful-worker deletion.
@@ -176,7 +198,7 @@ func (r *Record) ReserveAt(now time.Time) error {
 		return nil
 	}
 	if r.Cycle.Terminal || r.Cycle.AttemptsStarted != 0 || r.NextAttemptSequence != 1 {
-		return ErrRecovery
+		return loggedRecovery("invalid record")
 	}
 	r.Attempt = &Attempt{Sequence: r.NextAttemptSequence, Ordinal: 1, State: "reserved", StartedAt: now.UTC().Format(time.RFC3339Nano)}
 	r.NextAttemptSequence++
@@ -197,14 +219,14 @@ func (r Record) Validate() error {
 	}
 	// Schema 2 (KubeVirt VM) and 3 (appliance) are retired; fail closed.
 	if r.SchemaVersion != 1 || !regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(r.InstallationID) || !validID(r.Request) || !validID(r.Prime.Identity) || r.Revision < 0 || r.Cycle.AttemptsStarted < 0 {
-		return ErrRecovery
+		return loggedRecovery("invalid record")
 	}
 	if !oneOf(r.Phase, "pending", "in-progress", "failed", "succeeded") || !oneOf(r.Stage, "preflight", "provisioning", "scheduling", "pulling", "converting", "verifying", "binding", "cleanup", "complete") || !oneOf(r.Reason, "Pending", "Provisioning", "Scheduling", "Pulling", "Converting", "Verifying", "Binding", "Succeeded", "InvalidSource", "CredentialUnavailable", "CredentialRejected", "UnsupportedConfiguration", "InsufficientCapacity", "RegistryUnavailable", "StorageUnavailable", "WorkerInterrupted", "ConversionFailed", "OutputVerificationFailed", "RetryExhausted", "RetryScheduled", "ResultInvalid", "StateRecoveryRequired", "CleanupPending", "CleanupRequired") {
-		return ErrRecovery
+		return loggedRecovery("invalid record")
 	}
 	for _, s := range []string{r.Cleanup.Worker, r.Cleanup.Credentials, r.Cleanup.Scratch, r.Cleanup.Prime, r.Cleanup.Finalizer} {
 		if !oneOf(s, "not-created", "pending", "complete", "retained") {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
 	}
 	if err := r.validateCleanupDiagnostic(); err != nil {
@@ -212,80 +234,71 @@ func (r Record) Validate() error {
 	}
 	if r.Attempt == nil {
 		if r.Cycle.AttemptsStarted != 0 || r.NextAttemptSequence != 1 || r.Input != nil || r.Result != nil {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
 	} else {
 		a := r.Attempt
 		if a.StopRequestedAt != "" && !validTime(a.StopRequestedAt) || a.WritersStoppedAt != "" && !validTime(a.WritersStoppedAt) || a.Invocation != nil && a.Invocation.StopVersion != 0 && a.Invocation.StopVersion != 1 {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
-		if a.Invocation != nil && (!regexp.MustCompile(`^.+@sha256:[0-9a-f]{64}$`).MatchString(a.Invocation.Image) || a.Invocation.ServiceAccount == "" || a.Invocation.StorageClass == "") {
-			return ErrRecovery
+		if a.Invocation != nil && (!validWorkerImage(a.Invocation.Image) || a.Invocation.ServiceAccount == "" || a.Invocation.StorageClass == "") {
+			return recovery("invalid worker invocation image or identity")
 		}
 		if a.Invocation != nil && a.Invocation.RunID != "" && !regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(a.Invocation.RunID) {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
 		if a.Invocation != nil && a.Invocation.OutputMode != "" && a.Invocation.OutputMode != "filesystem" && a.Invocation.OutputMode != "block" {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
 		if a.Invocation != nil && a.Invocation.WorkerMode != "" && a.Invocation.WorkerMode != "fixture" && a.Invocation.WorkerMode != "converter" {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
 		if a.Sequence < 1 || a.Ordinal < 1 || r.NextAttemptSequence != a.Sequence+1 || r.Cycle.AttemptsStarted != a.Ordinal || !oneOf(a.State, "reserved", "running", "verified", "failed") || !validTime(a.StartedAt) {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
 		if a.Worker != nil && !validID(*a.Worker) || a.Scratch != nil && !validID(*a.Scratch) || a.TrustBundle != nil && (!validID(*a.TrustBundle) || a.TrustBundle.Namespace != r.Prime.Namespace) {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
 		if a.Invocation != nil && a.Invocation.TrustSHA256 != "" && !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(a.Invocation.TrustSHA256) {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
 		if a.State == "running" && (a.Worker == nil || a.Scratch == nil || r.Input == nil) {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
 	}
 	if r.Input != nil && (!validID(r.Input.Source) || !validCredential(r.Input.Credential) || !strings.Contains(r.Input.ResolvedDigest, "@sha256:")) {
-		return ErrRecovery
+		return loggedRecovery("invalid record")
 	}
 	if r.InputObservation != nil && !r.InputObservation.Valid() {
-		return ErrRecovery
-	}
-	if r.Attempt != nil && r.Attempt.CredentialCopy != nil && (!validID(*r.Attempt.CredentialCopy) || r.Attempt.CredentialCopy.Namespace != r.Prime.Namespace || r.Input == nil || r.Input.Credential.Mode != "explicit") {
-		return ErrRecovery
-	}
-	if r.Input != nil && r.Input.Credential.Mode == "explicit" && r.Input.Credential.Namespace != r.Input.Source.Namespace {
-		return ErrRecovery
+		return loggedRecovery("invalid record")
 	}
 	if r.Input != nil && r.Input.Credential.Mode == "default" && r.Input.Credential.Namespace != r.Prime.Namespace {
-		return ErrRecovery
+		return loggedRecovery("invalid record")
 	}
 	if r.Input != nil && r.Input.Credential.Mode != "anonymous" && r.InputObservation == nil {
-		return ErrRecovery
+		return loggedRecovery("invalid record")
 	}
 	if r.Input != nil && r.InputObservation != nil {
 		o := r.InputObservation
 		c := r.Input.Credential
 		if o.Source.State != "present" || o.Source.UID != r.Input.Source.UID || o.Source.Namespace != r.Input.Source.Namespace || o.Source.Name != r.Input.Source.Name || o.Source.Image != r.Input.Image || o.Selection.Mode != c.Mode {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
-		if c.Mode != "anonymous" && (o.Credential.State != "present" || o.Credential.Namespace != c.Namespace || o.Credential.Name != c.Name || o.Credential.UID != c.UID || o.Credential.ResourceVersion != c.ResourceVersion) {
-			return ErrRecovery
-		}
-		if c.Mode == "explicit" && r.Attempt != nil && r.Attempt.State == "running" && r.Attempt.CredentialCopy == nil {
-			return ErrRecovery
+		if c.Mode != "anonymous" && (o.Credential.State != "present" || o.Credential.Namespace != c.Namespace || o.Credential.Name != c.Name) {
+			return loggedRecovery("invalid record")
 		}
 	}
 	if r.Result != nil {
 		v := r.Result
 		if r.Attempt == nil || r.Attempt.Worker == nil || r.Input == nil || r.Prime.PV == nil || r.Attempt.State != "verified" || v.AttemptSequence != r.Attempt.Sequence || v.WorkerUID != r.Attempt.Worker.UID || v.SourceUID != r.Input.Source.UID || v.ResolvedDigest != r.Input.ResolvedDigest || v.PrimeUID != r.Prime.UID || v.PV != *r.Prime.PV || v.PV.Name == "" || v.PV.UID == "" || !v.Verified || v.Outcome != "succeeded" || v.Stage != "verifying" || v.Category != "Success" || !validTime(v.ObservedAt) {
-			return ErrRecovery
+			return loggedRecovery("invalid record")
 		}
 	}
 	if r.Phase == "succeeded" && (r.Result == nil || r.Stage != "complete" || r.Reason != "Succeeded" || !r.Cycle.Terminal) {
-		return ErrRecovery
+		return loggedRecovery("invalid record")
 	}
 	if r.Phase == "failed" && !r.Cycle.Terminal {
-		return ErrRecovery
+		return loggedRecovery("invalid record")
 	}
 	return nil
 }
@@ -307,80 +320,80 @@ func oneOf(s string, values ...string) bool {
 func Decode(data []byte) (Record, error) {
 	var r Record
 	if protocol.ValidateJSON(data, 65536) != nil {
-		return r, ErrRecovery
+		return r, loggedRecovery("invalid record decode")
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(data, &fields) != nil {
-		return r, ErrRecovery
+		return r, loggedRecovery("invalid record decode")
 	}
 	for _, key := range []string{"schemaVersion", "installationId", "request", "prime", "revision", "phase", "stage", "reason", "cycle", "nextAttemptSequence", "cleanup"} {
 		if _, ok := fields[key]; !ok {
-			return r, ErrRecovery
+			return r, loggedRecovery("invalid record decode")
 		}
 	}
 
 	if raw, ok := fields["inputObservation"]; ok {
 		var observation map[string]json.RawMessage
 		if json.Unmarshal(raw, &observation) != nil || !requiredFields(observation, "source", "selection", "credential", "observedAt") {
-			return r, ErrRecovery
+			return r, loggedRecovery("invalid record decode")
 		}
-		for part, required := range map[string][]string{"source": {"state", "namespace", "name", "pullSecretName"}, "selection": {"mode", "defaultSecretName"}, "credential": {"state"}} {
+		for part, required := range map[string][]string{"source": {"state", "namespace", "name"}, "selection": {"mode", "defaultSecretName"}, "credential": {"state"}} {
 			var object map[string]json.RawMessage
 			if json.Unmarshal(observation[part], &object) != nil {
-				return r, ErrRecovery
+				return r, loggedRecovery("invalid record decode")
 			}
 			for _, key := range required {
 				if _, ok := object[key]; !ok {
-					return r, ErrRecovery
+					return r, loggedRecovery("invalid record decode")
 				}
 			}
 		}
 	}
 	var cycle map[string]json.RawMessage
 	if json.Unmarshal(fields["cycle"], &cycle) != nil {
-		return r, ErrRecovery
+		return r, loggedRecovery("invalid record decode")
 	}
 	for _, k := range []string{"number", "attemptsStarted", "retryLimit", "terminal"} {
 		if v, ok := cycle[k]; !ok || string(v) == "null" {
-			return r, ErrRecovery
+			return r, loggedRecovery("invalid record decode")
 		}
 	}
 	if json.Unmarshal(data, &r) != nil {
-		return r, ErrRecovery
+		return r, loggedRecovery("invalid record decode")
 	}
 	// Retired appliance/VM attempt or result slots fail closed.
 	if attempt, ok := fields["attempt"]; ok {
 		var attemptFields map[string]json.RawMessage
 		if json.Unmarshal(attempt, &attemptFields) != nil {
-			return r, ErrRecovery
+			return r, loggedRecovery("invalid record decode")
 		}
 		if _, has := attemptFields["appliance"]; has {
-			return r, ErrRecovery
+			return r, loggedRecovery("invalid record decode")
 		}
 		if _, has := attemptFields["vm"]; has {
-			return r, ErrRecovery
+			return r, loggedRecovery("invalid record decode")
 		}
 	}
 	if result, ok := fields["result"]; ok {
 		var resultFields map[string]json.RawMessage
 		if json.Unmarshal(result, &resultFields) != nil {
-			return r, ErrRecovery
+			return r, loggedRecovery("invalid record decode")
 		}
 		if _, has := resultFields["appliance"]; has {
-			return r, ErrRecovery
+			return r, loggedRecovery("invalid record decode")
 		}
 		if _, has := resultFields["vm"]; has {
-			return r, ErrRecovery
+			return r, loggedRecovery("invalid record decode")
 		}
 	}
 	if r.SchemaVersion == 2 || r.SchemaVersion == 3 {
-		return r, ErrRecovery
+		return r, loggedRecovery("invalid record decode")
 	}
 	if r.Retry != nil {
 		normalized, _ := json.Marshal(r)
 		var originalShape, normalizedShape any
 		if json.Unmarshal(data, &originalShape) != nil || json.Unmarshal(normalized, &normalizedShape) != nil || !sameJSONShape(originalShape, normalizedShape) {
-			return r, ErrRecovery
+			return r, loggedRecovery("invalid record decode")
 		}
 	}
 	return r, r.Validate()

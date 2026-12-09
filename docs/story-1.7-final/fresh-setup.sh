@@ -43,18 +43,12 @@ kubectl create namespace bootc-fixture-system
 kubectl label namespace bootc-fixture-system pod-security.kubernetes.io/enforce=restricted
 kubectl create namespace bootc-fixture-tenant
 kubectl label namespace bootc-fixture-tenant pod-security.kubernetes.io/enforce=restricted
-# One installation ID and immutable key persist in Kubernetes across chart uninstall.
+# One installation ID persists across chart uninstall so labeled resources stay adoptable.
 python3 - "$state_dir" <<'PY'
-import base64,json,os,secrets,sys,uuid
+import sys,uuid
 path=sys.argv[1]
-installation=str(uuid.uuid4())
-open(path+'/installation-id','w').write(installation+'\n')
-key={'apiVersion':'v1','kind':'Secret','metadata':{'name':'bootc-revision-key','namespace':'bootc-fixture-system'},'immutable':True,'type':'Opaque','data':{'key':base64.b64encode(secrets.token_bytes(32)).decode(),'keyId':base64.b64encode(str(uuid.uuid4()).encode()).decode()}}
-fd=os.open(path+'/key.json',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-with os.fdopen(fd,'w') as f:json.dump(key,f)
+open(path+'/installation-id','w').write(str(uuid.uuid4())+'\n')
 PY
-kubectl create -f "$state_dir/key.json"
-rm "$state_dir/key.json"
 curl -fsSL --max-time 30 https://raw.githubusercontent.com/kubernetes-csi/volume-data-source-validator/v1.0.0/client/config/crd/populator.storage.k8s.io_volumepopulators.yaml -o "$state_dir/registration-crd.yaml"
 printf 'ea4dd38b6be73196df3633e0eddd3c408c4004475b131d95deffed8d6ead1490  %s\n' "$state_dir/registration-crd.yaml" | sha256sum -c -
 kubectl apply -f "$state_dir/registration-crd.yaml"
@@ -67,7 +61,7 @@ import json, pathlib, re, sys, urllib.request
 source, target = map(pathlib.Path, sys.argv[1:])
 values = json.loads((source/'values.json').read_text())
 assert not values.get('sourcePullSecretName'), 'fresh fixture must not depend on an existing credential Secret'
-assert values.get('credentialRevisionKeySecretName') == 'bootc-revision-key'
+assert 'credentialRevisionKeySecretName' not in values
 for image in (values['controller']['image'], values['worker']['image'], values['resetImage']):
     match = re.fullmatch(r'localhost:5001/([^@]+)@(sha256:[a-f0-9]{64})', image)
     assert match, 'existing fixture images must be digest pinned'

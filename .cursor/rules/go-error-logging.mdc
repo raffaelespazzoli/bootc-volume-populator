@@ -1,0 +1,37 @@
+---
+description: Log every Go error before mapping, returning, or continuing
+globs: "**/*.go"
+alwaysApply: false
+---
+
+# Go error logging
+
+Every non-nil `error` must be logged with `diag.Error` / `diag.Note` (or
+`klog.ErrorS`) **before** the function maps it to a closed reason, returns,
+retries, or otherwise continues.
+
+```go
+// ❌ BAD — cause discarded for tenants and operators
+if err != nil {
+	return errors.New("RegistryUnavailable")
+}
+
+// ✅ GOOD — operator log, then closed/tenant-safe return
+if err != nil {
+	_ = diag.Error(err, "registry manifest request failed", "host", host)
+	return errors.New("RegistryUnavailable")
+}
+```
+
+## Rules
+
+- Prefer `diag.Error(err, msg, key, value...)` — logs then returns `err` unchanged.
+- Use `diag.Note(msg, ...)` when inventing a closed reason with no underlying `error`.
+- Closed reasons still require a log of the underlying cause when one exists.
+- Never log credentials, tokens, Secret data, or Authorization headers.
+- Host, repository, status, namespaced name, and action are fine.
+- `_ = someCall()` that can fail is forbidden unless the error is logged first.
+- Library-boundary requeue sentinels `RetryScheduled` and `CleanupPending` may be
+  returned from `safe()` without a second log when the failure was already logged
+  and persisted on the request.
+- Tests (`*_test.go`) are exempt unless they assert logging behavior.

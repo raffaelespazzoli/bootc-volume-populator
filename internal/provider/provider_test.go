@@ -128,6 +128,27 @@ func TestDurableResultBeforeHandoffAndCorrectBinding(t *testing.T) {
 		t.Fatal("expected binding not reported")
 	}
 }
+
+func TestPopulateNoopWhenOriginalAlreadyBound(t *testing.T) {
+	p, params, pod := fixtureProvider(t)
+	terminate(t, p, pod, success, 0)
+	if done, err := p.Complete(context.Background(), params); err != nil || !done {
+		t.Fatalf("completion %t %v", done, err)
+	}
+	claim, err := p.Client.CoreV1().PersistentVolumeClaims("tenant").Get(context.Background(), "claim", metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	claim.Spec.VolumeName = "pv"
+	claim.Status.Phase = corev1.ClaimBound
+	if _, err = p.Client.CoreV1().PersistentVolumeClaims("tenant").Update(context.Background(), claim, metav1.UpdateOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	params.Pvc = claim
+	if err := p.Populate(context.Background(), params); err != nil {
+		t.Fatalf("bound Populate must be a no-op, got %v", err)
+	}
+}
 func TestRecordWriteFailureBlocksHandoff(t *testing.T) {
 	p, params, pod := fixtureProvider(t)
 	terminate(t, p, pod, success, 0)

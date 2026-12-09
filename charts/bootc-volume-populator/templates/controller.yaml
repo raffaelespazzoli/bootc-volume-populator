@@ -11,15 +11,10 @@ metadata:
   name: {{ include "bootc.name" . }}-worker
   labels:
     {{- include "bootc.labels" . | nindent 4 }}
-  {{- if eq .Values.worker.mode "converter" }}
   annotations:
     # Pod also sets this; SCC RoleBinding remains Story 1.20 / cluster admin.
     openshift.io/required-scc: privileged
-  {{- end }}
 automountServiceAccountToken: false
-{{- with .Values.imagePullSecrets }}
-imagePullSecrets: {{ toYaml . | nindent 2 }}
-{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -41,9 +36,6 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
       serviceAccountName: {{ include "bootc.name" . }}
-      {{- with .Values.imagePullSecrets }}
-      imagePullSecrets: {{ toYaml . | nindent 8 }}
-      {{- end }}
       securityContext:
         # Do not pin runAsUser/runAsGroup: OpenShift restricted-v2 assigns the
         # namespace SCC uid-range. Hardcoding 65532 fails admission on OCP.
@@ -52,24 +44,35 @@ spec:
       containers:
         - name: controller
           image: {{ .Values.controller.image | quote }}
+          {{- if .Values.controller.alwaysPull }}
+          imagePullPolicy: Always
+          {{- end }}
           args:
             - --namespace={{ .Release.Namespace }}
             - --installation-id={{ .Values.installationId }}
             - --worker-mode={{ .Values.worker.mode }}
             - --worker-image={{ .Values.worker.image }}
             - --worker-service-account={{ include "bootc.name" . }}-worker
-            {{- if and (eq .Values.worker.mode "converter") .Values.worker.resources }}
+            {{- if eq .Values.worker.mode "converter" }}
+            - --worker-entrypoint-configmap={{ include "bootc.name" . }}-converter-entrypoint
+            {{- end }}
+            {{- if .Values.worker.alwaysPull }}
+            - --worker-always-pull=true
+            {{- end }}
+            {{- if .Values.worker.resources }}
             - {{ printf "--worker-resources-json=%s" (.Values.worker.resources | toJson) | quote }}
             {{- end }}
-            {{- if eq .Values.worker.mode "fixture" }}
-            - --fixture-image={{ .Values.fixture.image }}
-            - --insecure-fixture-registry={{ .Values.fixture.insecureRegistry }}
+            {{- if .Values.source.allowedImage }}
+            - --allowed-source-image={{ .Values.source.allowedImage }}
+            {{- end }}
+            {{- if .Values.source.insecureRegistry }}
+            - --insecure-registry=true
             {{- end }}
             - --storage-class={{ .Values.storageClassName }}
-            - --reset-image={{ .Values.resetImage }}
+            # Reset uses the same multi-role binary as the controller.
+            - --reset-image={{ .Values.controller.image }}
             - --retry-limit={{ .Values.retryLimit }}
             - --log-level={{ .Values.logLevel }}
-            - --credential-revision-key-secret-name={{ .Values.credentialRevisionKeySecretName }}
             {{- if .Values.sourcePullSecretName }}
             - --source-pull-secret-name={{ .Values.sourcePullSecretName }}
             {{- end }}
@@ -81,26 +84,17 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           resources: {{ toYaml .Values.controller.resources | nindent 12 }}
+          {{- if .Values.trustBundleSecretName }}
           volumeMounts:
-            - name: revision-key
-              mountPath: /var/run/bootc-key
-              readOnly: true
-            {{- if .Values.trustBundleSecretName }}
             - name: trust-bundle
               mountPath: /var/run/bootc-trust
               readOnly: true
-            {{- end }}
+          {{- end }}
+      {{- if .Values.trustBundleSecretName }}
       volumes:
-        - name: revision-key
-          secret:
-            secretName: {{ .Values.credentialRevisionKeySecretName }}
-            items:
-              - {key: key, path: key}
-              - {key: keyId, path: keyId}
-        {{- if .Values.trustBundleSecretName }}
         - name: trust-bundle
           secret:
             secretName: {{ .Values.trustBundleSecretName }}
             items:
               - {key: ca.crt, path: ca-bundle.crt}
-        {{- end }}
+      {{- end }}

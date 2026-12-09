@@ -4,7 +4,9 @@ import (
 	"context"
 	"reflect"
 
+	"github.com/redhat-cop/bootc-volume-populator/internal/diag"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
+	"github.com/redhat-cop/bootc-volume-populator/internal/storage"
 	"github.com/redhat-cop/bootc-volume-populator/internal/worker"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -18,7 +20,8 @@ func (p *Provider) scratch(r state.Record) *corev1.PersistentVolumeClaim {
 		class = r.Attempt.Invocation.StorageClass
 	}
 	name := state.Name("scratch", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
-	return &corev1.PersistentVolumeClaim{ObjectMeta: worker.Metadata(r, p.Store.Namespace, name, "scratch"), Spec: corev1.PersistentVolumeClaimSpec{AccessModes: []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce}, StorageClassName: &class, Resources: corev1.VolumeResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceStorage: resource.MustParse("1Gi")}}}}
+	size := resource.NewQuantity(storage.ScratchBytes, resource.BinarySI)
+	return &corev1.PersistentVolumeClaim{ObjectMeta: worker.Metadata(r, p.Store.Namespace, name, "scratch"), Spec: corev1.PersistentVolumeClaimSpec{AccessModes: []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce}, StorageClassName: &class, Resources: corev1.VolumeResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceStorage: *size}}}}
 }
 
 // recoverResources closes create-response/record-write gaps before any deletion.
@@ -26,41 +29,26 @@ func (p *Provider) scratch(r state.Record) *corev1.PersistentVolumeClaim {
 func (p *Provider) recoverResources(ctx context.Context, cm *corev1.ConfigMap, r state.Record) (*corev1.ConfigMap, state.Record, error) {
 	original, err := state.Decode([]byte(cm.Data["request.json"]))
 	if err != nil {
-		return cm, r, err
-	}
-	if r.Input != nil && r.Input.Credential.Mode == "explicit" && r.Attempt.CredentialCopy == nil && r.Cleanup.Credentials != "complete" {
-		secret, e := p.Client.CoreV1().Secrets(p.Store.Namespace).Get(ctx, p.copyName(r), metav1.GetOptions{})
-		if apierrors.IsNotFound(e) {
-			r.Cleanup.Credentials = "complete"
-		} else if e != nil {
-			return cm, r, e
-		} else {
-			if !p.copyMatches(secret, r) {
-				return cm, r, state.ErrRecovery
-			}
-			id := identity(secret)
-			r.Attempt.CredentialCopy = &id
-			r.Cleanup.Credentials = "pending"
-		}
+		return cm, r, diag.Error(err, "recover resources record decode failed")
 	}
 	workerName := state.Name("worker", r.InstallationID, r.Request.Namespace, r.Request.UID, r.Attempt.Sequence)
 	pod, err := p.Client.CoreV1().Pods(p.Store.Namespace).Get(ctx, workerName, metav1.GetOptions{})
 	if err != nil && !apierrors.IsNotFound(err) {
-		return cm, r, err
+		return cm, r, diag.Error(err, "recover resources worker pod read failed")
 	}
 	if apierrors.IsNotFound(err) {
 		if r.Attempt.Worker != nil && r.Attempt.WritersStoppedAt == "" {
-			return cm, r, state.ErrRecovery
+			return cm, r, providerRecovery("worker pod missing while writers not stopped")
 		}
 		r.Cleanup.Worker = "complete"
 	} else {
 		if r.Input == nil || pod.UID == "" || r.Attempt.Worker != nil && identity(pod) != *r.Attempt.Worker {
-			return cm, r, state.ErrRecovery
+			return cm, r, providerRecovery("worker pod missing while writers not stopped")
 		}
 		if r.Attempt.Invocation == nil {
 			// A legacy verified record may adopt only its already-recorded successful pod.
 			if r.Result == nil || r.Attempt.Worker == nil || len(pod.Spec.Containers) != 1 {
-				return cm, r, state.ErrRecovery
+				return cm, r, providerRecovery("worker pod missing while writers not stopped")
 			}
 			r.Attempt.Invocation = &state.Invocation{Image: pod.Spec.Containers[0].Image, ServiceAccount: pod.Spec.ServiceAccountName, StorageClass: p.StorageClass}
 		}
@@ -70,8 +58,8 @@ func (p *Provider) recoverResources(ctx context.Context, cm *corev1.ConfigMap, r
 		if expectedRecord.Attempt.Scratch == nil {
 			expectedRecord.Attempt.Scratch = &state.Identity{Namespace: p.Store.Namespace, Name: p.scratch(r).Name}
 		}
-		if !worker.Matches(pod, worker.Pod(expectedRecord, "", "")) {
-			return cm, r, state.ErrRecovery
+		if !p.workerMatches(pod, p.desiredWorker(expectedRecord)) {
+			return cm, r, providerRecovery("worker pod missing while writers not stopped")
 		}
 		if r.Attempt.Worker == nil {
 			id := identity(pod)
@@ -83,13 +71,13 @@ func (p *Provider) recoverResources(ctx context.Context, cm *corev1.ConfigMap, r
 		desired := p.scratch(r)
 		scratch, e := p.Client.CoreV1().PersistentVolumeClaims(p.Store.Namespace).Get(ctx, desired.Name, metav1.GetOptions{})
 		if e != nil && !apierrors.IsNotFound(e) {
-			return cm, r, e
+			return cm, r, diag.Error(e, "recover resources scratch PVC read failed")
 		}
 		if apierrors.IsNotFound(e) {
 			r.Cleanup.Scratch = "complete"
 		} else {
 			if r.Input == nil || scratch.UID == "" || !p.scratchMatches(scratch, desired) {
-				return cm, r, state.ErrRecovery
+				return cm, r, providerRecovery("worker pod missing while writers not stopped")
 			}
 			id := identity(scratch)
 			r.Attempt.Scratch = &id
@@ -97,10 +85,17 @@ func (p *Provider) recoverResources(ctx context.Context, cm *corev1.ConfigMap, r
 		}
 	}
 	if !reflect.DeepEqual(original, r) {
+		// Recovery must not fail closed on tenant projection; ownership binding is already validated.
 		if _, err = p.Store.Save(ctx, cm, r); err != nil {
-			return cm, r, err
+			return cm, r, diag.Error(err, "recover resources persist failed")
 		}
-		return p.Store.Load(ctx, r.Request)
+		cm, r, err = p.Store.Load(ctx, r.Request)
+		if err != nil {
+			return cm, r, diag.Error(err, "recover resources reload failed")
+		}
+		if e := p.project(ctx, r); e != nil {
+			_ = diag.Error(e, "recover resources tenant projection failed")
+		}
 	}
 	return cm, r, nil
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strings"
 	"testing"
 	"time"
 
@@ -157,7 +156,7 @@ func TestObserverRetiresOnlyAfterOperatorResolvesLibraryStorage(t *testing.T) {
 }
 
 func TestCleanupReplacementDiagnosticsAndTimestamps(t *testing.T) {
-	for _, kind := range []string{"worker", "scratch", "copy"} {
+	for _, kind := range []string{"worker", "scratch"} {
 		t.Run(kind, func(t *testing.T) {
 			ctx := context.Background()
 			p, params, pod := fixtureProvider(t)
@@ -178,29 +177,6 @@ func TestCleanupReplacementDiagnosticsAndTimestamps(t *testing.T) {
 				replace = func(uid string) {
 					scratch.UID = types.UID(uid)
 					_, _ = p.Client.CoreV1().PersistentVolumeClaims(scratch.Namespace).Update(ctx, scratch, metav1.UpdateOptions{})
-				}
-			case "copy":
-				id := state.Identity{Namespace: "control", Name: "copy", UID: "original-copy"}
-				editRecord(t, p, func(r *state.Record) {
-					r.Attempt.CredentialCopy = &id
-					r.Cleanup.Credentials = "pending"
-					name := "auth"
-					r.Input.Credential = state.Credential{Mode: "explicit", Namespace: "tenant", Name: name, UID: "source-secret", ResourceVersion: "1", Type: string(corev1.SecretTypeDockerConfigJson)}
-					r.InputObservation = &state.InputObservation{Source: state.SourceObservation{State: "present", Namespace: r.Input.Source.Namespace, Name: r.Input.Source.Name, UID: r.Input.Source.UID, Image: r.Input.Image, PullSecretName: &name}, Selection: state.SelectionObservation{Mode: "explicit"}, Credential: state.CredentialObservation{State: "present", Namespace: "tenant", Name: name, UID: "source-secret", ResourceVersion: "1", FingerprintKeyID: installation, FingerprintKeyCheck: strings.Repeat("a", 64), ChangeToken: strings.Repeat("b", 64)}, ObservedAt: r.Attempt.StartedAt}
-				})
-				_, updated, e := p.Store.Load(ctx, identity(params.Pvc))
-				if e != nil {
-					t.Fatal(e)
-				}
-				pod = worker.Pod(updated, "", "")
-				pod.UID = "worker-uid"
-				_, _ = p.Client.CoreV1().Pods(pod.Namespace).Update(ctx, pod, metav1.UpdateOptions{})
-				terminate(t, p, pod, success, 0)
-				secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: id.Namespace, Name: id.Name, UID: "replacement"}}
-				_, _ = p.Client.CoreV1().Secrets(id.Namespace).Create(ctx, secret, metav1.CreateOptions{})
-				replace = func(uid string) {
-					secret.UID = types.UID(uid)
-					_, _ = p.Client.CoreV1().Secrets(id.Namespace).Update(ctx, secret, metav1.UpdateOptions{})
 				}
 			}
 			replace("replacement")
@@ -239,8 +215,6 @@ func TestCleanupReplacementDiagnosticsAndTimestamps(t *testing.T) {
 				terminate(t, p, pod, success, 0)
 			case "scratch":
 				replace("scratch-uid")
-			case "copy":
-				_ = p.Client.CoreV1().Secrets("control").Delete(ctx, "copy", metav1.DeleteOptions{})
 			}
 			now = now.Add(time.Minute)
 			r = reconcile()
@@ -329,15 +303,17 @@ func TestCleanupProjectionAndClearancePreserveOutcome(t *testing.T) {
 		if diagnostic != "" {
 			events, _ := p.Client.CoreV1().Events(claim.Namespace).List(ctx, metav1.ListOptions{})
 			want := "CleanupRequired"
+			wantType := corev1.EventTypeWarning
 			if diagnostic == "CleanupPending" {
 				want = "CleanupPending"
+				wantType = corev1.EventTypeNormal
 			}
 			found := false
 			for _, event := range events.Items {
 				if event.Reason == want && event.InvolvedObject.UID == claim.UID {
 					found = true
-					if event.Type != corev1.EventTypeWarning {
-						t.Fatal("cleanup event classification")
+					if event.Type != wantType {
+						t.Fatalf("cleanup event classification: got %s want %s", event.Type, wantType)
 					}
 				}
 			}
