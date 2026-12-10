@@ -1,2 +1,0 @@
-# Obsolete for Block output path.
-# Boot disk bytes are on the Block PVC device; use vm.yaml directly after the builder Completes.

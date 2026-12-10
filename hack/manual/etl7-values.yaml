@@ -1,7 +1,8 @@
-# etl7 install values for charts/bootc-volume-populator
+# Owner's manual etl7 install values; not used by any automated test or CI.
 # Install:
 #   helm upgrade --install bootc-volume-populator charts/bootc-volume-populator \
-#     -n bootc-volume-upload -f hack/etl7-values.yaml
+#     -n bootc-volume-upload -f hack/manual/etl7-values.yaml
+# Then: oc apply -f hack/manual/fedora-image-test.yaml
 #
 # Controller :latest from ./hack/build.sh. Worker uses the chart-default
 # image-builder-cli pin; entrypoint comes from the chart ConfigMap.

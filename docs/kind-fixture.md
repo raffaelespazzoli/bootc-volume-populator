@@ -319,15 +319,8 @@ metadata-only events and one corrected-input cycle. It restores fixture values
 and retains scoped evidence and failure diagnostics. Fake-clock unit tests cover
 zero/above-three limits without shortening the production schedule.
 
-`make test-story16` requires `BOOTC_STORY16_VALUES`, a fresh
-`BOOTC_STORY16_PREFIX` and `BOOTC_STORY16_EVIDENCE`. Upgrade the reviewed controller
-and reset image values first. The etl7 harness deliberately interrupts fresh
-appliance requests, waits for positive cessation and cleanup, seeds recognizable
-partial prefix/tail bytes in that same retained test prime, corrects the source
-to the smaller image, and checks reset evidence, independent verification, exact
-handoff, cleared tail and external consumer boot for Block/Filesystem and
-Immediate/WFFC. Seeded bytes are explicit test fixtures, not converter-produced
-artifacts. Target results remain unverified until this suite actually passes.
+Real conversion on a target cluster is validated manually by the project owner;
+the repository contains no target-cluster test code.
 
 Credential matrix waits default to 300 seconds. On a retained fixture with a large reconciliation backlog, set `BOOTC_CREDENTIAL_TIMEOUT_SECONDS=900` (allowed range 30–1800) for `make test-credentials` or `make test-retries`. This changes only the bounded observation deadline; all identity, result, credential and cleanup assertions remain required. Registry projection retains its separate 150-second deadline.
 

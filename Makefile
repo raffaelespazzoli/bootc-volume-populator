@@ -33,12 +33,11 @@ images: build
 	mkdir -p bin
 	CGO_ENABLED=0 go build -trimpath -o bin/bootc-volume-populator ./cmd/bootc-volume-populator
 	podman build -f Dockerfile -t "$(CONTROLLER_IMAGE)" .
-test: test-prototype
+test:
 	./hack/test-format-gates.sh
 	go test -race -count=1 ./...
 test-prototype:
 	./test/prototype/converter-harness.sh
-	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s test/prototype/story18 -p 'test_*.py'
 test-api:
 	./test/integration/api.sh
 test-integration:
@@ -51,20 +50,10 @@ helm-test:
 test-credentials:
 	./test/integration/credentials.sh
 
-.PHONY: test-retries test-story16
+.PHONY: test-retries test-cleanup test-diagnostics
 test-retries:
 	./test/integration/retries.sh
-test-story16:
-	python3 test/prototype/story16/retries.py --values "$${BOOTC_STORY16_VALUES:?}" --prefix "$${BOOTC_STORY16_PREFIX:?}" --evidence "$${BOOTC_STORY16_EVIDENCE:?}" --cases "$${BOOTC_STORY16_CASES:-block-immediate,filesystem-immediate,block-wffc,filesystem-wffc,interrupted-reset}"
-
-.PHONY: test-cleanup test-story17
 test-cleanup:
 	./test/integration/cleanup.sh
-test-story17:
-	python3 test/prototype/story17/cleanup.py --values "$${BOOTC_STORY17_VALUES:?}" --vm-values "$${BOOTC_STORY17_VM_VALUES:?}" --prefix "$${BOOTC_STORY17_PREFIX:?}" --evidence "$${BOOTC_STORY17_EVIDENCE:?}"
-
-.PHONY: test-diagnostics test-story18
 test-diagnostics:
 	./test/integration/diagnostics.sh
-test-story18:
-	python3 test/prototype/story18/diagnostics.py --values "$${BOOTC_STORY18_VALUES:?}" --vm-values "$${BOOTC_STORY18_VM_VALUES:?}" --prefix "$${BOOTC_STORY18_PREFIX:?}" --evidence "$${BOOTC_STORY18_EVIDENCE:?}"

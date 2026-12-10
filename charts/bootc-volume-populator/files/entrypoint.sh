@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Product converter: image-builder / bootc → raw on the mounted output PVC.
-# Provenance: Story 1.17 spike (hack/prototype/story117) + manual Block path.
+# Provenance: Story 1.17 spike + manual Block path.
 set -euo pipefail
 umask 077
 

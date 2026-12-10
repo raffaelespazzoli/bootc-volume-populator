@@ -130,11 +130,6 @@ time is available. API uncertainty preserves state and retries observation.
 
 `make test-diagnostics` runs real-controller kind tests with simulated bytes,
 canary checks and a separate Pod reading the entire persisted fixture file.
-`make test-story18` runs fresh representative preflight, guest pulling, conversion
-and capacity failures on etl7 across VM and appliance modes. Set the documented
-`BOOTC_STORY18_VALUES`, `BOOTC_STORY18_VM_VALUES`, `BOOTC_STORY18_PREFIX` and
-`BOOTC_STORY18_EVIDENCE` variables to candidate values, a unique `story18-` name
-and an unused evidence directory. Candidate controller images must be pinned;
-current Helm configuration and protected Secret identities are restored/checked.
-Passing kind does not establish target support. Retained negative requests and
-output remain available for diagnosis and library-owned recovery.
+Passing kind does not establish target support; real conversion is validated
+manually by the project owner. Retained negative requests and output remain
+available for diagnosis and library-owned recovery.

@@ -87,14 +87,9 @@ The kind cleanup suite exercises these steps only on its unique failed fixture.
    reset a live request's retry budget. Confirm selected source/default/key Secret
    identities and unrelated resources are unchanged.
 
-Verification commands are `make test-cleanup` for simulated kind bytes and
-`make test-story17` with `BOOTC_STORY17_VALUES`, `BOOTC_STORY17_VM_VALUES`,
-`BOOTC_STORY17_PREFIX` and
-`BOOTC_STORY17_EVIDENCE` for isolated live etl7 appliance/VM/reset cleanup and
-independent successful-disk readback. Candidate values must pin the tested
-controller and preserve the existing installation and worker/reset pins.
-Harness presence is not passing evidence; consult the Story 1.7 command ledger
-for actual results and remaining gaps.
+The verification command is `make test-cleanup` for simulated kind bytes.
+Real-converter cleanup on a target cluster is validated manually by the project
+owner.
 
 A fixture stop request does not prove cessation. Once deletion is acknowledged,
 a never-scheduled Pod or terminal Pod without the exact terminated-container

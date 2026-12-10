@@ -16,16 +16,10 @@ See [the kind fixture guide](docs/kind-fixture.md) for prerequisites, explicit
 administrator setup, commands, limits and retained-resource recovery. Planning
 and acceptance authority live in `_bmad-output/initiative-bootc-volume-populator/`.
 
-For offline verification, use Python 3.11 or newer and install the pinned prototype
-requirements in a virtual environment:
+`make test` runs the offline Go race tests; it does not contact a cluster. Live
+API, integration and Helm lifecycle checks remain separate kind targets
+documented in the fixture guide.
 
-```sh
-python3 -m venv /tmp/bootc-prototype-tests
-/tmp/bootc-prototype-tests/bin/python -m pip install -r hack/prototype/requirements.txt
-PATH="/tmp/bootc-prototype-tests/bin:$PATH" make test
-```
-
-`make test` includes the Go race tests and every offline Pod/VM harness and disk
-verification suite. `make test-prototype` runs only the offline Python suites;
-neither command starts a VM or contacts a cluster. Live API, integration and Helm
-lifecycle checks remain separate targets documented in the fixture guide.
+Real conversion on a target cluster is validated manually by the project owner
+and is not part of CI; the owner's install values and sample manifest live in
+`hack/manual/`.
