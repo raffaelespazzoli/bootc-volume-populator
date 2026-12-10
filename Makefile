@@ -5,8 +5,8 @@ BOOTC_CACHE_ROOT := $(if $(XDG_CACHE_HOME),$(XDG_CACHE_HOME),$(HOME)/.cache)/boo
 export GOPATH ?= $(BOOTC_CACHE_ROOT)/go
 export GOMODCACHE ?= $(GOPATH)/pkg/mod
 export GOCACHE ?= $(BOOTC_CACHE_ROOT)/go-build
-GO_FILES := $(shell find api cmd internal -name '*.go' -type f)
-.PHONY: fmt fmt-check vet lint generate generate-check build images test test-prototype test-api test-integration helm-check helm-test test-credentials
+GO_FILES := $(shell find api cmd internal test -name '*.go' -type f)
+.PHONY: fmt fmt-check vet lint generate generate-check build images test test-prototype test-api test-integration helm-check helm-test test-credentials test-e2e
 fmt:
 	gofmt -w $(GO_FILES)
 	./hack/tools.sh goimports -w $(GO_FILES)
@@ -21,6 +21,7 @@ generate-check:
 	./hack/generate-check.sh
 vet:
 	go vet ./...
+	go vet -tags e2e ./test/e2e/...
 lint: vet
 	@output="$$(./hack/tools.sh goimports -l $(GO_FILES))" || exit $$?; test -z "$$output" || { printf '%s\n' "$$output"; exit 1; }
 build:
@@ -40,6 +41,8 @@ test-prototype:
 	./test/prototype/converter-harness.sh
 test-api:
 	./test/integration/api.sh
+test-e2e:
+	go test -tags e2e -count=1 -timeout 30m -v ./test/e2e/...
 test-integration:
 	./test/integration/run.sh
 helm-check:
