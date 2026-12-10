@@ -303,3 +303,16 @@ packaged-Go/provider acceptance passed the etl7 Block/Filesystem immediate/WFFC
 matrix, failure/rotation/security checks and mixed-runtime lifecycle through
 handoff and external boot. See `docs/story-1.13-acceptance-index.json`. This
 measured opt-in profile does not establish support for untested platforms.
+
+## Verification lanes decision — 2026-12-10
+
+Owner decision. Automated verification is Go only: unit tests (`make test`),
+a Go kind integration suite using the simulated fixture worker, and Helm
+render/lifecycle checks. Real conversion, storage compatibility and least
+privilege on the target cluster (etl7) are validated manually by the project
+owner, who accepts the risk that no automated gate exercises a real
+image-builder conversion. The repository keeps no target-cluster test code;
+the owner's manual install values and sample manifest live in `hack/manual/`.
+This supersedes the requirement for recorded target-cluster prototype evidence
+as an automated or repository acceptance gate; it does not claim support for
+untested platforms.

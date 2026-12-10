@@ -65,10 +65,11 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
   failures requires separate authorization.
 
 
-- TODO during scaffolding: establish reproducible Makefile and CI targets for
-  formatting, vet/lint, generation consistency, build, unit tests, kind
-  integration tests and Helm validation. Verify targets before documenting
-  their invocation; do not present nonexistent commands as working.
+- Test code is Go only (plus minimal shell for cluster/registry setup and
+  image builds); do not add Python. Unit tests run via `make test`; kind
+  integration logic lives in Go under `test/e2e` (build tag `e2e`).
+  Verify targets before documenting their invocation; do not present
+  nonexistent commands as working.
 - Require unit tests for changed behavior, including validation, credential
   selection, retry budgets, attempt isolation and completion decisions.
 - Require integration tests on kind using the real controller, worker test
@@ -80,9 +81,11 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
   cleanup. Distinguish simulated conversion from real converter validation.
 - Require Helm lint/render checks with default and representative overrides,
   plus kind install, upgrade, uninstall and reinstall/adoption tests.
-- Require separate OpenShift/Virtualization 4.22 prototype evidence for actual
-  conversion, VM boot, storage compatibility and least privilege. Passing
-  kind tests does not establish target-platform support.
+- Real conversion, storage compatibility and least privilege on the target
+  cluster (etl7) are validated manually by the project owner, who accepts
+  that risk. Keep no target-cluster test code in the repository; CI gates
+  are Go unit tests, the Go kind suite and Helm checks. Passing kind tests
+  does not establish target-platform support.
 
 ## Conventions that differ from defaults
 
@@ -159,7 +162,7 @@ Planning lives under `_bmad-output/initiative-bootc-volume-populator/`.
 - Resolve deferred R2-3 before independent recovery/worker implementation and
   R2-4 before cancellation/failure cleanup implementation. Do not invent
   trusted state storage or failed-prime/PV/finalizer ownership.
-- Keep converter support gated on the target-cluster prototype; reopen the
-  adopted converter direction if it cannot satisfy the security gate.
+- Converter support rests on the owner's manual target-cluster validation;
+  reopen the adopted converter direction if it cannot satisfy the security gate.
 
 <!-- /bmad:context -->
