@@ -111,14 +111,28 @@ func NewEnv(ctx context.Context, cfg framework.Config) (*Env, error) {
 }
 
 // Deploy installs or upgrades the product chart with the fixture values.
-func (e *Env) Deploy(ctx context.Context) error {
-	cmd := exec.CommandContext(ctx, "helm", "upgrade", "--install", framework.Release,
+func (e *Env) Deploy(ctx context.Context) error { return e.deployFile(ctx, e.Config.Values()) }
+
+func (e *Env) deployFile(ctx context.Context, values string) error {
+	if _, err := e.helm(ctx, "upgrade", "--install", framework.Release,
 		filepath.Join(e.repoRoot, "charts", "bootc-volume-populator"),
-		"--namespace", framework.SystemNamespace, "-f", e.Config.Values(), "--wait", "--timeout", "180s")
-	cmd.Env = append(os.Environ(), "KUBECONFIG="+e.Config.Kubeconfig())
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("helm upgrade --install: %w\n%s", err, out)
+		"--namespace", framework.SystemNamespace, "-f", values, "--wait", "--timeout", "180s"); err != nil {
+		return err
 	}
+	return e.waitControllerReady(ctx)
+}
+
+func (e *Env) helm(ctx context.Context, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, "helm", args...)
+	cmd.Env = append(os.Environ(), "KUBECONFIG="+e.Config.Kubeconfig())
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return nil, fmt.Errorf("helm %s: %w\n%s", args[0], err, out)
+	}
+	return out, nil
+}
+
+func (e *Env) waitControllerReady(ctx context.Context) error {
 	return wait.PollUntilContextTimeout(ctx, 2*time.Second, 180*time.Second, true, func(ctx context.Context) (bool, error) {
 		var d appsv1.Deployment
 		if err := e.Client.Get(ctx, client.ObjectKey{Namespace: framework.SystemNamespace, Name: controllerDeployment}, &d); err != nil {

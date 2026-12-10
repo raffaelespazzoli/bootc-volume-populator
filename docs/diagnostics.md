@@ -128,7 +128,7 @@ feed. Guest pulling/converting/verifying failures become visible only after the
 identity-checked structured result is read. No percentage or estimated completion
 time is available. API uncertainty preserves state and retries observation.
 
-`make test-diagnostics` runs real-controller kind tests with simulated bytes,
+`make test-e2e E2E_RUN=TestDiagnostics` runs real-controller kind tests with simulated bytes,
 canary checks and a separate Pod reading the entire persisted fixture file.
 Passing kind does not establish target support; real conversion is validated
 manually by the project owner. Retained negative requests and output remain

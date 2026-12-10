@@ -34,6 +34,8 @@ type Config struct {
 	StateDir string
 	// PhaseWait bounds each wait for a PVC phase annotation.
 	PhaseWait time.Duration
+	// RetryWait bounds waiting for a full retry schedule to exhaust.
+	RetryWait time.Duration
 }
 
 // Kubeconfig is the fixture-scoped kubeconfig written by hack/kind/setup.sh.
@@ -47,7 +49,7 @@ func (c Config) Context() string { return "kind-" + c.Cluster }
 
 // LoadConfig mirrors hack/dev-env.sh defaults; explicit environment overrides win.
 func LoadConfig(getenv func(string) string) (Config, error) {
-	c := Config{Cluster: getenv("BOOTC_FIXTURE_CLUSTER_NAME"), StateDir: getenv("BOOTC_FIXTURE_STATE_DIR"), PhaseWait: defaultWait}
+	c := Config{Cluster: getenv("BOOTC_FIXTURE_CLUSTER_NAME"), StateDir: getenv("BOOTC_FIXTURE_STATE_DIR"), PhaseWait: defaultWait, RetryWait: 900 * time.Second}
 	if c.Cluster == "" {
 		c.Cluster = DefaultCluster
 	}
@@ -62,14 +64,27 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		}
 		c.StateDir = filepath.Join(base, "bootc-volume-populator", "fixture")
 	}
-	if raw := getenv("BOOTC_FIXTURE_WAIT_SECONDS"); raw != "" {
-		seconds, err := strconv.Atoi(raw)
-		if err != nil || time.Duration(seconds)*time.Second < minWait || time.Duration(seconds)*time.Second > maxWait {
-			return Config{}, fmt.Errorf("BOOTC_FIXTURE_WAIT_SECONDS must be an integer in 30–1800, got %q", raw)
-		}
-		c.PhaseWait = time.Duration(seconds) * time.Second
+	var err error
+	if c.PhaseWait, err = seconds(getenv, "BOOTC_FIXTURE_WAIT_SECONDS", c.PhaseWait, maxWait); err != nil {
+		return Config{}, err
+	}
+	if c.RetryWait, err = seconds(getenv, "BOOTC_RETRY_WAIT_SECONDS", c.RetryWait, 3600*time.Second); err != nil {
+		return Config{}, err
 	}
 	return c, nil
+}
+
+func seconds(getenv func(string) string, name string, fallback, upper time.Duration) (time.Duration, error) {
+	raw := getenv(name)
+	if raw == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(raw)
+	d := time.Duration(n) * time.Second
+	if err != nil || d < minWait || d > upper {
+		return 0, fmt.Errorf("%s must be an integer in %d–%d seconds, got %q", name, int(minWait.Seconds()), int(upper.Seconds()), raw)
+	}
+	return d, nil
 }
 
 // NewRunID returns a fresh DNS-safe identifier that isolates one test's resources.

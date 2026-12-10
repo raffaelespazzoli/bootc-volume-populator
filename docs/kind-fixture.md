@@ -66,8 +66,15 @@ source hack/dev-env.sh
 ./hack/kind/setup.sh
 ./hack/kind/build-images.sh
 make fmt-check vet lint generate-check build test helm-check
-make test-api test-integration helm-test
+make test-e2e
 ```
+
+`make test-e2e` runs the Go kind suite in `test/e2e` (build tag `e2e`): API
+validation, tenant denial, verified handoff, Helm upgrade/uninstall/reinstall,
+credential matrix, retries, cleanup/recovery and diagnostics. The full suite
+takes about 45 minutes; select scenarios with a Go test regexp, for example
+`make test-e2e E2E_RUN=TestDefaultCredentialMatrix`. Tests that change chart
+values redeploy the fixture values when they finish.
 
 
 `hack/dev-env.sh` and the fixture scripts default to persistent locations:
@@ -159,8 +166,9 @@ values, installation ID and key. Inspect retained UIDs and actual PVC/PV claimRe
 before any administrator recovery; this scaffold supplies no automatic migration
 or key-rotation/reset procedure.
 
-Tests retain the cluster/resources and collect bounded sanitized diagnostics in
-`$BOOTC_FIXTURE_STATE_DIR/diagnostics` before any cleanup on failure. The baseline
+A failing test retains its resources and collects bounded sanitized diagnostics
+in `$BOOTC_FIXTURE_STATE_DIR/diagnostics-e2e-<run-id>`; a passing test deletes
+the resources it created. The baseline
 Helm test covers install, upgrade, uninstall, existing output and record/key
 retention, reinstall and a reader after reinstall. Active-attempt uninstall,
 interrupted handoff, API-error integration and the full negative matrix remain
@@ -290,15 +298,14 @@ adoptable. This fixture still requires `retryLimit=0`.
 Rebuild fixture images before testing changed binaries, then run:
 
 ```sh
-make test-credentials
+make test-e2e E2E_RUN=TestDefaultCredentialMatrix
 ```
 
 The isolated matrix uses generated test credentials and a bounded fixture
-registry, rotates the actual registry password after observing its projected update,
-and exercises both formats, explicit/default/anonymous selection, denied,
-missing and invalid references, source rotation, controller restart, PV handoff,
-owned-copy cleanup and canary checks. It restores the ordinary fixture controller
-configuration on exit and retains isolated resources for inspection. Required
+registry, rotates the actual registry password and waits until the registry
+enforces it, and exercises both formats, default/anonymous selection, missing
+and invalid defaults, controller restart, PV handoff and canary checks. It
+restores the ordinary fixture controller configuration on exit. Required
 unit tests cover exact HMAC vectors, metadata exclusion, key replacement, copy
 recovery/ownership and reading rotated mounted defaults. Failure diagnostics must
 never include Secret JSON or raw registry errors.
@@ -313,36 +320,28 @@ records or retained prime/PV evidence to force a retry.
 
 ## Story 1.6 verification
 
-`make test-retries` exercises the real dedicated kind controller with a transient
-registry refusal, persisted backoff across restart, four-attempt exhaustion,
-metadata-only events and one corrected-input cycle. It restores fixture values
-and retains scoped evidence and failure diagnostics. Fake-clock unit tests cover
-zero/above-three limits without shortening the production schedule.
+`TestRetryBudgetSurvivesRestartAndReopensOnCorrection` exercises the real
+dedicated kind controller with a transient registry refusal, persisted backoff
+across restart, four-attempt exhaustion, metadata-only events and one
+corrected-input cycle; `TestMissingStateNeverReadmitsWitnessedPrime` covers
+lost protected state. Fake-clock unit tests cover zero/above-three limits
+without shortening the production schedule.
 
 Real conversion on a target cluster is validated manually by the project owner;
 the repository contains no target-cluster test code.
 
-Credential matrix waits default to 300 seconds. On a retained fixture with a large reconciliation backlog, set `BOOTC_CREDENTIAL_TIMEOUT_SECONDS=900` (allowed range 30–1800) for `make test-credentials` or `make test-retries`. This changes only the bounded observation deadline; all identity, result, credential and cleanup assertions remain required. Registry projection retains its separate 150-second deadline.
-
-The shared handoff/phase wait defaults to 240 seconds and accepts `BOOTC_FIXTURE_WAIT_SECONDS=900` for the same retained-fixture backlog (range 30–1800). It uses an elapsed-time deadline and retains all result assertions and failure diagnostics.
-
-Story 1.6 target runs default to all five cases. Set `BOOTC_STORY16_CASES`
-to a comma-separated subset of `block-immediate`, `filesystem-immediate`,
-`block-wffc`, `filesystem-wffc`, and `interrupted-reset` to run selected fresh
-cases. `result.json` records the selected names/count and reports `matrixPassed`
-only when all five cases pass in that run; partial runs require separately retained
-evidence for omitted cases. The tail probe checks Filesystem backing-file length
-against trusted verified `outputBytes`, then scans every byte after the verified
-artifact through output capacity for zeros in both modes, preserving the artifact's
-backup GPT.
-
-The retry harness also uses `BOOTC_FIXTURE_WAIT_SECONDS` for initial admission (default 120 seconds). Its exhaustion observation defaults to 900 seconds and accepts `BOOTC_RETRY_WAIT_SECONDS=1800` (range 30–3600). These are harness observation bounds; persisted retry delays and attempt-count assertions do not change.
+Each phase/record wait defaults to 240 seconds and accepts
+`BOOTC_FIXTURE_WAIT_SECONDS` (range 30–1800) for a retained fixture with a large
+reconciliation backlog. Retry exhaustion observation defaults to 900 seconds and
+accepts `BOOTC_RETRY_WAIT_SECONDS` (range 30–3600). These are observation bounds
+only; persisted retry delays and all assertions do not change.
 
 ## Safe diagnostic regression
 
 See [diagnostics](diagnostics.md) for original-PVC annotations/events, remediation,
 retry timing and runtime observability limits. After rebuilding fixture images,
-`make test-diagnostics` runs preflight failure, forged-readiness repair, stale-field
-removal, event idempotency, verified handoff, credential canary checks and a
-separate restricted Pod reading all persisted simulated bytes. Evidence is kept
-under `$BOOTC_FIXTURE_STATE_DIR/diagnostics-*`. This is simulated conversion only.
+`make test-e2e E2E_RUN=TestDiagnostics` runs a missing-default preflight failure,
+forged-readiness repair, stale-field removal, event idempotency, verified
+handoff with a default credential, credential canary checks and a separate
+restricted Pod reading all persisted simulated bytes. This is simulated
+conversion only.

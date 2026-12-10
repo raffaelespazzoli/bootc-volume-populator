@@ -87,7 +87,8 @@ The kind cleanup suite exercises these steps only on its unique failed fixture.
    reset a live request's retry budget. Confirm selected source/default/key Secret
    identities and unrelated resources are unchanged.
 
-The verification command is `make test-cleanup` for simulated kind bytes.
+The verification command is `make test-e2e E2E_RUN='TestVerifiedOutput|TestAbandoned|TestStaleWriter|TestFailedRequest'`
+for simulated kind bytes.
 Real-converter cleanup on a target cluster is validated manually by the project
 owner.
 

@@ -6,7 +6,7 @@ export GOPATH ?= $(BOOTC_CACHE_ROOT)/go
 export GOMODCACHE ?= $(GOPATH)/pkg/mod
 export GOCACHE ?= $(BOOTC_CACHE_ROOT)/go-build
 GO_FILES := $(shell find api cmd internal test -name '*.go' -type f)
-.PHONY: fmt fmt-check vet lint generate generate-check build images test test-prototype test-api test-integration helm-check helm-test test-credentials test-e2e
+.PHONY: fmt fmt-check vet lint generate generate-check build images test test-e2e helm-check
 fmt:
 	gofmt -w $(GO_FILES)
 	./hack/tools.sh goimports -w $(GO_FILES)
@@ -37,26 +37,9 @@ images: build
 test:
 	./hack/test-format-gates.sh
 	go test -race -count=1 ./...
-test-prototype:
-	./test/prototype/converter-harness.sh
-test-api:
-	./test/integration/api.sh
+# Kind integration suite (simulated fixture worker); select tests with E2E_RUN=<regexp>.
+E2E_RUN ?= .
 test-e2e:
-	go test -tags e2e -count=1 -timeout 30m -v ./test/e2e/...
-test-integration:
-	./test/integration/run.sh
+	go test -tags e2e -count=1 -timeout 90m -v -run '$(E2E_RUN)' ./test/e2e/...
 helm-check:
 	./test/helm/render.sh
-helm-test:
-	./test/helm/lifecycle.sh
-
-test-credentials:
-	./test/integration/credentials.sh
-
-.PHONY: test-retries test-cleanup test-diagnostics
-test-retries:
-	./test/integration/retries.sh
-test-cleanup:
-	./test/integration/cleanup.sh
-test-diagnostics:
-	./test/integration/diagnostics.sh

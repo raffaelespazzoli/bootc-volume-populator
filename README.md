@@ -16,9 +16,9 @@ See [the kind fixture guide](docs/kind-fixture.md) for prerequisites, explicit
 administrator setup, commands, limits and retained-resource recovery. Planning
 and acceptance authority live in `_bmad-output/initiative-bootc-volume-populator/`.
 
-`make test` runs the offline Go race tests; it does not contact a cluster. Live
-API, integration and Helm lifecycle checks remain separate kind targets
-documented in the fixture guide.
+`make test` runs the offline Go race tests; it does not contact a cluster.
+`make test-e2e` runs the Go kind integration suite (simulated conversion)
+described in the fixture guide.
 
 Real conversion on a target cluster is validated manually by the project owner
 and is not part of CI; the owner's install values and sample manifest live in
