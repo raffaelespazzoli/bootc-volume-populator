@@ -14,6 +14,19 @@ import (
 	"github.com/redhat-cop/bootc-volume-populator/internal/protocol"
 )
 
+// encodeVMSlot packs a VMResult for DecodeVMSlot tests (product encoder removed).
+func encodeVMSlot(r protocol.VMResult) ([]byte, error) {
+	data, err := json.Marshal(r)
+	if err != nil {
+		return nil, err
+	}
+	slot := make([]byte, protocol.VMResultSlotBytes)
+	copy(slot, []byte("BOOTCRESULTV2\x00\x00\x00"))
+	binary.LittleEndian.PutUint32(slot[16:20], uint32(len(data)))
+	copy(slot[20:], data)
+	return slot, nil
+}
+
 func diskFixture() []byte {
 	b := make([]byte, 1048576)
 	b[510] = 0x55
@@ -75,7 +88,7 @@ func TestOutputBindsSlotAndRejectsFailedConverter(t *testing.T) {
 	e := protocol.VMExpectation{InvocationID: "12345678-1234-1234-1234-123456789abc", RequestUID: "request", AttemptSequence: 1, SourceDigest: "quay.io/example/source@sha256:" + hash(disk), PayloadSHA256: hash(disk), ArtifactBytes: int64(len(disk))}
 	r := protocol.VMResult{SchemaVersion: 2, InvocationID: e.InvocationID, RequestUID: e.RequestUID, AttemptSequence: e.AttemptSequence, SourceDigest: e.SourceDigest, PayloadSHA256: e.PayloadSHA256, Outcome: "succeeded", Stage: "verifying", Category: "Success", Bytes: e.ArtifactBytes, SHA256: hash(disk)}
 	scratch := make([]byte, protocol.VMResultOffset+protocol.VMResultSlotBytes)
-	slot, err := protocol.EncodeVMSlot(r)
+	slot, err := encodeVMSlot(r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +106,7 @@ func TestOutputBindsSlotAndRejectsFailedConverter(t *testing.T) {
 	r.ConverterExitCode = 1
 	r.Bytes = 0
 	r.SHA256 = ""
-	slot, err = protocol.EncodeVMSlot(r)
+	slot, err = encodeVMSlot(r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +195,7 @@ func TestDynamicOutputVerifiesPlanAndRejectsStaleOrForgedSize(t *testing.T) {
 		case "hash":
 			testResult.SHA256 = strings.Repeat("a", 64)
 		}
-		slot, err := protocol.EncodeVMSlot(testResult)
+		slot, err := encodeVMSlot(testResult)
 		if err != nil {
 			t.Fatal(err)
 		}

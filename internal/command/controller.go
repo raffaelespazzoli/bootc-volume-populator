@@ -31,7 +31,6 @@ import (
 	"github.com/redhat-cop/bootc-volume-populator/internal/source"
 	"github.com/redhat-cop/bootc-volume-populator/internal/state"
 	storagepolicy "github.com/redhat-cop/bootc-volume-populator/internal/storage"
-	storagev1 "k8s.io/api/storage/v1"
 )
 
 // RunController starts only the controller role. It is not used by reset or verify.
@@ -181,17 +180,6 @@ func ValidLogLevel(level string) bool {
 	return level == "info" || level == "debug"
 }
 
-// ImagePinsValid applies the accepted Quay digest contract before reconciliation.
-func ImagePinsValid(images ...string) bool {
-	pattern := regexp.MustCompile(`^quay\.io/[^\s@]+@sha256:[a-f0-9]{64}$`)
-	for _, image := range images {
-		if !pattern.MatchString(image) {
-			return false
-		}
-	}
-	return true
-}
-
 // populationLimiterMaxDelay caps lib-volume-populator WaitForDataPopulationFinished
 // backoff. The library default grows to 1000s; without a wake, Complete after a
 // long conversion can sit for minutes. Pair with wakeLibrary on worker terminal.
@@ -205,21 +193,4 @@ func PopulationLimiter(mode string) workqueue.TypedRateLimiter[any] {
 		workqueue.NewTypedItemExponentialFailureRateLimiter[any](5*time.Millisecond, populationLimiterMaxDelay),
 		&workqueue.TypedBucketRateLimiter[any]{Limiter: rate.NewLimiter(rate.Limit(10), 100)},
 	)
-}
-
-// ConfigureCandidateScratch disables only new admission on an optional lookup
-// failure. Frozen and legacy attempts do not consume these mutable defaults.
-// Diagnostics are fixed categories: never log API errors or object contents.
-func ConfigureCandidateScratch(candidate *storagepolicy.Options, sc *storagev1.StorageClass, err error) string {
-	candidate.ScratchClassUID = ""
-	if err != nil {
-		candidate.Enabled = false
-		return "CandidateAdmissionDisabled: StorageUnavailable"
-	}
-	if sc == nil || !storagepolicy.ScratchClassMatches(sc, candidate.ScratchClassName) || !storagepolicy.ProvisionerAllowed(sc.Provisioner, candidate.AllowedProvisioners) || sc.UID == "" {
-		candidate.Enabled = false
-		return "CandidateAdmissionDisabled: UnsupportedConfiguration"
-	}
-	candidate.ScratchClassUID = string(sc.UID)
-	return ""
 }

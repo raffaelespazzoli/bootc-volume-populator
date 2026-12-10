@@ -68,12 +68,6 @@ func Decode(data []byte) (Outcome, error) {
 	return invalidOutcome("category")
 }
 
-// Successful requires both a valid success result and a successful process exit.
-func Successful(data []byte, exitCode int32) bool {
-	o, err := Decode(data)
-	return err == nil && exitCode == 0 && o.Outcome == "succeeded"
-}
-
 // ValidateJSON rejects ambiguous JSON before decoding trusted structured state.
 func ValidateJSON(data []byte, limit int) error {
 	if len(data) > limit || !utf8.Valid(data) {

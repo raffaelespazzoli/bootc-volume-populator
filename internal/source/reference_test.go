@@ -52,12 +52,12 @@ func TestResolveActualManifestAndRejectCredentials(t *testing.T) {
 	defer server.Close()
 	image := strings.TrimPrefix(server.URL, "http://") + "/fixture:v1"
 	resolver := Resolver{AllowedImage: image, Insecure: true}
-	result, err := resolver.Resolve(context.Background(), api.BootcImageSpec{Image: image})
+	result, err := resolver.ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: image}, nil)
 	expected := strings.TrimPrefix(server.URL, "http://") + "/fixture@" + fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(body)))
 	if err != nil || result != expected {
 		t.Fatalf("resolve: %s %v", result, err)
 	}
-	_, err = resolver.Resolve(context.Background(), api.BootcImageSpec{Image: "attacker.test/fixture:v1"})
+	_, err = resolver.ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: "attacker.test/fixture:v1"}, nil)
 	if err == nil || calls != 1 {
 		t.Fatal("unapproved registry contacted")
 	}
@@ -70,7 +70,7 @@ func TestMissingManifestIsInvalidSource(t *testing.T) {
 	}))
 	defer server.Close()
 	image := strings.TrimPrefix(server.URL, "http://") + "/fixture:missing"
-	_, err := (Resolver{AllowedImage: image, Insecure: true}).Resolve(context.Background(), api.BootcImageSpec{Image: image})
+	_, err := (Resolver{AllowedImage: image, Insecure: true}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: image}, nil)
 	if !errors.Is(err, ErrInvalidSource) {
 		t.Fatalf("missing manifest: %v", err)
 	}
@@ -82,12 +82,12 @@ func TestDigestQualifiedManifestMismatch(t *testing.T) {
 	defer server.Close()
 	prefix := strings.TrimPrefix(server.URL, "http://") + "/fixture@sha256:"
 	exact := prefix + fmt.Sprintf("%x", sha256.Sum256(body))
-	got, err := (Resolver{AllowedImage: exact, Insecure: true}).Resolve(context.Background(), api.BootcImageSpec{Image: exact})
+	got, err := (Resolver{AllowedImage: exact, Insecure: true}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: exact}, nil)
 	if err != nil || got != exact {
 		t.Fatalf("exact digest: %s %v", got, err)
 	}
 	mismatch := prefix + strings.Repeat("0", 64)
-	if _, err := (Resolver{AllowedImage: mismatch, Insecure: true}).Resolve(context.Background(), api.BootcImageSpec{Image: mismatch}); err != ErrInvalidSource {
+	if _, err := (Resolver{AllowedImage: mismatch, Insecure: true}).ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: mismatch}, nil); err != ErrInvalidSource {
 		t.Fatalf("manifest mismatch accepted: %v", err)
 	}
 }
@@ -116,7 +116,7 @@ func TestSelectedAuthAndRedirectIsolation(t *testing.T) {
 	if _, e := resolver.ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: image}, auth); e != nil {
 		t.Fatal(e)
 	}
-	if _, e := resolver.Resolve(context.Background(), api.BootcImageSpec{Image: image}); e == nil || e.Error() != "CredentialRejected" {
+	if _, e := resolver.ResolveWithAuth(context.Background(), api.BootcImageSpec{Image: image}, nil); e == nil || e.Error() != "CredentialRejected" {
 		t.Fatal("anonymous fallback")
 	}
 	redirect = true

@@ -127,24 +127,6 @@ func DecodeVMSlot(slot []byte) (VMResult, error) {
 	return DecodeVMResult(slot[20 : 20+length])
 }
 
-// EncodeVMSlot produces one fixed-size, zero-padded supervisor write.
-// Callers must fsync and shut down before an independent reader is launched.
-func EncodeVMSlot(r VMResult) ([]byte, error) {
-	data, err := json.Marshal(r)
-	if err != nil {
-		_ = diag.Error(err, "VM result marshal failed")
-		return nil, ErrInvalid
-	}
-	if _, err = DecodeVMResult(data); err != nil {
-		return nil, diag.Error(err, "VM result self-validation failed")
-	}
-	slot := make([]byte, VMResultSlotBytes)
-	copy(slot, vmMagic)
-	binary.LittleEndian.PutUint32(slot[16:20], uint32(len(data)))
-	copy(slot[20:], data)
-	return slot, nil
-}
-
 // SizeMatches validates the planned artifact against the frozen request, never zero unknown size.
 func (r VMResult) SizeMatches(e VMExpectation) bool {
 	if e.StorageVersion == 2 {

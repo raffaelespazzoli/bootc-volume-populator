@@ -4,15 +4,15 @@ import "testing"
 
 func TestSetLevelGatesDebug(t *testing.T) {
 	SetLevel(LevelInfo)
-	if DebugEnabled() {
+	if debugEnabled.Load() {
 		t.Fatal("info must disable debug")
 	}
 	SetLevel(LevelDebug)
-	if !DebugEnabled() {
+	if !debugEnabled.Load() {
 		t.Fatal("debug must enable debug")
 	}
 	SetLevel("trace")
-	if DebugEnabled() {
+	if debugEnabled.Load() {
 		t.Fatal("unknown levels must not enable debug")
 	}
 	SetLevel(LevelInfo)

@@ -2,7 +2,6 @@
 package storage
 
 import (
-	"math"
 	"regexp"
 
 	corev1 "k8s.io/api/core/v1"
@@ -19,7 +18,6 @@ const (
 	FilesystemOverhead int64 = 393216
 	MeasuredSource           = "quay.io/raffaelespazzoli/bootc-populator-private-story14@sha256:2e897a67e6abe2d5084e864968d174e535e487b5baa0c028795949aaa9aa8606"
 	MeasuredBuilder          = "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:96ee2625a5283c739e1e7d3d5395c1c8de1d548ae10d146bdd39e06b52ee457c"
-	MeasuredAppliance        = "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:fba63d5655ec9aaca97d85c5cd31c00f7dccb5b902bf892922f1a241802a7af8"
 )
 
 // Options configures new admissions only; disabled admission preserves recovery.
@@ -70,10 +68,6 @@ type Admission struct {
 	Failure *Failure `json:"failure,omitempty"`
 }
 
-func rejected(reason, volume string, required, available int64) *Admission {
-	return &Admission{Version: 1, Failure: &Failure{reason, volume, required, available}}
-}
-
 func mode(p *corev1.PersistentVolumeClaim) corev1.PersistentVolumeMode {
 	if p.Spec.VolumeMode == nil {
 		return corev1.PersistentVolumeFilesystem
@@ -107,89 +101,6 @@ func ProvisionerAllowed(provisioner string, allowlist []string) bool {
 		}
 	}
 	return false
-}
-
-// Select freezes either a valid policy or a durable failure before resource creation.
-func Select(o Options, builder, appliance string, claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) *Admission {
-	if builder != MeasuredBuilder || appliance != MeasuredAppliance {
-		return rejected("UnsupportedConfiguration", "", 0, 0)
-	}
-	return selectStorage(o, builder, claim, prime, sc)
-}
-
-// SelectAppliance admits only the separately versioned packaged runtime. Its
-// image pin is frozen by record v3; legacy VM admission keeps its original pin.
-func SelectAppliance(o Options, builder, archive, image string, claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) *Admission {
-	embedded := archive != ""
-	if embedded && (builder != "" || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(archive)) || !embedded && builder != MeasuredBuilder || !regexp.MustCompile(`^quay\.io/[^\s@]+@sha256:[a-f0-9]{64}$`).MatchString(image) {
-		return &Admission{Version: 2, Failure: &Failure{Reason: "UnsupportedConfiguration"}}
-	}
-	// selectStorage validates BuilderImage before the archive fingerprint is
-	// attached; stage the measured pin only for that check, then replace it.
-	admitBuilder := builder
-	if embedded {
-		admitBuilder = MeasuredBuilder
-	}
-	a := selectStorage(o, admitBuilder, claim, prime, sc)
-	if embedded && a.Profile != nil {
-		a.Profile.BuilderImage = ""
-		a.Profile.BuilderArchiveSHA256 = archive
-		if !a.Profile.Valid() || !a.Profile.ClaimsMatch(claim, prime, sc) {
-			return &Admission{Version: 2, Failure: &Failure{Reason: "UnsupportedConfiguration"}}
-		}
-	}
-	a.Version = 2
-	return a
-}
-
-func selectStorage(o Options, builder string, claim, prime *corev1.PersistentVolumeClaim, sc *storagev1.StorageClass) *Admission {
-	unsupported := func() *Admission { return rejected("UnsupportedConfiguration", "", 0, 0) }
-	if o.ScratchClassUID == "" || o.ScratchClassName == "" || !o.Enabled || claim == nil || prime == nil || sc == nil || sc.VolumeBindingMode == nil || sc.UID == "" {
-		return unsupported()
-	}
-	m := mode(claim)
-	expected := ""
-	switch *sc.VolumeBindingMode {
-	case storagev1.VolumeBindingImmediate:
-		if m == corev1.PersistentVolumeBlock {
-			expected = o.BlockClass
-		} else if m == corev1.PersistentVolumeFilesystem {
-			expected = o.FilesystemClass
-		}
-	case storagev1.VolumeBindingWaitForFirstConsumer:
-		if m == corev1.PersistentVolumeBlock {
-			expected = o.BlockWFFCClass
-		} else if m == corev1.PersistentVolumeFilesystem {
-			expected = o.FilesystemWFFCClass
-		}
-	}
-	if expected == "" || sc.Name != expected || len(sc.AllowedTopologies) > 0 || len(sc.MountOptions) > 0 || !ProvisionerAllowed(sc.Provisioner, o.AllowedProvisioners) {
-		return unsupported()
-	}
-	if !SharedOutputAccess(claim, prime) {
-		return unsupported()
-	}
-	for _, pvc := range []*corev1.PersistentVolumeClaim{claim, prime} {
-		if mode(pvc) != m || pvc.Spec.StorageClassName == nil || *pvc.Spec.StorageClassName != expected {
-			return unsupported()
-		}
-		q := pvc.Spec.Resources.Requests[corev1.ResourceStorage]
-		if _, ok := Capacity(q); !ok {
-			return unsupported()
-		}
-	}
-	output, _ := Capacity(claim.Spec.Resources.Requests[corev1.ResourceStorage])
-	if o.ScratchBytes < 1048576+34*512 || o.ScratchBytes%512 != 0 {
-		return unsupported()
-	}
-	p := &Profile{SizingVersion: 2, ScratchClassUID: o.ScratchClassUID, BuilderImage: builder, OutputMode: m, OutputClass: expected, OutputClassUID: string(sc.UID), BindingMode: *sc.VolumeBindingMode, ScratchClass: o.ScratchClassName, AllowedProvisioners: append([]string(nil), o.AllowedProvisioners...), OutputBytes: output, ScratchBytes: o.ScratchBytes}
-	if p.BindingMode == storagev1.VolumeBindingWaitForFirstConsumer {
-		p.SelectedNode = claim.Annotations[SelectedNode]
-	}
-	if !p.Valid() || !p.ClaimsMatch(claim, prime, sc) {
-		return unsupported()
-	}
-	return &Admission{Version: 2, Profile: p}
 }
 
 // Valid rejects unknown versions, partial policy and unbounded diagnostic data.
@@ -272,13 +183,4 @@ func (p *Profile) ClaimsMatch(claim, prime *corev1.PersistentVolumeClaim, sc *st
 // name or Immediate binding policy. Provisioner allowlisting is separate.
 func ScratchClassMatches(sc *storagev1.StorageClass, name string) bool {
 	return sc != nil && name != "" && sc.Name == name && len(sc.AllowedTopologies) == 0 && len(sc.MountOptions) == 0 && sc.VolumeBindingMode != nil && *sc.VolumeBindingMode == storagev1.VolumeBindingImmediate
-}
-
-// Capacity accepts exact positive sector-aligned int64 bytes, rejecting overflow and fractional quantities.
-func Capacity(q resource.Quantity) (int64, bool) {
-	if q.Sign() <= 0 || q.Cmp(*resource.NewQuantity(math.MaxInt64, resource.BinarySI)) > 0 {
-		return 0, false
-	}
-	n := q.Value()
-	return n, n > 0 && n%512 == 0 && q.Cmp(*resource.NewQuantity(n, resource.BinarySI)) == 0
 }

@@ -11,8 +11,25 @@ import (
 func validVMResult() VMResult {
 	return VMResult{SchemaVersion: 2, InvocationID: "12345678-1234-1234-1234-123456789abc", RequestUID: "request-uid", AttemptSequence: 1, SourceDigest: "quay.io/example/source@sha256:" + strings.Repeat("a", 64), PayloadSHA256: strings.Repeat("b", 64), ConverterExitCode: 0, Outcome: "succeeded", Stage: "verifying", Category: "Success", Bytes: 10 * 1024 * 1024 * 1024, SHA256: strings.Repeat("c", 64)}
 }
+
+// encodeVMSlot is test-only fixture packing for DecodeVMSlot.
+func encodeVMSlot(r VMResult) ([]byte, error) {
+	data, err := json.Marshal(r)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = DecodeVMResult(data); err != nil {
+		return nil, err
+	}
+	slot := make([]byte, VMResultSlotBytes)
+	copy(slot, vmMagic)
+	binary.LittleEndian.PutUint32(slot[16:20], uint32(len(data)))
+	copy(slot[20:], data)
+	return slot, nil
+}
+
 func TestVMSlotRejectsPartialCorruptAndInvalid(t *testing.T) {
-	good, err := EncodeVMSlot(validVMResult())
+	good, err := encodeVMSlot(validVMResult())
 	if err != nil {
 		t.Fatal(err)
 	}

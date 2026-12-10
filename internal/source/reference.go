@@ -63,11 +63,6 @@ type Resolver struct {
 	TrustPEM        []byte
 }
 
-// Resolve verifies a registry manifest and freezes its sha256 content digest.
-func (r Resolver) Resolve(ctx context.Context, spec api.BootcImageSpec) (string, error) {
-	return r.ResolveWithAuth(ctx, spec, nil)
-}
-
 // ResolveWithAuth uses only the selected credential, with redirects disabled.
 func (r Resolver) ResolveWithAuth(ctx context.Context, spec api.BootcImageSpec, auth *credentials.Auth) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)

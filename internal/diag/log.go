@@ -20,11 +20,6 @@ func SetLevel(level string) {
 	debugEnabled.Store(level == LevelDebug)
 }
 
-// DebugEnabled reports whether installation logLevel is debug.
-func DebugEnabled() bool {
-	return debugEnabled.Load()
-}
-
 // Error logs a non-nil error for operators, then returns it unchanged so callers
 // can map to closed reasons or continue. Never put secrets in keysAndValues.
 func Error(err error, msg string, keysAndValues ...interface{}) error {
