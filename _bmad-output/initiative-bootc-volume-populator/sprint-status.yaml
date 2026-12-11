@@ -1,6 +1,6 @@
 # Generated reporting mirror; ticket board and plans are authoritative.
 initiative: initiative-bootc-volume-populator
-generated_at: '2026-12-08T14:22:23Z'
+generated_at: '2026-12-11T12:53:33Z'
 authority: tickets.py status and story plans
 stories:
 - ref: '1.1'
@@ -102,4 +102,9 @@ stories:
   title: "Run the integrated Epic 1 acceptance suite"
   state: backlog
   plan_status: null
+  blocker: null
+plans_outside_ticket_tree:
+- plan: plan-ci-cd-pipeline.md
+  title: "CI/CD pipeline: gates, docs site and semver release"
+  plan_status: ready-for-dev
   blocker: null
