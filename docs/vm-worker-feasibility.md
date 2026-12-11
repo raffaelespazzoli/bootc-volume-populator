@@ -1,6 +1,6 @@
 # Fedora VM conversion-worker experiment
 
-**Adopted direction:** use a Fedora bootc-derived worker OS converted at build time and published as a pinned Quay containerDisk; retain the existing cloud-init conversion code. See [AD-18 worker appliance design](../_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/vm-worker-architecture.md). The successful experiment below used upstream Fedora Cloud, so the new appliance delivery pipeline still needs implementation and validation.
+**Adopted direction:** use a Fedora bootc-derived worker OS converted at build time and published as a pinned Quay containerDisk; retain the existing cloud-init conversion code. See [AD-18 worker appliance design](https://github.com/raffaelespazzoli/bootc-volume-populator/blob/master/_bmad-output/initiative-bootc-volume-populator/architecture-bootc-volume-populator/vm-worker-architecture.md). The successful experiment below used upstream Fedora Cloud, so the new appliance delivery pipeline still needs implementation and validation.
 
 The worker VM is a disposable build appliance. It is separate from the eventual VM that consumes the populated disk. This experiment follows the user's 2026-11-08 decision to move Image Builder into a Fedora guest; it does not yet change the production controller adapter.
 
@@ -13,7 +13,7 @@ oc --context etl7 -n bootc-volume-upload-test logs \
   virt-launcher-bootc-vm-serial-probe-6c8pc -c guest-console-log
 ```
 
-The log contains `BOOTC_VM_STDOUT_OK`, `BOOTC_VM_STDERR_OK`, and `BOOTC_VM_PROBE_SUCCESS`. Fedora then powered off; the VMI reached `Succeeded`, the Pod completed, and `runStrategy: Once` prevented a restart. The VM API object remains available for inspection. See [machine-readable probe evidence](vm-worker-evidence.json) and [reproducible probe manifest](../hack/prototype/vm/serial-probe.yaml).
+The log contains `BOOTC_VM_STDOUT_OK`, `BOOTC_VM_STDERR_OK`, and `BOOTC_VM_PROBE_SUCCESS`. Fedora then powered off; the VMI reached `Succeeded`, the Pod completed, and `runStrategy: Once` prevented a restart. The VM API object remains available for inspection. See [machine-readable probe evidence](vm-worker-evidence.json). The probe manifest path is `hack/prototype/vm/serial-probe.yaml`.
 
 ## Conversion design being tested
 

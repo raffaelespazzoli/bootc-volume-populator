@@ -33,6 +33,6 @@ The test uses the already proven Fedora Cloud OS image. It does not claim the ad
 
 ## Reproduction and review
 
-See [VM harness instructions](../hack/prototype/vm/README.md) for `--test-fault-after-partial-copy`, `render-partial.py --check-live`, fresh retry and independent verification. [Machine-readable evidence](vm-interruption-evidence.json) preserves identities, pre-halt running observations, cessation checks, partial rejection and retry linkage. Temporary full run directories are recorded there. Resources remain available for diagnosis; no commits or cleanup were performed.
+Reproduction uses `--test-fault-after-partial-copy`, `render-partial.py --check-live`, a fresh retry and independent verification. The VM harness notes are at `hack/prototype/vm/README.md`. [Machine-readable evidence](vm-interruption-evidence.json) preserves identities, pre-halt running observations, cessation checks, partial rejection and retry linkage. Temporary full run directories are recorded there. Resources remain available for diagnosis; no commits or cleanup were performed.
 
 Focused validation: 16 VM harness tests, 5 verifier tests, 4 partial-diagnostic tests and 19 prior prototype tests passed (44 total). Shell syntax, Python compilation and whitespace checks passed. Quick review identified the already-terminal-worker edge case; it was fixed and tested, with no further concrete findings reported.

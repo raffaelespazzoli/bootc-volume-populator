@@ -31,10 +31,11 @@ build:
 # public image-builder-cli pin with entrypoint from the chart ConfigMap.
 # Fixture remains a kind-only test image under test/images/fixture.
 CONTROLLER_IMAGE ?= localhost/bootc-volume-populator-controller:dev
+CONTAINER_TOOL ?= podman
 images: build
 	mkdir -p bin
-	CGO_ENABLED=0 go build -trimpath -o bin/bootc-volume-populator ./cmd/bootc-volume-populator
-	podman build -f Dockerfile -t "$(CONTROLLER_IMAGE)" .
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o bin/bootc-volume-populator ./cmd/bootc-volume-populator
+	$(CONTAINER_TOOL) build --platform linux/amd64 -f Dockerfile -t "$(CONTROLLER_IMAGE)" .
 test:
 	./hack/test-format-gates.sh
 	go test -race -count=1 ./...

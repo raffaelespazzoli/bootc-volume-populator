@@ -1,0 +1,268 @@
+name: release
+on:
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - name: Validate tag
+        id: tag
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if [[ ! "${tag}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::invalid release tag: ${tag}"
+            exit 1
+          fi
+          version="${tag#v}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          if [[ "${version}" == *-* ]]; then
+            echo "prerelease=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "prerelease=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+  gates:
+    needs: validate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/gates.yml
+
+  publish-image:
+    needs: [validate, gates]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Log in to Quay
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: quay.io
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+      - name: Build linux/amd64 controller binary
+        run: |
+          set -euo pipefail
+          mkdir -p bin
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o bin/bootc-volume-populator ./cmd/bootc-volume-populator
+      - name: Push controller image
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          sbom: false
+          tags: quay.io/raffaelespazzoli/bootc-volume-populator-controller:${{ needs.validate.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Tag latest
+        if: needs.validate.outputs.prerelease != 'true'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::image digest missing"
+            exit 1
+          fi
+          docker buildx imagetools create \
+            --tag "quay.io/raffaelespazzoli/bootc-volume-populator-controller:latest" \
+            "quay.io/raffaelespazzoli/bootc-volume-populator-controller@${DIGEST}"
+      - name: Record digest
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::image digest missing"
+            exit 1
+          fi
+          printf '%s\n' "quay.io/raffaelespazzoli/bootc-volume-populator-controller@${DIGEST}" > image-digest.txt
+      - name: Upload digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-digest
+          path: image-digest.txt
+          if-no-files-found: error
+
+  helm:
+    needs: [validate, publish-image]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Helm
+        env:
+          HELM_VERSION: v4.2.2
+          HELM_SHA256: 9adafecab4d406853bba163a70e9f104f47dbbf65ce24b7653bae7e36150bcb6
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          curl -fsSL --retry 3 --max-time 120 -o "${tmp}/helm.tgz" "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          echo "${HELM_SHA256}  ${tmp}/helm.tgz" | sha256sum -c -
+          tar -xzf "${tmp}/helm.tgz" -C "${tmp}" linux-amd64/helm
+          sudo install -m 0755 "${tmp}/linux-amd64/helm" /usr/local/bin/helm
+          rm -rf "${tmp}"
+          helm version --short | grep -F 'v4.2.2'
+      - name: Download image digest
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-digest
+          path: release-assets
+      - name: Fetch current chart index
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch --depth 1 origin gh-pages
+            git show FETCH_HEAD:index.yaml > "${RUNNER_TEMP}/previous-index.yaml" || true
+          fi
+      - name: Package digest-pinned chart
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          DIGEST: ${{ needs.publish-image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::image digest missing"
+            exit 1
+          fi
+          if [[ ! "${VERSION}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::chart version missing"
+            exit 1
+          fi
+          image="quay.io/raffaelespazzoli/bootc-volume-populator-controller@${DIGEST}"
+          recorded=$(cat release-assets/image-digest.txt)
+          if [[ "${recorded}" != "${image}" ]]; then
+            echo "::error::digest file does not match the published image"
+            exit 1
+          fi
+          chart="${RUNNER_TEMP}/chart"
+          rm -rf "${chart}"
+          cp -a charts/bootc-volume-populator "${chart}"
+          tmp=$(mktemp)
+          awk -v version="${VERSION}" '
+            BEGIN {vs=0; as=0}
+            /^version: / {print "version: " version; vs=1; next}
+            /^appVersion: / {print "appVersion: \"" version "\""; as=1; next}
+            {print}
+            END {if (vs!=1 || as!=1) exit 1}
+          ' "${chart}/Chart.yaml" > "${tmp}"
+          mv "${tmp}" "${chart}/Chart.yaml"
+          awk -v image="${image}" '
+            BEGIN {c=0; n=0}
+            /^controller:/ {c=1}
+            /^[A-Za-z]/ && $0 !~ /^controller:/ {c=0}
+            c && /^  image:/ {print "  image: " image; n=1; next}
+            {print}
+            END {if (n!=1) exit 1}
+          ' "${chart}/values.yaml" > "${tmp}"
+          mv "${tmp}" "${chart}/values.yaml"
+          grep -F "image: ${image}" "${chart}/values.yaml"
+          helm lint "${chart}" \
+            --set "installationId=11111111-1111-1111-1111-111111111111" \
+            --set "storageClassName=standard"
+          rendered=$(helm template release-check "${chart}" --namespace bootc-system \
+            --set "installationId=11111111-1111-1111-1111-111111111111" \
+            --set "storageClassName=standard")
+          printf '%s\n' "${rendered}" | grep -F "image: \"${image}\""
+          mkdir -p "${RUNNER_TEMP}/dist" "${RUNNER_TEMP}/repo"
+          helm package "${chart}" --destination "${RUNNER_TEMP}/dist"
+          tgz="${RUNNER_TEMP}/dist/bootc-volume-populator-${VERSION}.tgz"
+          test -s "${tgz}"
+          cp "${tgz}" "${RUNNER_TEMP}/repo/"
+          if [[ -s "${RUNNER_TEMP}/previous-index.yaml" ]]; then
+            helm repo index "${RUNNER_TEMP}/repo" \
+              --url "https://raffaelespazzoli.github.io/bootc-volume-populator" \
+              --merge "${RUNNER_TEMP}/previous-index.yaml"
+          else
+            helm repo index "${RUNNER_TEMP}/repo" \
+              --url "https://raffaelespazzoli.github.io/bootc-volume-populator"
+          fi
+          test -s "${RUNNER_TEMP}/repo/index.yaml"
+          grep -F 'image: ""' charts/bootc-volume-populator/values.yaml
+          cp "${tgz}" release-assets/
+      - name: Upload chart
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: helm-chart
+          path: release-assets/bootc-volume-populator-*.tgz
+          if-no-files-found: error
+      - name: Publish chart index
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ${{ runner.temp }}/repo
+          keep_files: true
+          commit_message: "chore: publish chart ${{ needs.validate.outputs.version }}"
+
+  docs:
+    needs: [validate, helm]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install MkDocs
+        run: python -m pip install --require-hashes -r requirements-docs.txt
+      - name: Strict docs build
+        run: mkdocs build --strict
+      - name: Publish docs
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: site
+          keep_files: true
+          commit_message: "docs: publish site for ${{ needs.validate.outputs.version }}"
+
+  github-release:
+    needs: [validate, publish-image, helm, docs]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download digest
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-digest
+          path: release-assets
+      - name: Download chart
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: helm-chart
+          path: release-assets
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          generate_release_notes: true
+          prerelease: ${{ needs.validate.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.validate.outputs.prerelease == 'true' && 'false' || 'true' }}
+          files: |
+            release-assets/image-digest.txt
+            release-assets/bootc-volume-populator-*.tgz

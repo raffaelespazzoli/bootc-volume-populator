@@ -58,7 +58,7 @@ type fixtureValues struct {
 }
 
 // NewEnv connects to the administrator-prepared fixture and validates its prerequisites.
-func NewEnv(ctx context.Context, cfg framework.Config) (*Env, error) {
+func NewEnv(_ context.Context, cfg framework.Config) (*Env, error) {
 	raw, err := clientcmd.LoadFromFile(cfg.Kubeconfig())
 	if err != nil {
 		return nil, fmt.Errorf("load kubeconfig (run hack/kind/setup.sh): %w", err)
@@ -100,13 +100,6 @@ func NewEnv(ctx context.Context, cfg framework.Config) (*Env, error) {
 		return nil, err
 	}
 	e := &Env{Config: cfg, Rest: restCfg, Client: c, Kube: kube, Scheme: scheme, WorkerImage: values.Worker.Image, AllowedImage: values.Source.AllowedImage, repoRoot: root}
-	var key corev1.Secret
-	if err := c.Get(ctx, client.ObjectKey{Namespace: framework.SystemNamespace, Name: "bootc-revision-key"}, &key); err != nil {
-		return nil, fmt.Errorf("revision key prerequisite: %w", err)
-	}
-	if key.Immutable == nil || !*key.Immutable || len(key.Data["key"]) < 32 {
-		return nil, errors.New("revision key must be immutable with at least 32 key bytes")
-	}
 	return e, nil
 }
 

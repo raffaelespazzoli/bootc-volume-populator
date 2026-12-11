@@ -184,13 +184,25 @@ func main() {
 		tool = "podman"
 	}
 	tag := "localhost:5001/cleanup-fixture:" + id
-	run(dir, tool, "build", "--tls-verify=false", "-f", "Containerfile", "-t", tag, ".")
-	run(dir, tool, "push", "--tls-verify=false", "--digestfile", filepath.Join(dir, "digest"), tag)
-	digest, err := os.ReadFile(filepath.Join(dir, "digest"))
+	switch tool {
+	case "podman":
+		run(dir, tool, "build", "--tls-verify=false", "-f", "Containerfile", "-t", tag, ".")
+		run(dir, tool, "push", "--tls-verify=false", tag)
+	case "docker":
+		run(dir, tool, "build", "-f", "Containerfile", "-t", tag, ".")
+		run(dir, tool, "push", tag)
+	default:
+		t.Fatalf("unsupported container tool %q", tool)
+	}
+	repo, reference, err := fixtureImageRef(tag)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return "localhost:5001/cleanup-fixture@" + strings.TrimSpace(string(digest))
+	digest, err := registryManifestDigest(t.Context(), "http://127.0.0.1:5001", repo, reference)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return "localhost:5001/" + repo + "@" + digest
 }
 
 // Deleting the source does not cancel admitted work; abandoning the claim

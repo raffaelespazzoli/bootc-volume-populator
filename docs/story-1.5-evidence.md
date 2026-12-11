@@ -179,7 +179,7 @@ New attempts accept customized bootc sources without a measured-source allowlist
 
 OCI registry manifest retrieval does not establish raw disk size: the pinned planner needs locally pulled source contents/configuration. No image execution was moved into the controller and no pre-VM capacity proof is claimed. Filesystem overhead is discovered, never extrapolated from the one earlier 393216-byte observation. Scratch remains configurable; the pinned formatter dry-run precedes source pulls, and actual exhaustion fails without claiming a universal minimum.
 
-The [public sizing fixture](../test/images/bootc-sizing/Containerfile) adds a 12Gi root filesystem minimum to the recorded public Fedora source. A real isolated planning probe returned **14,487,126,016 raw bytes** (about 13.49Gi), including the complete disk layout. This is the required size used by the new live matrix, not an assumption from compressed image bytes or the root setting alone.
+The [public sizing fixture](https://github.com/raffaelespazzoli/bootc-volume-populator/blob/master/test/images/bootc-sizing/Containerfile) adds a 12Gi root filesystem minimum to the recorded public Fedora source. A real isolated planning probe returned **14,487,126,016 raw bytes** (about 13.49Gi), including the complete disk layout. This is the required size used by the new live matrix, not an assumption from compressed image bytes or the root setting alone.
 
 Current fully completed live rows:
 

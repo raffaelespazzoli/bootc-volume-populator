@@ -25,10 +25,12 @@ is intentionally not bootable. Scratch and output are separate PVC mounts.
   `sha256:452d707d4862f52530247495d180205e029056831160e22870e37e3f6c1ac31f`.
 - Registry 3.0.0 digest
   `sha256:6c5666b861f3505b116bb9aa9b25175e71210414bd010d92035ff64018f9457e`.
-- Rootless Podman, skopeo, jq, Python 3, curl, kubectl, Helm. Observed host
+- Rootless Podman by default, or Docker when `BOOTC_CONTAINER_TOOL=docker`.
+  Also skopeo, jq, Python 3, curl, kubectl and Helm. Observed host
   clients: Helm 4.2.2, kubectl 1.36.5; deployment compatibility is unverified
   until the real cluster suites pass. Dockerfiles use scratch plus static
   binaries; generated controller/worker image digests go in local values.json.
+  Controller image builds are `linux/amd64`.
 
 The administrator owns cluster, registry, storage, namespace protection and key
 setup. Agents have standing authorization in `AGENTS.md` for routine preparation
@@ -76,6 +78,83 @@ takes about 45 minutes; select scenarios with a Go test regexp, for example
 `make test-e2e E2E_RUN=TestDefaultCredentialMatrix`. Tests that change chart
 values redeploy the fixture values when they finish.
 
+## Container tool
+
+`hack/kind/setup.sh`, `hack/kind/build-images.sh` and `hack/kind/registry-service.sh`
+use `BOOTC_CONTAINER_TOOL`. The default is `podman`, which also sets
+`KIND_EXPERIMENTAL_PROVIDER=podman`. `docker` uses kind's default provider and
+does not set that variable. Any other value stops the script.
+
+Podman image publication keeps `podman build` and
+`podman push --tls-verify=false --digestfile`. Docker publication uses
+`docker build` and `docker push`, then reads `Docker-Content-Digest` from the
+registry. The pinned kind node image is linux/amd64. GitHub's kind job sets
+`BOOTC_CONTAINER_TOOL=docker`. A local Podman fixture keeps working when the
+variable is unset.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`,
+except when the only changes are under `docs/`, `mkdocs.yml`,
+`requirements-docs.txt`, `requirements-docs.in` or
+`.github/workflows/docs.yml`. It calls `.github/workflows/gates.yml`:
+
+- `build-test` runs `make fmt-check vet lint generate-check build test`.
+- `helm-chart` installs Helm v4.2.2 and runs `make helm-check`.
+- `kind-e2e` runs after both. It installs kind v0.31.0 and kubectl v1.35.12
+  by checksum, creates the fixture with Docker, builds images, and runs
+  `make test-e2e`. The job timeout is 120 minutes. State lives under the
+  runner temp directory. A failure uploads `diagnostics-e2e-*` and leaves the
+  kubeconfig off the artifact.
+
+The same workflow builds the linux/amd64 controller image with Buildx and
+GitHub Actions cache, and does not push it.
+
+`.github/workflows/docs.yml` builds the MkDocs Material site with
+`mkdocs build --strict` when docs change. A push to `master` publishes the
+site to the `gh-pages` branch and keeps files already there, including the
+Helm index.
+
+## Release
+
+Push a tag `v<major>.<minor>.<patch>` or `v<major>.<minor>.<patch>-<suffix>`,
+for example `v0.1.0-rc1`. `.github/workflows/release.yml` checks the tag, runs
+the same gates, and only then publishes. Any other tag stops in validation
+before an image, chart, site or GitHub Release is published.
+
+The image repository is
+`quay.io/raffaelespazzoli/bootc-volume-populator-controller`. The workflow
+pushes `:<version>` for every accepted tag and `:latest` only when the tag
+has no suffix. A suffix also marks the GitHub Release as a prerelease.
+The chart copy used for packaging gets that version, the same appVersion, and
+`controller.image` set to the pushed digest. `helm lint` and `helm template`
+run with an installation ID and storage class. The packaged chart and
+`index.yaml` are merged onto `gh-pages` at
+`https://raffaelespazzoli.github.io/bootc-volume-populator/index.yaml`.
+Re-running the same tag merges the index and replaces that chart version.
+The git copy of `charts/bootc-volume-populator/values.yaml` keeps
+`controller.image` empty. The docs site is published again with existing
+chart files kept. The GitHub Release attaches the chart archive and
+`image-digest.txt`.
+
+One-time prerequisites:
+
+- A Quay repository
+  `raffaelespazzoli/bootc-volume-populator-controller` and a robot or user
+  that can push to it.
+- Repository Actions secrets `REGISTRY_USERNAME` and `REGISTRY_PASSWORD`.
+- GitHub Pages served from the `gh-pages` branch at the site root.
+- Actions permissions that allow the release and Pages jobs to write
+  repository contents. The workflows request `contents: read` by default and
+  `contents: write` only on those publish jobs.
+
+If the gates checks are made required in branch protection, docs-only pull
+requests skip `ci.yml` and those checks never report. Do not mark them
+required, or add an equivalent skip path.
+
+The fixture image is not published. Target-cluster jobs are not part of CI
+or the release.
+
 
 `hack/dev-env.sh` and the fixture scripts default to persistent locations:
 
@@ -90,26 +169,24 @@ Go launcher can obtain and run that toolchain. The state directory contains
 kubeconfig credentials and installation metadata: keep it private and retain it
 across reboots. `/tmp` is suitable only for disposable output, not fixture identity.
 
-For an existing fixture, inspect Podman resources before running setup. If the
+For an existing fixture, inspect the container runtime's resources before running setup. If the
 old `/tmp/bootc-fixture-tracer` directory still exists, preserve its entire contents
 in the persistent state directory (only if the destination is absent), or explicitly
 set `BOOTC_FIXTURE_STATE_DIR` to the old location temporarily. Changing the path
 does not migrate containers or restore missing files. If local state is missing
 but the cluster remains, recover its kubeconfig and existing installation identity
-and rebuild image values without replacing the immutable Secret. Never blindly
-rerun setup against retained resources or rotate the key to repair missing files.
+and rebuild image values while keeping the same installation ID. Never blindly
+rerun setup against retained resources or replace the installation ID to repair missing files.
 Destructive recovery requires user approval; baseline tests remain mandatory.
 
-Setup creates a random stable installation UUID and an immutable Secret with a
-32-byte random `key` and UUID `keyId`. The chart never creates, changes or deletes
-this Secret. The controller alone mounts it read-only; the worker never receives
-it. Keep its namespace and installation ID across reinstall; don't reuse an
+Setup writes a random stable installation UUID to the fixture state directory.
+Keep that installation ID across reinstall; don't reuse an
 installation ID for another controller namespace. Protect the system namespace
 from all tenant workloads and metadata mutation. Anonymous operation does not consume credential fingerprints. Selected
 credentials use the keyed observations described below; key migration remains deferred; the retry extension compares authorized correction projections.
 
 The chart deliberately has incomplete default values: stable installation ID,
-existing key, digest-pinned controller/worker images and fixture/storage settings
+digest-pinned controller/worker images and fixture/storage settings
 must be supplied. `retryLimit` defaults to 3 and accepts nonnegative administrator overrides.
 New records snapshot that limit per cycle and use the version-1 retry extension;
 retained records without it preserve their original single-attempt semantics.
@@ -145,13 +222,13 @@ handoff, cluster pod/source/storage reads for its unmodified informers, and even
 writes. It creates/deletes pods/PVCs and creates/updates request ConfigMaps only
 inside its protected namespace, plus a leadership Lease. Explicit source Secret
 reads require administrator-managed named grants; local Secret access supports
-owned copies, the selected default and immutable-key validation. The worker service account has no RoleBinding. The controller
+owned copies and the selected default. The worker service account has no RoleBinding. The controller
 validates UID, namespace, installation, invocation and volume relationships
 before trusting or deleting provider resources. A Lease, process mutex and
 resourceVersion CAS protect serialized transitions.
 
 Dynamic workers, scratch, primes and records have no Deployment ownerReference.
-Helm uninstall leaves them, the immutable key, source CRD and populated PVCs.
+Helm uninstall leaves them, the source CRD and populated PVCs.
 Standard Helm `crds/` packaging installs the CRD but does not upgrade or delete
 it; administrators must review/apply schema upgrades separately. No custom CRD
 cleanup hooks are installed. Explicit namespace/cluster deletion is destructive
@@ -162,14 +239,14 @@ resources but never deletes library-owned primes/PVs or removes library/storage
 finalizers. Retained obligations are not reported as complete. Missing/conflicting
 records or witnesses stop new writers; do not delete state to reset a budget.
 Preserve verified output while binding is uncertain. Reinstall uses the same
-values, installation ID and key. Inspect retained UIDs and actual PVC/PV claimRef
+values and installation ID. Inspect retained UIDs and actual PVC/PV claimRef
 before any administrator recovery; this scaffold supplies no automatic migration
 or key-rotation/reset procedure.
 
 A failing test retains its resources and collects bounded sanitized diagnostics
 in `$BOOTC_FIXTURE_STATE_DIR/diagnostics-e2e-<run-id>`; a passing test deletes
 the resources it created. The baseline
-Helm test covers install, upgrade, uninstall, existing output and record/key
+Helm test covers install, upgrade, uninstall, existing output and record
 retention, reinstall and a reader after reinstall. Active-attempt uninstall,
 interrupted handoff, API-error integration and the full negative matrix remain
 required broader evidence; unit checks alone do not prove those cluster paths.
@@ -195,8 +272,8 @@ Tested controller image digest:
 `sha256:41a5999b29bf45c343b312ccb7b853c30b45f3fd28f9df060d6cdc00695a7a88`;
 worker image digest:
 `sha256:f11ba1993665e7e03f560d0c46259891027c59fb9ed344d2664f476f10fe0e23`.
-These are local registry artifacts, not published release images. CI currently
-runs local Go/generation checks only; cluster tests were administrator-run.
+These are local registry artifacts, not published release images. GitHub CI
+runs the unit, Helm render and kind suites described under Continuous integration.
 Unit fault injection does not substitute for every cluster recovery permutation.
 No target-platform, real converter or VM boot evidence exists.
 

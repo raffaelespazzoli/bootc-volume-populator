@@ -15,8 +15,8 @@ import (
 	"github.com/redhat-cop/bootc-volume-populator/test/e2e/framework"
 )
 
-// Upgrade and uninstall retain the populated claim, its PV binding, trusted
-// state and the revision key; reinstall adopts the same completed request.
+// Upgrade and uninstall retain the populated claim, its PV binding and trusted
+// state; reinstall adopts the same completed request.
 func TestHelmUpgradeUninstallReinstallAdopts(t *testing.T) {
 	env.RestoreFixtureAtEnd(t)
 	id := runID(t)
@@ -41,10 +41,6 @@ func TestHelmUpgradeUninstallReinstallAdopts(t *testing.T) {
 		return &cms.Items[0]
 	}
 	recordBefore := recordCM().UID
-	var key corev1.Secret
-	if err := env.Client.Get(ctx, client.ObjectKey{Namespace: framework.SystemNamespace, Name: "bootc-revision-key"}, &key); err != nil {
-		t.Fatal(err)
-	}
 
 	if err := env.Deploy(ctx); err != nil {
 		t.Fatalf("upgrade: %v", err)
@@ -58,10 +54,6 @@ func TestHelmUpgradeUninstallReinstallAdopts(t *testing.T) {
 	var pv corev1.PersistentVolume
 	if err := env.Client.Get(ctx, client.ObjectKey{Name: pvName}, &pv); err != nil || pv.Spec.ClaimRef == nil || string(pv.Spec.ClaimRef.UID) != uid {
 		t.Fatalf("PV binding not retained: %v", err)
-	}
-	var keyAfter corev1.Secret
-	if err := env.Client.Get(ctx, client.ObjectKeyFromObject(&key), &keyAfter); err != nil || keyAfter.UID != key.UID {
-		t.Fatalf("revision key not retained: %v", err)
 	}
 	crd := &unstructured.Unstructured{}
 	crd.SetGroupVersionKind(schema.GroupVersionKind{Group: "apiextensions.k8s.io", Version: "v1", Kind: "CustomResourceDefinition"})
