@@ -1,0 +1,14 @@
+apiVersion: v1
+entries:
+  bootc-volume-populator:
+  - apiVersion: v2
+    appVersion: 0.1.0
+    created: "2026-12-11T22:58:29.945988087Z"
+    description: Bootc volume populator — controller plus privileged converter worker
+    digest: a59d264823c87a1f0d71e844a44da7a7326256c23eb87ecfc32fdd0a951720ce
+    name: bootc-volume-populator
+    type: application
+    urls:
+    - https://raffaelespazzoli.github.io/bootc-volume-populator/bootc-volume-populator-0.1.0.tgz
+    version: 0.1.0
+generated: "2026-12-11T22:58:29.945317656Z"
