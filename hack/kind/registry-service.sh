@@ -7,11 +7,7 @@ state_dir=$BOOTC_FIXTURE_STATE_DIR
 export KUBECONFIG="$state_dir/kubeconfig"
 registry=${BOOTC_FIXTURE_REGISTRY_NAME:-bootc-fixture-registry}
 system=bootc-fixture-system
-ip=$(python3 -c 'import json,subprocess,sys
-name=sys.argv[1]
-nets=json.loads(subprocess.check_output(["podman","inspect",name], text=True))[0]["NetworkSettings"]["Networks"]
-print(nets.get("kind", list(nets.values())[0])["IPAddress"])
-' "$registry")
+ip=$(podman inspect "$registry" --format '{{with index .NetworkSettings.Networks "kind"}}{{.IPAddress}}{{end}}')
 [[ "$ip" =~ ^[0-9.]+$ ]]
 printf '%s\n' "$ip" > "$state_dir/registry-ip"
 kubectl -n "$system" apply -f - <<YAML

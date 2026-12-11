@@ -33,11 +33,7 @@ kubectl label namespace bootc-fixture-system pod-security.kubernetes.io/enforce=
 kubectl create namespace bootc-fixture-tenant
 kubectl label namespace bootc-fixture-tenant pod-security.kubernetes.io/enforce=restricted
 # One installation ID persists across chart uninstall so labeled resources stay adoptable.
-python3 - "$state_dir" <<'PY'
-import sys,uuid
-path=sys.argv[1]
-open(path+'/installation-id','w').write(str(uuid.uuid4())+'\n')
-PY
+cat /proc/sys/kernel/random/uuid > "$state_dir/installation-id"
 curl -fsSL --max-time 30 https://raw.githubusercontent.com/kubernetes-csi/volume-data-source-validator/v1.0.0/client/config/crd/populator.storage.k8s.io_volumepopulators.yaml -o "$state_dir/registration-crd.yaml"
 printf 'ea4dd38b6be73196df3633e0eddd3c408c4004475b131d95deffed8d6ead1490  %s\n' "$state_dir/registration-crd.yaml" | sha256sum -c -
 kubectl apply -f "$state_dir/registration-crd.yaml"
