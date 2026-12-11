@@ -1,0 +1,990 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Prepare a bootable raw-disk PVC from a bootc image.">
+      
+      
+      
+        <link rel="canonical" href="https://raffaelespazzoli.github.io/bootc-volume-populator/installation/">
+      
+      
+        <link rel="prev" href="../architecture/">
+      
+      
+        <link rel="next" href="../getting-started/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Installation - Bootc Volume Populator</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#installation" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Bootc Volume Populator" class="md-header__button md-logo" aria-label="Bootc Volume Populator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Bootc Volume Populator
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Installation
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/raffaelespazzoli/bootc-volume-populator" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    raffaelespazzoli/bootc-volume-populator
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Bootc Volume Populator" class="md-nav__button md-logo" aria-label="Bootc Volume Populator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Bootc Volume Populator
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/raffaelespazzoli/bootc-volume-populator" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    raffaelespazzoli/bootc-volume-populator
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prerequisites
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Prerequisites">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#volumepopulator-crd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VolumePopulator CRD
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#create-the-release-namespace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create the release namespace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worker-resources-and-privileges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worker resources and privileges
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#add-the-helm-repository" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add the Helm repository
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configure-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configure values
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configure values">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#optional-registry-credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional: registry credentials
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optional-private-certificate-authority" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional: private certificate authority
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verify-the-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify the installation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#upgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uninstall" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uninstall
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prerequisites
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Prerequisites">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#volumepopulator-crd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VolumePopulator CRD
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#create-the-release-namespace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create the release namespace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worker-resources-and-privileges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worker resources and privileges
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#add-the-helm-repository" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add the Helm repository
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configure-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configure values
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configure values">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#optional-registry-credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional: registry credentials
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optional-private-certificate-authority" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional: private certificate authority
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verify-the-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify the installation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#upgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uninstall" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uninstall
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h1>
+<p>The populator ships as a Helm chart. Released charts pin the controller image
+by digest, so a normal install only needs an installation ID and a
+StorageClass.</p>
+<h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A Kubernetes or OpenShift cluster with <code>amd64</code> worker nodes. Converter Pods
+  run only on <code>amd64</code>.</li>
+<li>KubeVirt or OpenShift Virtualization, if you want to boot the result. The
+  populator itself does not need it.</li>
+<li>Helm. CI tests the chart with Helm v4.2.2.</li>
+<li>Cluster-admin rights for the install. The chart creates a CRD, cluster RBAC
+  and, on OpenShift, an SCC binding.</li>
+</ul>
+<h3 id="volumepopulator-crd">VolumePopulator CRD<a class="headerlink" href="#volumepopulator-crd" title="Permanent link">&para;</a></h3>
+<p>The chart registers itself with a <code>VolumePopulator</code> object. Check that the
+CRD exists:</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>crd<span class="w"> </span>volumepopulators.populator.storage.k8s.io
+</code></pre></div>
+<p>If it is missing, install the one from
+<a href="https://github.com/kubernetes-csi/volume-data-source-validator">volume-data-source-validator</a>
+v1.0.0 and check its checksum:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>-o<span class="w"> </span>volumepopulators.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>https://raw.githubusercontent.com/kubernetes-csi/volume-data-source-validator/v1.0.0/client/config/crd/populator.storage.k8s.io_volumepopulators.yaml
+<span class="nb">echo</span><span class="w"> </span><span class="s1">'ea4dd38b6be73196df3633e0eddd3c408c4004475b131d95deffed8d6ead1490  volumepopulators.yaml'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sha256sum<span class="w"> </span>-c<span class="w"> </span>-
+kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>volumepopulators.yaml
+</code></pre></div>
+<h3 id="storage">Storage<a class="headerlink" href="#storage" title="Permanent link">&para;</a></h3>
+<p>Pick one CSI StorageClass and set it as <code>storageClassName</code>. The controller
+uses it in two ways:</p>
+<ul>
+<li>Your PVCs must use exactly this StorageClass, or preflight rejects them
+  with <code>UnsupportedConfiguration</code>. Each PVC must request one access mode,
+  <code>ReadWriteOnce</code> or <code>ReadWriteMany</code>, and at least 1Gi.</li>
+<li>Each conversion attempt creates a 40Gi <code>ReadWriteOnce</code> scratch PVC in the
+  same StorageClass.</li>
+</ul>
+<p>Golden images that nothing mounts, such as use case B in
+<a href="../getting-started/">Getting started</a>, need this StorageClass to use
+<code>Immediate</code> volume binding.</p>
+<p>Plan capacity for the output disk plus 40Gi of scratch for every conversion
+that runs at the same time. A Fedora bootc image produces a raw disk of about
+13.5Gi, so a 20Gi PVC is a good starting size. The compressed image size
+does not tell you how big the disk will be.</p>
+<h3 id="create-the-release-namespace">Create the release namespace<a class="headerlink" href="#create-the-release-namespace" title="Permanent link">&para;</a></h3>
+<p>The steps below use this namespace, so create it first:</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>create<span class="w"> </span>namespace<span class="w"> </span>bootc-volume-populator
+</code></pre></div>
+<h3 id="worker-resources-and-privileges">Worker resources and privileges<a class="headerlink" href="#worker-resources-and-privileges" title="Permanent link">&para;</a></h3>
+<p>Each converter Pod requests 2 CPUs and 8Gi of memory, with a 16Gi memory
+limit. It runs privileged in the release namespace.</p>
+<ul>
+<li>On OpenShift, the chart binds the worker service account to the
+  <code>privileged</code> SCC (<code>worker.bindPrivilegedSCC: true</code>, the default).</li>
+<li>On other Kubernetes distributions with Pod Security Admission, label the
+  release namespace so privileged Pods are allowed:</li>
+</ul>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>label<span class="w"> </span>namespace<span class="w"> </span>bootc-volume-populator<span class="w"> </span>pod-security.kubernetes.io/enforce<span class="o">=</span>privileged
+</code></pre></div>
+<p>Use a dedicated namespace for the release and do not let tenants create or
+modify workloads in it.</p>
+<h2 id="add-the-helm-repository">Add the Helm repository<a class="headerlink" href="#add-the-helm-repository" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>bootc-volume-populator<span class="w"> </span>https://raffaelespazzoli.github.io/bootc-volume-populator
+helm<span class="w"> </span>repo<span class="w"> </span>update
+helm<span class="w"> </span>search<span class="w"> </span>repo<span class="w"> </span>bootc-volume-populator<span class="w"> </span>--versions<span class="w"> </span>--devel
+</code></pre></div>
+<p>Release candidates such as <code>0.1.0-rc1</code> are prereleases. Helm lists and
+installs them only with <code>--devel</code> or an explicit <code>--version</code>.</p>
+<h2 id="configure-values">Configure values<a class="headerlink" href="#configure-values" title="Permanent link">&para;</a></h2>
+<p>Create a <code>values.yaml</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># A lowercase UUID that identifies this installation. Keep it for the life of</span>
+<span class="c1"># the installation, including uninstall and reinstall.</span>
+<span class="nt">installationId</span><span class="p">:</span><span class="w"> </span><span class="s">"3f6c2a8e-5b1d-4c7e-9a40-2d8e6f1b7c35"</span>
+<span class="c1"># The StorageClass your PVCs and the scratch volumes use.</span>
+<span class="nt">storageClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ontap-san</span>
+</code></pre></div>
+<p>Generate your own ID with <code>uuidgen | tr 'A-Z' 'a-z'</code>. The chart's default ID
+is a placeholder; replace it so that two installations never share one.
+Reinstalling with the same ID lets the controller adopt the requests and
+volumes the previous installation left behind.</p>
+<p>Leave <code>controller.image</code> unset when you install from the Helm repository. The
+released chart already carries the digest of the image it was built with.</p>
+<p>Other values you may need:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sourcePullSecretName</code></td>
+<td><code>""</code></td>
+<td>Secret in the release namespace with registry credentials. Empty means anonymous pulls.</td>
+</tr>
+<tr>
+<td><code>trustBundleSecretName</code></td>
+<td><code>""</code></td>
+<td>Secret in the release namespace with a PEM bundle under key <code>ca.crt</code>, for registries with a private CA.</td>
+</tr>
+<tr>
+<td><code>retryLimit</code></td>
+<td><code>3</code></td>
+<td>Automatic retries after the first attempt for transient failures.</td>
+</tr>
+<tr>
+<td><code>worker.resources</code></td>
+<td>2 CPU, 8Gi request; 16Gi limit</td>
+<td>Converter Pod resources.</td>
+</tr>
+<tr>
+<td><code>worker.bindPrivilegedSCC</code></td>
+<td><code>true</code></td>
+<td>OpenShift SCC binding for the worker. Set <code>false</code> on other distributions.</td>
+</tr>
+<tr>
+<td><code>logLevel</code></td>
+<td><code>info</code></td>
+<td><code>info</code> or <code>debug</code>.</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title"><code>logLevel: debug</code></p>
+<p><code>debug</code> adds high-frequency reconcile logging and can leak registry
+credentials into worker Pod logs. Keep <code>info</code> unless you accept that
+risk, and redact debug logs before you share them.</p>
+</div>
+<p>The chart's <code>values.schema.json</code> rejects unknown keys.</p>
+<h3 id="optional-registry-credentials">Optional: registry credentials<a class="headerlink" href="#optional-registry-credentials" title="Permanent link">&para;</a></h3>
+<p>For private images, create a <code>kubernetes.io/dockerconfigjson</code> Secret in the
+release namespace and name it in <code>sourcePullSecretName</code>:</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>bootc-volume-populator<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>docker-registry<span class="w"> </span>bootc-source-pull<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--docker-server<span class="o">=</span>quay.io<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--docker-username<span class="o">=</span><span class="s2">"</span><span class="nv">$REGISTRY_USER</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--docker-password<span class="o">=</span><span class="s2">"</span><span class="nv">$REGISTRY_PASSWORD</span><span class="s2">"</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="nt">sourcePullSecretName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bootc-source-pull</span>
+</code></pre></div>
+<p>Rules the controller applies:</p>
+<ul>
+<li>The <code>auths</code> key must be the exact registry host from the image reference,
+  such as <code>quay.io</code>. URL forms and path aliases do not match.</li>
+<li>Each entry needs a username and password. <code>credsStore</code>, <code>credHelpers</code> and
+  identity tokens are rejected.</li>
+<li>Once a Secret is configured, it is used for every <code>BootcImage</code>. An image
+  whose registry has no entry, or a missing or malformed Secret, fails with a
+  credential reason. There is no fallback to anonymous access.</li>
+<li>The controller re-reads the Secret at every preflight, so you can rotate it
+  in place.</li>
+</ul>
+<h3 id="optional-private-certificate-authority">Optional: private certificate authority<a class="headerlink" href="#optional-private-certificate-authority" title="Permanent link">&para;</a></h3>
+<p>If your registry uses a private CA, put the PEM bundle in a Secret under the
+key <code>ca.crt</code> and set <code>trustBundleSecretName</code>:</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>bootc-volume-populator<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>bootc-trust<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-file<span class="o">=</span>ca.crt<span class="o">=</span>./ca-bundle.pem
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="nt">trustBundleSecretName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bootc-trust</span>
+</code></pre></div>
+<p>When a bundle is set, the controller trusts only that bundle for HTTPS
+registries. Include public roots in it if you also pull from public
+registries.</p>
+<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>install<span class="w"> </span>bootc-volume-populator<span class="w"> </span>bootc-volume-populator/bootc-volume-populator<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-n<span class="w"> </span>bootc-volume-populator<span class="w"> </span>-f<span class="w"> </span>values.yaml
+</code></pre></div>
+<p>Add <code>--version &lt;version&gt;</code> to pin a chart version, or <code>--devel</code> for a release
+candidate.</p>
+<h2 id="verify-the-installation">Verify the installation<a class="headerlink" href="#verify-the-installation" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>bootc-volume-populator<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deploy/bootc-volume-populator-bootc
+kubectl<span class="w"> </span>get<span class="w"> </span>crd<span class="w"> </span>bootcimages.bootc-volume-populator.redhat-cop.com
+kubectl<span class="w"> </span>get<span class="w"> </span>volumepopulators
+</code></pre></div>
+<p>The Deployment is named <code>&lt;release&gt;-bootc</code>. The <code>VolumePopulator</code> is named
+<code>&lt;namespace&gt;-&lt;release&gt;-bootc</code> and lists <code>BootcImage</code> as its source kind.
+Continue with <a href="../getting-started/">Getting started</a>.</p>
+<h2 id="upgrade">Upgrade<a class="headerlink" href="#upgrade" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>repo<span class="w"> </span>update
+helm<span class="w"> </span>upgrade<span class="w"> </span>bootc-volume-populator<span class="w"> </span>bootc-volume-populator/bootc-volume-populator<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-n<span class="w"> </span>bootc-volume-populator<span class="w"> </span>-f<span class="w"> </span>values.yaml
+</code></pre></div>
+<p>Keep the same <code>installationId</code>. Helm installs the <code>BootcImage</code> CRD from the
+chart's <code>crds/</code> directory on first install but never upgrades or deletes it.
+When a release changes the CRD, apply it yourself:</p>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>pull<span class="w"> </span>bootc-volume-populator/bootc-volume-populator<span class="w"> </span>--version<span class="w"> </span>&lt;version&gt;<span class="w"> </span>--untar
+kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>bootc-volume-populator/crds/
+</code></pre></div>
+<h2 id="uninstall">Uninstall<a class="headerlink" href="#uninstall" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>uninstall<span class="w"> </span>bootc-volume-populator<span class="w"> </span>-n<span class="w"> </span>bootc-volume-populator
+</code></pre></div>
+<p>Uninstall removes the controller, RBAC and the <code>VolumePopulator</code>
+registration. It deliberately keeps:</p>
+<ul>
+<li>the <code>BootcImage</code> CRD and every <code>BootcImage</code>;</li>
+<li>every populated PVC and its PersistentVolume;</li>
+<li>in-flight workers, scratch PVCs, primes and request records in the release
+  namespace.</li>
+</ul>
+<p>PVCs that were still waiting for population stay <code>Pending</code>. Reinstall with
+the same <code>installationId</code> and the controller adopts and finishes or cleans up
+what it left. Reinstall before you delete any of these resources by hand.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": [], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
