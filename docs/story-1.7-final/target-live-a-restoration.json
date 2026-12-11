@@ -1,9 +1,0 @@
-{
-  "passed": true,
-  "restored_from_revision": 42,
-  "values_match_original": true,
-  "rollout_ready": true,
-  "installationId": "a7190a56-7ca1-48cd-8ed9-8a59d1936cb4",
-  "controller": "quay.io/raffaelespazzoli/bootc-volume-upload-worker@sha256:07ab6df3fca929bf743316f1d0a5a64e0076e9df95bcdc45ff026c2e83810239",
-  "method": "Helm rollback after original configuration rejected by current schema"
-}

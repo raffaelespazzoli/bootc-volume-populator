@@ -1,14 +1,43 @@
 # Bootc Volume Populator
 
-Bootc Volume Populator prepares a bootable raw-disk PVC from a bootc image.
-The kind fixture in this repository writes deterministic simulated bytes.
-Real conversion on a target cluster is validated manually by the project owner.
+Bootc Volume Populator turns a [bootc](https://bootc-dev.github.io/bootc/)
+container image into a bootable raw-disk PersistentVolumeClaim (PVC). You
+point a PVC at a `BootcImage` object, and the PVC binds once it holds the raw
+disk image built from that bootc image.
 
-## Guides
+## The problem it solves
 
-- [Simulated kind fixture](kind-fixture.md) covers local Podman and Docker setup, the CI lanes and the release procedure.
-- [Diagnostics](diagnostics.md) covers original-PVC annotations, events and remediation.
-- [Cleanup and retained storage](cleanup-recovery.md) covers what uninstall keeps.
-- [Runtime packaging](runtime-packaging.md) covers the controller image and installation trust.
+A bootc image is an ordinary OCI image that carries a full operating system.
+To run it as a virtual machine you need a disk image, which normally means
+running a converter on a workstation, uploading the result and importing it
+into the cluster. This project does that conversion inside the cluster, on
+demand, every time a PVC asks for it.
 
-Experiment notes and story evidence are listed in the navigation. They record what was observed. The product contract is the guide set above and the repository planning documents.
+## How it fits
+
+The project is a Kubernetes
+[volume populator](https://kubernetes.io/blog/2022/05/16/volume-populators-beta/).
+You create two objects in the same namespace:
+
+- a `BootcImage` whose only field is `spec.image`, the image reference;
+- a PVC whose `dataSourceRef` names that `BootcImage`.
+
+The controller resolves the image digest, runs a converter Pod that writes a
+raw disk onto a temporary volume, verifies it, and hands the volume over to
+your PVC. A VirtualMachine can then use the PVC as its root disk, or
+OpenShift Virtualization can clone it into new VMs.
+
+## Scope
+
+The project stops at the populated PVC. It does not create or manage
+VirtualMachines, install virtualization, or publish disks anywhere outside
+the cluster. Updating a running VM's operating system is the job of
+`bootc upgrade` or a fleet manager, not of this populator.
+
+## Where to go next
+
+- [Architecture](architecture.md) explains the components, the conversion
+  workflow, status reporting, retries and the security model.
+- [Installation](installation.md) installs the Helm chart.
+- [Getting started](getting-started.md) boots a VM from a bootc image and
+  builds a golden base image for OpenShift Virtualization.

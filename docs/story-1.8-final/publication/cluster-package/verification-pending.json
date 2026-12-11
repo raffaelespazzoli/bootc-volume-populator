@@ -1,6 +1,0 @@
-{
-  "anonymousInspect": true,
-  "anonymousPull": false,
-  "anonymousRawHashVerified": false,
-  "requiredNextStep": "compose-retained.py"
-}

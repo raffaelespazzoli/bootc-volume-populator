@@ -12,9 +12,15 @@ validation:
   unrecognized_links: warn
   absolute_links: warn
   anchors: warn
+# Only the user pages and their diagram assets are published; every other file
+# under docs/ is internal (guides, experiments, story evidence).
 exclude_docs: |
-  __pycache__/**
-  **/*.pyc
+  /*
+  !/index.md
+  !/architecture.md
+  !/installation.md
+  !/getting-started.md
+  !/assets/
 markdown_extensions:
   - admonition
   - tables
@@ -27,25 +33,8 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
 nav:
   - Home: index.md
-  - Guides:
-      - Simulated kind fixture: kind-fixture.md
-      - Diagnostics: diagnostics.md
-      - Cleanup and recovery: cleanup-recovery.md
-      - Runtime packaging: runtime-packaging.md
-  - Experiments:
-      - Converter feasibility: converter-feasibility.md
-      - VM worker feasibility: vm-worker-feasibility.md
-      - VM interruption and retry: vm-interruption-retry.md
-      - VM test environment: vm-test-environment.md
-      - Observer and Helm regression: observer-helm-regression.md
-  - Story evidence:
-      - Story 1.2 review: story-1.2-code-review.md
-      - Story 1.2 review (2026-11-09): story-1.2-code-review-2026-11-09.md
-      - Story 1.4 evidence: story-1.4-evidence.md
-      - Story 1.5 evidence: story-1.5-evidence.md
-      - Story 1.13 evidence: story-1.13-evidence.md
-      - Story 1.13 resumed evidence: story-1.13-resume-evidence/README.md
-      - Story 1.17 spike: story-1.17-spike.md
-      - Story 1.17 decision: story-1.17-decision-memo.md
+  - Architecture: architecture.md
+  - Installation: installation.md
+  - Getting started: getting-started.md
 plugins:
   - search

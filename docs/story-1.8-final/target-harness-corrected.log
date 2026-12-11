@@ -1,9 +1,0 @@
-python3 test/prototype/story18/diagnostics.py --values "${BOOTC_STORY18_VALUES:?}" --vm-values "${BOOTC_STORY18_VM_VALUES:?}" --prefix "${BOOTC_STORY18_PREFIX:?}" --evidence "${BOOTC_STORY18_EVIDENCE:?}"
-Passed target diagnostics: appliance preflight
-Passed target diagnostics: appliance pulling
-Passed target diagnostics: appliance capacity
-Passed target diagnostics: appliance conversion
-Passed target diagnostics: vm preflight
-Passed target diagnostics: vm pulling
-Passed target diagnostics: vm capacity
-Passed target diagnostics: vm conversion

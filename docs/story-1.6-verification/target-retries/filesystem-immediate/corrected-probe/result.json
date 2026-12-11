@@ -1,9 +1,0 @@
-{
-  "passed": true,
-  "case": "filesystem-immediate",
-  "sourceEvidence": "/tmp/story16-run3-retries/filesystem-immediate",
-  "requestUID": "cec5c0ee-da8a-42c8-9445-7ca2b7fb6ec8",
-  "tailVerified": true,
-  "externalBoot": true,
-  "simulated": false
-}

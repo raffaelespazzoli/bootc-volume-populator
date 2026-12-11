@@ -1,0 +1,237 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Bootc image to bootable PVC: conversion workflow",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "docs/assets/diagrams/conversion-workflow.html",
+    "repository": {
+      "url": "https://github.com/raffaelespazzoli/bootc-volume-populator.git",
+      "provider": "github",
+      "revision": "7c5881424d085343d693bee6c649a79dc4e7469a"
+    },
+    "legend": {
+      "entries": {
+        "external": { "label": "User object or outcome" },
+        "cloud": { "label": "lib-volume-populator" },
+        "backend": { "label": "Controller step" },
+        "messagebus": { "label": "Converter worker stage" },
+        "security": { "label": "Gate, failure or retry" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "tenant", "label": "User namespace" },
+    { "id": "library", "label": "Volume populator library" },
+    { "id": "controller", "label": "Controller (provider callbacks)" },
+    { "id": "worker", "label": "Converter worker Pod" },
+    { "id": "recovery", "label": "Failure and retry", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "request", "label": "Request", "fromCol": 0, "toCol": 1 },
+    { "id": "convert", "label": "Convert", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "handoff", "label": "Verify and hand off", "fromCol": 4, "toCol": 5 }
+  ],
+  "mainPath": ["user", "prime", "preflight", "launch", "pull", "build", "write", "complete", "rebind", "observer", "bootable"],
+  "nodes": [
+    {
+      "id": "user",
+      "lane": "tenant",
+      "col": 0,
+      "type": "external",
+      "label": "BootcImage + PVC",
+      "sublabel": "dataSourceRef, same namespace",
+      "explanation": "The user creates a BootcImage whose spec has only the image reference, and a PVC whose dataSourceRef names it. The PVC stays Pending until population finishes.",
+      "sources": [
+        { "path": "api/v1alpha1/bootcimage_types.go", "line": 11, "end_line": 25, "label": "BootcImage spec" },
+        { "path": "hack/manual/fedora-image-test.yaml", "line": 1, "end_line": 24, "label": "Example request" }
+      ]
+    },
+    {
+      "id": "prime",
+      "lane": "library",
+      "col": 1,
+      "type": "cloud",
+      "label": "PVC prime",
+      "sublabel": "controller namespace",
+      "explanation": "The unmodified lib-volume-populator creates a prime PVC in the controller namespace and calls the provider's Populate callback.",
+      "sources": [
+        { "path": "internal/provider/provider.go", "line": 171, "end_line": 174, "label": "Provider callbacks" },
+        { "path": "internal/provider/provider.go", "line": 439, "end_line": 454, "label": "Prime in controller ns" }
+      ]
+    },
+    {
+      "id": "preflight",
+      "lane": "controller",
+      "col": 1,
+      "type": "security",
+      "label": "Preflight",
+      "sublabel": "credentials, digest, storage",
+      "explanation": "Populate checks the StorageClass, volume mode, access mode and size, reads the install-default pull Secret (or uses anonymous access), and resolves the image tag to a digest that is frozen for the attempt.",
+      "sources": [
+        { "path": "internal/provider/provider.go", "line": 272, "end_line": 301, "label": "Preflight in Populate" },
+        { "path": "internal/provider/provider.go", "line": 386, "end_line": 420, "label": "Storage checks" },
+        { "path": "internal/provider/credentials.go", "line": 25, "end_line": 100, "label": "Credentials and digest" }
+      ]
+    },
+    {
+      "id": "launch",
+      "lane": "controller",
+      "col": 2,
+      "type": "backend",
+      "label": "Scratch + worker",
+      "sublabel": "40Gi scratch, privileged Pod",
+      "explanation": "The controller creates a 40Gi ReadWriteOnce scratch PVC and a privileged worker Pod with no service account token in the controller namespace. The prime is attached as a block device in Block mode.",
+      "sources": [
+        { "path": "internal/provider/recovery.go", "line": 17, "end_line": 25, "label": "Scratch PVC" },
+        { "path": "internal/provider/provider.go", "line": 324, "end_line": 372, "label": "Create scratch and worker" },
+        { "path": "internal/worker/converter.go", "line": 40, "end_line": 133, "label": "Converter Pod" }
+      ]
+    },
+    {
+      "id": "pull",
+      "lane": "worker",
+      "col": 2,
+      "type": "messagebus",
+      "label": "Pull",
+      "sublabel": "podman pull by digest",
+      "sources": [
+        { "path": "charts/bootc-volume-populator/files/entrypoint.sh", "line": 140, "end_line": 162, "label": "pulling stage" }
+      ]
+    },
+    {
+      "id": "build",
+      "lane": "worker",
+      "col": 3,
+      "type": "messagebus",
+      "label": "Convert",
+      "sublabel": "image-builder raw",
+      "explanation": "The worker runs image-builder build --bootc-ref <digest> raw with an ext4 root filesystem, using scratch for caches and output.",
+      "sources": [
+        { "path": "charts/bootc-volume-populator/files/entrypoint.sh", "line": 164, "end_line": 203, "label": "converting stage" }
+      ]
+    },
+    {
+      "id": "write",
+      "lane": "worker",
+      "col": 4,
+      "type": "messagebus",
+      "label": "Write + verify",
+      "sublabel": "dd to prime, GPT check",
+      "explanation": "In Block mode the raw disk is copied to the prime block device, then the worker checks the device size and the GPT header before writing a JSON result to its termination message.",
+      "sources": [
+        { "path": "charts/bootc-volume-populator/files/entrypoint.sh", "line": 205, "end_line": 242, "label": "writing and verifying" }
+      ]
+    },
+    {
+      "id": "complete",
+      "lane": "controller",
+      "col": 4,
+      "type": "backend",
+      "label": "Complete",
+      "sublabel": "accept worker result",
+      "explanation": "PopulateComplete checks the exact worker Pod identity, decodes the closed termination result and records the prime's PV as success evidence before telling the library to proceed.",
+      "sources": [
+        { "path": "internal/provider/provider.go", "line": 469, "end_line": 507, "label": "Complete callback" },
+        { "path": "internal/provider/provider.go", "line": 581, "end_line": 603, "label": "Record result" }
+      ]
+    },
+    {
+      "id": "rebind",
+      "lane": "library",
+      "col": 5,
+      "type": "cloud",
+      "label": "PV handoff",
+      "sublabel": "rebind PV to user PVC",
+      "sources": [
+        { "path": "go.mod", "line": 7, "end_line": 7, "label": "lib-volume-populator v3.2.0" },
+        { "path": "internal/provider/provider.go", "line": 171, "end_line": 174, "label": "Library owns handoff" }
+      ]
+    },
+    {
+      "id": "observer",
+      "lane": "controller",
+      "col": 5,
+      "type": "backend",
+      "label": "Observer",
+      "sublabel": "checks PV and claim UID",
+      "explanation": "The observer reports success only when the original PVC is Bound to the recorded PV and that PV's claimRef has the original PVC UID.",
+      "sources": [
+        { "path": "internal/provider/observer.go", "line": 211, "end_line": 241, "label": "Succeeded check" }
+      ]
+    },
+    {
+      "id": "bootable",
+      "lane": "tenant",
+      "col": 5,
+      "type": "external",
+      "label": "Bootable PVC",
+      "sublabel": "phase=succeeded",
+      "sources": [
+        { "path": "internal/provider/diagnostics.go", "line": 100, "end_line": 107, "label": "Status annotations" }
+      ]
+    },
+    {
+      "id": "failed",
+      "lane": "recovery",
+      "col": 3,
+      "type": "security",
+      "label": "Failure recorded",
+      "sublabel": "closed reason + stage",
+      "explanation": "Each failure is stored in the request ConfigMap with a closed reason. RegistryUnavailable, StorageUnavailable and WorkerInterrupted are retried automatically; user-action reasons wait for corrected input; other reasons need an administrator.",
+      "sources": [
+        { "path": "internal/state/retry.go", "line": 56, "end_line": 89, "label": "Retry classes" },
+        { "path": "internal/protocol/outcome.go", "line": 54, "end_line": 68, "label": "Worker failure categories" }
+      ]
+    },
+    {
+      "id": "retry",
+      "lane": "recovery",
+      "col": 1,
+      "type": "security",
+      "label": "Retry",
+      "sublabel": "30s, 2m, 5m",
+      "explanation": "Transient failures are retried after 30 seconds, 2 minutes and 5 minutes (retryLimit 3 by default). Each retry is a new attempt with a fresh worker.",
+      "sources": [
+        { "path": "internal/state/retry.go", "line": 45, "end_line": 54, "label": "Retry delays" },
+        { "path": "internal/provider/provider.go", "line": 215, "end_line": 226, "label": "Advance retry" }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "e-user-prime", "from": "user", "to": "prime", "label": "creates prime", "variant": "default" },
+    { "id": "e-prime-preflight", "from": "prime", "to": "preflight", "label": "Populate", "variant": "emphasis" },
+    { "id": "e-preflight-launch", "from": "preflight", "to": "launch", "label": "digest frozen", "variant": "emphasis" },
+    { "id": "e-launch-pull", "from": "launch", "to": "pull", "variant": "default" },
+    { "id": "e-pull-build", "from": "pull", "to": "build", "variant": "emphasis" },
+    { "id": "e-build-write", "from": "build", "to": "write", "variant": "emphasis" },
+    { "id": "e-write-complete", "from": "write", "to": "complete", "label": "result JSON", "variant": "default" },
+    { "id": "e-complete-rebind", "from": "complete", "to": "rebind", "label": "done", "variant": "emphasis" },
+    { "id": "e-rebind-observer", "from": "rebind", "to": "observer", "variant": "default" },
+    { "id": "e-observer-bootable", "from": "observer", "to": "bootable", "label": "annotations", "variant": "emphasis" },
+    { "id": "e-preflight-failed", "from": "preflight", "to": "failed", "label": "rejected", "variant": "security", "role": "error" },
+    { "id": "e-build-failed", "from": "build", "to": "failed", "label": "worker failed", "variant": "security", "role": "error" },
+    { "id": "e-failed-retry", "from": "failed", "to": "retry", "label": "transient", "variant": "dashed", "role": "branch" },
+    { "id": "e-retry-preflight", "from": "retry", "to": "preflight", "label": "new attempt", "variant": "dashed", "role": "return" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Where things run",
+      "items": [
+        "BootcImage and PVC: user namespace",
+        "Prime, scratch, worker, request ConfigMap: controller namespace",
+        "Worker: privileged, no service account token, amd64, 1h deadline"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Status on the PVC",
+      "items": [
+        "Annotations: phase, stage, reason, retryable, next-retry-at, attempt-number",
+        "Events on the PVC mirror each transition"
+      ]
+    }
+  ]
+}

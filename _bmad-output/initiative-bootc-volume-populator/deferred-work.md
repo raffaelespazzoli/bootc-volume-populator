@@ -25,3 +25,7 @@
 - source_plan: `_bmad-output/initiative-bootc-volume-populator/tickets/epic-prove-population-path/tickets/story-run-conversion-in-a-pod-hosted-appliance-with-a-go-worker-plan.md`
   summary: Verify directory-entry crash durability for appliance Filesystem output on the supported NAS profile (medium, unverified).
   evidence: Launcher fsyncs disk.img but not its directory; NFS CREATE provides synchronous metadata semantics (https://datatracker.ietf.org/doc/html/rfc1813#section-4.7), so local-filesystem failure assumptions do not establish a supported-target defect. Confirm actual mount protocol/server persistence guarantees and target crash durability before extending filesystem support.
+
+- source_plan: `_bmad-output/initiative-bootc-volume-populator/plan-docs-user-guide.md`
+  summary: Rewrite the README body, which still describes a simulated, nonroot worker without retries or VM boot, to match the converter path at HEAD and the published user docs.
+  evidence: README.md lines 7-17 predate the docs change; charts/bootc-volume-populator/values.yaml defaults to `worker.mode: converter`, internal/worker/converter.go runs privileged, internal/state/retry.go implements retries.

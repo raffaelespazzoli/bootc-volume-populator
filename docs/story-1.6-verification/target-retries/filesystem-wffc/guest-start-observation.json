@@ -1,9 +1,0 @@
-{
-  "worker": {
-    "namespace": "bootc-volume-upload",
-    "name": "worker-ce5f348e91459685b4b53b89ed5194014b6bdede",
-    "uid": "507e08a6-e7c8-4de0-9ed9-86c42fe9f11f"
-  },
-  "marker": "bootc-appliance stage=guest-start",
-  "purpose": "test interruption readiness after launcher output creation; not result authority"
-}

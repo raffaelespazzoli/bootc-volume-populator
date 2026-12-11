@@ -1,4 +1,0 @@
-python3 test/prototype/story17/cleanup.py --values "${BOOTC_STORY17_VALUES:?}" --vm-values "${BOOTC_STORY17_VM_VALUES:?}" --prefix "${BOOTC_STORY17_PREFIX:?}" --evidence "${BOOTC_STORY17_EVIDENCE:?}"
-Passed live abandonment: appliance
-Passed live abandonment: vm
-Passed live reset abandonment

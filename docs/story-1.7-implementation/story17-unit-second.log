@@ -1,6 +1,0 @@
-# github.com/redhat-cop/bootc-volume-populator/internal/provider [github.com/redhat-cop/bootc-volume-populator/internal/provider.test]
-internal/provider/review_test.go:346:72: undefined: worker
-ok  	github.com/redhat-cop/bootc-volume-populator/internal/state	0.070s
-ok  	github.com/redhat-cop/bootc-volume-populator/internal/worker	0.015s
-FAIL	github.com/redhat-cop/bootc-volume-populator/internal/provider [build failed]
-FAIL

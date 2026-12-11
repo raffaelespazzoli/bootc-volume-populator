@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "<string>", line 42, in <module>
-    assert n==expected,'inherited filesystem output length'
-           ^^^^^^^^^^^
-AssertionError: inherited filesystem output length

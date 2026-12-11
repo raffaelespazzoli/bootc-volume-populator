@@ -1,8 +1,0 @@
-{
-  "apiVersion": "v1",
-  "kind": "DeleteOptions",
-  "preconditions": {
-    "uid": "d81aa2e2-4138-4e7b-9452-a93188a55261",
-    "resourceVersion": "2525288614"
-  }
-}
